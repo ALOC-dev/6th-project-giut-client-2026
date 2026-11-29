@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, BackHandler, Image, Pressable, Text, View } from 'react-native';
-import { color, radius, space, text } from '@/theme';
+import { color, layout, radius, shadow, space, text } from '@/theme';
 import { EASE, useReducedMotion } from './motion';
 import { CloseX, KakaoLoginArt } from '@/components/icons';
 
@@ -9,8 +9,8 @@ const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
 type Props = {
   open: boolean;
   onClose: () => void;
-  onKakao?: () => void;
-  onApple?: () => void;
+  onKakao: () => void;
+  onApple: () => void;
   onTerms?: () => void;
   onPrivacy?: () => void;
   bottomInset?: number;
@@ -105,14 +105,10 @@ export default function LoginSheet({
           paddingTop: space[2.5],
           paddingHorizontal: space[5],
           paddingBottom: 30 + bottomInset,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
+          borderTopLeftRadius: radius.bottomSheet,
+          borderTopRightRadius: radius.bottomSheet,
           backgroundColor: color.surface,
-          shadowColor: color.ink,
-          shadowOpacity: 0.2,
-          shadowRadius: 24,
-          shadowOffset: { width: 0, height: -18 },
-          elevation: 20,
+          ...shadow.bottomSheet,
           opacity: fade,
           transform: [
             { translateY: up.interpolate({ inputRange: [0, 1], outputRange: [h * 1.05, 0] }) },
@@ -188,7 +184,7 @@ export default function LoginSheet({
             accessibilityRole="button"
             accessibilityLabel="카카오로 로그인"
             style={{
-              height: 46,
+              height: layout.socialLoginButtonHeight,
               borderRadius: radius.control,
               backgroundColor: color.authKakao,
               overflow: 'hidden',
@@ -203,7 +199,7 @@ export default function LoginSheet({
             accessibilityRole="button"
             accessibilityLabel="Apple로 로그인"
             style={{
-              height: 46,
+              height: layout.socialLoginButtonHeight,
               borderRadius: radius.control,
               backgroundColor: color.onboardingPhoneFrame,
               overflow: 'hidden',
@@ -213,7 +209,11 @@ export default function LoginSheet({
           >
             <Image
               source={APPLE_BUTTON}
-              style={{ height: 46, width: 375, maxWidth: '100%' }}
+              style={{
+                height: layout.socialLoginButtonHeight,
+                width: 375,
+                maxWidth: '100%',
+              }}
               resizeMode="contain"
             />
           </Pressable>

@@ -11,7 +11,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { color, radius, space, text } from '@/theme';
+import { color, layout, radius, shadow, space, text } from '@/theme';
 import { EASE, bake, useLoop, useReducedMotion } from './motion';
 import { LogoMark } from '@/components/icons';
 import IntroLogo from './IntroLogo';
@@ -25,8 +25,8 @@ export type OnboardingStage = '처음부터' | '둘러보기' | '로그인 시�
 
 type Props = {
   stage?: OnboardingStage;
-  onKakao?: () => void;
-  onApple?: () => void;
+  onKakao: () => void;
+  onApple: () => void;
   onTerms?: () => void;
   onPrivacy?: () => void;
   topInset?: number;
@@ -281,16 +281,12 @@ export default function OnboardingScreen({
           disabled={!done}
           accessibilityRole="button"
           style={{
-            height: 56,
+            height: layout.primaryCtaHeight,
             borderRadius: radius.xl,
             backgroundColor: color.brand,
             alignItems: 'center',
             justifyContent: 'center',
-            shadowColor: color.brand,
-            shadowOpacity: 0.22,
-            shadowRadius: 14,
-            shadowOffset: { width: 0, height: 12 },
-            elevation: 6,
+            ...shadow.primaryCta,
           }}
         >
           <Text style={[text.button, { color: color.surface, letterSpacing: -0.35 }]}>

@@ -18,6 +18,8 @@ export const layout = {
   bottomNavigationMinHeight: 64,
   appHeaderHeight: 52,
   minimumTouchTargetSize: 44,
+  socialLoginButtonHeight: 46,
+  primaryCtaHeight: 56,
   teamCreateNameBottomPadding: 60,
   chatIncomingMessageMaxWidth: 236,
   chatMessageMaxWidth: 250,
@@ -33,6 +35,7 @@ export const radius = {
   card: 14,
   xl: 16,
   '2xl': 20,
+  bottomSheet: 28,
   bubble: 18,
   full: 9999,
 } as const;
