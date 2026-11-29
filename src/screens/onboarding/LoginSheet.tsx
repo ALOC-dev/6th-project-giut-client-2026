@@ -4,7 +4,7 @@ import { C, t } from './theme';
 import { EASE } from './motion';
 import { CloseX, KakaoLoginArt } from './icons';
 
-const APPLE_BUTTON = require('./assets/apple-login-ko-2x.png');
+const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
 
 type Props = {
   open: boolean;

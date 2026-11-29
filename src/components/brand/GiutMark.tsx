@@ -12,20 +12,29 @@ const MARK_PATH =
 
 type GiutMarkProps = {
   width?: number;
+  height?: number;
   color?: string;
   style?: StyleProp<ViewStyle>;
+  accessible?: boolean;
 };
 
-export function GiutMark({ width = 146, color = palette.brand, style }: GiutMarkProps) {
-  const height = (width * VIEWBOX_HEIGHT) / VIEWBOX_WIDTH;
+export function GiutMark({
+  width = 146,
+  height,
+  color = palette.brand,
+  style,
+  accessible = true,
+}: GiutMarkProps) {
+  const resolvedHeight = height ?? (width * VIEWBOX_HEIGHT) / VIEWBOX_WIDTH;
 
   return (
     <Svg
       width={width}
-      height={height}
+      height={resolvedHeight}
       viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
       style={style}
-      accessibilityLabel="기웃"
+      accessible={accessible}
+      accessibilityLabel={accessible ? '기웃' : undefined}
     >
       <Path fill={color} fillRule="evenodd" d={MARK_PATH} />
     </Svg>

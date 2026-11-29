@@ -1,5 +1,15 @@
 import React, { createContext, useContext } from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { GiutMark } from '@/components/brand/GiutMark';
+import {
+  BellIcon,
+  BookmarkIcon,
+  ChevronIcon,
+  EyeIcon,
+  PlusIcon,
+  SearchIcon,
+  TeamIcon,
+} from '@/components/icons';
 import { C } from './theme';
 
 /** 휴대폰 속처럼 줄여 그릴 때 아이콘 크기 배율. 벡터라 줄여도 선명하다 */
@@ -39,9 +49,6 @@ export const LogoMark = ({
   );
 };
 
-/** 기웃허브 마크 (악수) */
-export const HUB_PATH =
-  'M15.2 181.2C2.8 177.1 0.7 171.0 1.1 140.5C1.6 98.8 5.9 88.7 29.6 75.1C44.0 66.7 74.5 68.1 87.6 77.8C90.7 80.1 108.3 97.7 115.3 105.5C120.5 111.3 120.5 111.3 135.4 96.4C156.0 75.8 166.2 70.7 186.3 70.8C209.5 70.9 225.6 80.5 235.8 100.3C240.6 109.6 240.9 111.7 241.5 136.7C242.2 166.9 241.8 169.7 235.5 175.9C227.4 184.1 213.1 183.3 206.1 174.3C202.8 170.2 202.4 167.1 202.4 145.6C202.4 115.4 199.7 109.4 186.3 109.4C177.6 109.4 174.6 111.4 154.6 130.7C145.0 140.1 134.7 149.6 131.8 151.8C121.9 159.3 107.3 156.2 98.9 144.8C97.7 143.1 90.9 135.6 84.0 128.2C65.9 109.0 57.0 105.4 46.4 113.0C41.2 116.7 41.2 116.7 41.2 143.1C41.2 169.4 41.2 169.4 35.4 175.0C29.3 180.8 21.4 183.2 15.2 181.2ZM40.9 50.5C23.8 40.1 22.8 18.1 39.0 5.8C59.9 -10.2 90.6 13.6 79.4 37.1C72.6 51.3 53.3 58.1 40.9 50.5ZM178.2 50.7C159.2 40.6 157.1 16.2 174.3 5.5C198.1 -9.1 225.7 18.6 209.6 40.9C200.7 53.2 189.4 56.7 178.2 50.7Z';
 export const HubMark = ({
   width,
   height,
@@ -52,11 +59,7 @@ export const HubMark = ({
   color: string;
 }) => {
   const k = useContext(IconScale);
-  return (
-    <Svg width={width * k} height={height * k} viewBox="0 0 240 181">
-      <Path d={HUB_PATH} fill={color} fillRule="evenodd" />
-    </Svg>
-  );
+  return <GiutMark width={width * k} height={height * k} color={color} accessible={false} />;
 };
 
 const HOME_D = 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z';
@@ -146,38 +149,11 @@ export const Bell = ({
   stroke?: number;
 }) => {
   const k = useContext(IconScale);
-  return (
-    <Svg
-      width={size * k}
-      height={size * k}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={stroke}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-      <Path d="M13.7 21a2 2 0 0 1-3.4 0" />
-    </Svg>
-  );
+  return <BellIcon size={size * k} color={color} strokeWidth={stroke} />;
 };
 export const Search = ({ size = 21, color = C.ink2 }: { size?: number; color?: string }) => {
   const k = useContext(IconScale);
-  return (
-    <Svg
-      width={size * k}
-      height={size * k}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={2}
-      strokeLinecap="round"
-    >
-      <Circle cx={11} cy={11} r={7} />
-      <Path d="M20 20l-3.5-3.5" />
-    </Svg>
-  );
+  return <SearchIcon size={size * k} color={color} />;
 };
 
 /** 분야 아이콘 — 홈 '분야별로 둘러보기' */
@@ -258,14 +234,7 @@ export const TeamFill = ({ size = 14, color = '#3A3A3C' }: { size?: number; colo
 };
 export const Team13 = () => {
   const k = useContext(IconScale);
-  return (
-    <Svg width={13 * k} height={13 * k} viewBox="0 0 24 24" fill={C.ink}>
-      <Circle cx={9} cy={7.5} r={4} />
-      <Path d="M1.5 20.5a7.5 7.5 0 0 1 15 0V21h-15z" />
-      <Circle cx={17} cy={8.5} r={3.2} />
-      <Path d="M17.5 13.2a6.3 6.3 0 0 1 5 6.3V21h-4.4v-.5a9 9 0 0 0-2.6-6.4 6 6 0 0 1 2-.9z" />
-    </Svg>
-  );
+  return <TeamIcon size={13 * k} color={C.ink} />;
 };
 export const Eye = ({
   size = 14,
@@ -277,21 +246,7 @@ export const Eye = ({
   stroke?: number;
 }) => {
   const k = useContext(IconScale);
-  return (
-    <Svg
-      width={size * k}
-      height={size * k}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={stroke}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-      <Circle cx={12} cy={12} r={3} />
-    </Svg>
-  );
+  return <EyeIcon size={size * k} color={color} strokeWidth={stroke} />;
 };
 export const Bookmark = ({
   color = '#8A8A8E',
@@ -301,37 +256,11 @@ export const Bookmark = ({
   stroke?: number;
 }) => {
   const k = useContext(IconScale);
-  return (
-    <Svg
-      width={20 * k}
-      height={20 * k}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={stroke}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-    </Svg>
-  );
+  return <BookmarkIcon size={20 * k} color={color} strokeWidth={stroke} />;
 };
 export const ChevronDown = ({ size = 12, color = C.ink }: { size?: number; color?: string }) => {
   const k = useContext(IconScale);
-  return (
-    <Svg
-      width={size * k}
-      height={size * k}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={2.4}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Path d="m6 9 6 6 6-6" />
-    </Svg>
-  );
+  return <ChevronIcon size={size * k} color={color} />;
 };
 export const FilterIcon = ({ size = 15, color = C.ink }: { size?: number; color?: string }) => {
   const k = useContext(IconScale);
@@ -373,19 +302,7 @@ export const FilterSmall = ({ color = C.ink }: { color?: string }) => {
 };
 export const Plus = () => {
   const k = useContext(IconScale);
-  return (
-    <Svg
-      width={18 * k}
-      height={18 * k}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={C.white}
-      strokeWidth={2.6}
-      strokeLinecap="round"
-    >
-      <Path d="M12 5v14M5 12h14" />
-    </Svg>
-  );
+  return <PlusIcon size={18 * k} color={C.white} strokeWidth={2.6} />;
 };
 export const PersonLine = ({ color }: { color: string }) => {
   const k = useContext(IconScale);

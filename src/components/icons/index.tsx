@@ -38,7 +38,11 @@ export function MoreIcon({ size = 22, color: iconColor = color.ink }: IconProps)
   );
 }
 
-export function BellIcon({ size = 20, color: iconColor = color.ink }: IconProps) {
+export function BellIcon({
+  size = 20,
+  color: iconColor = color.ink,
+  strokeWidth = 1.9,
+}: IconProps & { strokeWidth?: number }) {
   return (
     <Svg
       width={size}
@@ -46,7 +50,7 @@ export function BellIcon({ size = 20, color: iconColor = color.ink }: IconProps)
       viewBox="0 0 24 24"
       fill="none"
       stroke={iconColor}
-      strokeWidth={1.9}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -387,7 +391,11 @@ export function TeamIcon({ size = 13, color: iconColor = color.ink }: IconProps)
   );
 }
 
-export function EyeIcon({ size = 14, color: iconColor = color.textFaint }: IconProps) {
+export function EyeIcon({
+  size = 14,
+  color: iconColor = color.textFaint,
+  strokeWidth = 1.8,
+}: IconProps & { strokeWidth?: number }) {
   return (
     <Svg
       width={size}
@@ -395,7 +403,7 @@ export function EyeIcon({ size = 14, color: iconColor = color.textFaint }: IconP
       viewBox="0 0 24 24"
       fill="none"
       stroke={iconColor}
-      strokeWidth={1.8}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -405,15 +413,27 @@ export function EyeIcon({ size = 14, color: iconColor = color.textFaint }: IconP
   );
 }
 
-export function BookmarkIcon({ size = 20, filled = false }: { size?: number; filled?: boolean }) {
+export function BookmarkIcon({
+  size = 20,
+  filled = false,
+  color: iconColor,
+  strokeWidth = 1.8,
+}: {
+  size?: number;
+  filled?: boolean;
+  color?: string;
+  strokeWidth?: number;
+}) {
+  const resolvedColor = iconColor ?? (filled ? color.brand : color.textMuted);
+
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={filled ? color.brand : 'none'}
-      stroke={filled ? color.brand : color.textMuted}
-      strokeWidth={1.8}
+      fill={filled ? resolvedColor : 'none'}
+      stroke={resolvedColor}
+      strokeWidth={strokeWidth}
       strokeLinejoin="round"
     >
       <Path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
@@ -461,7 +481,11 @@ export function CheckIcon({ size = 12, color: iconColor = color.surface }: IconP
   );
 }
 
-export function PlusIcon({ size = 20, color: iconColor = color.surface }: IconProps) {
+export function PlusIcon({
+  size = 20,
+  color: iconColor = color.surface,
+  strokeWidth = 2.4,
+}: IconProps & { strokeWidth?: number }) {
   return (
     <Svg
       width={size}
@@ -469,7 +493,7 @@ export function PlusIcon({ size = 20, color: iconColor = color.surface }: IconPr
       viewBox="0 0 24 24"
       fill="none"
       stroke={iconColor}
-      strokeWidth={2.4}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
     >
       <Path d="M12 5v14M5 12h14" />
