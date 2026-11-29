@@ -87,7 +87,7 @@ export default function LoginSheet({
           opacity: dim,
         }}
       >
-        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="로그인 창 닫기" />
+        <Pressable accessible={false} style={{ flex: 1 }} onPress={onClose} />
       </Animated.View>
       <Animated.View
         pointerEvents={open ? 'auto' : 'none'}
@@ -230,16 +230,16 @@ export default function LoginSheet({
           가입 시{' '}
           <Text
             onPress={onTerms}
-            accessibilityRole="link"
-            style={{ textDecorationLine: 'underline' }}
+            accessibilityRole={onTerms ? 'link' : undefined}
+            style={onTerms ? { textDecorationLine: 'underline' } : undefined}
           >
             이용약관
           </Text>
           과{' '}
           <Text
             onPress={onPrivacy}
-            accessibilityRole="link"
-            style={{ textDecorationLine: 'underline' }}
+            accessibilityRole={onPrivacy ? 'link' : undefined}
+            style={onPrivacy ? { textDecorationLine: 'underline' } : undefined}
           >
             개인정보 처리방침
           </Text>
