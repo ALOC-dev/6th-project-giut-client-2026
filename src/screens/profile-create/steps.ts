@@ -27,7 +27,7 @@ export const PROFILE_CREATE_STEPS = [
   {
     key: 'photo',
     title: '마지막이에요!',
-    description: '프로필 사진이 없으면 고른 역할의 색으로 기본 프로필이 만들어져요.',
+    description: '프로필 사진이 없으면 고른 역할의 색으로\n기본 프로필이 만들어져요.',
   },
 ] as const satisfies readonly {
   key: string;

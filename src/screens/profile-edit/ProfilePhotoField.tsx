@@ -11,16 +11,23 @@ const PHOTO_ICON = (PHOTO * 44) / 52;
 type ProfilePhotoFieldProps = {
   imageUrl: string | null;
   onPressEdit: () => void;
+  // 사진이 없을 때 기본 프로필 색 (역할 색). 없으면 회색
+  tone?: { base: string; tint: string };
 };
 
-export function ProfilePhotoField({ imageUrl, onPressEdit }: ProfilePhotoFieldProps) {
+export function ProfilePhotoField({ imageUrl, onPressEdit, tone }: ProfilePhotoFieldProps) {
   return (
     <View style={S.wrap}>
-      <View style={S.photo} accessible accessibilityRole="image" accessibilityLabel="프로필 사진">
+      <View
+        style={[S.photo, tone && { backgroundColor: tone.tint }]}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="프로필 사진"
+      >
         {imageUrl ? (
           <Image source={{ uri: imageUrl }} style={S.image} />
         ) : (
-          <PersonSilhouetteIcon color={color.textDisabled} style={S.icon} />
+          <PersonSilhouetteIcon color={tone?.base ?? color.textDisabled} style={S.icon} />
         )}
       </View>
 

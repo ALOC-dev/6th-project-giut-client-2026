@@ -13,7 +13,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press, Text } from '@/components/ui';
 import type { ProfileTag } from '@/screens/mypage/myProfile';
-import { confirmLeave, type Department, type RoleSelection } from '@/screens/profile-edit';
+import {
+  confirmLeave,
+  type ActivityStatus,
+  type Department,
+  type RoleSelection,
+} from '@/screens/profile-edit';
 // TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
 import { StepTransition } from '@/screens/team-create/TeamCreateParts';
 import { color, space } from '@/theme';
@@ -22,6 +27,7 @@ import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone
 import { StepBio } from './StepBio';
 import { StepDepartment } from './StepDepartment';
 import { StepName } from './StepName';
+import { StepPhoto } from './StepPhoto';
 import { StepProgress } from './StepProgress';
 import { StepRole } from './StepRole';
 import { StepSkill } from './StepSkill';
@@ -62,6 +68,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
   });
   const [skills, setSkills] = useState<ProfileTag[]>([]);
   const [bio, setBio] = useState('');
+  const [activityStatus, setActivityStatus] = useState<ActivityStatus>('LOOKING_FOR_TEAM');
 
   // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
   const [leaving, setLeaving] = useState(false);
@@ -78,7 +85,6 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
   });
 
   // 단계마다 다음 버튼이 켜지는 조건
-  // TODO: 단계가 생길 때마다 조건 넣기
   const canContinueByStep: Partial<Record<ProfileCreateStepKey, boolean>> = {
     name: hasInput,
     department: department !== undefined && grade !== undefined,
@@ -118,14 +124,13 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
         return <StepSkill value={skills} onChange={setSkills} />;
       case 'bio':
         return <StepBio value={bio} onChange={setBio} />;
-      default:
-        // TODO: 단계 화면으로 교체
+      case 'photo':
         return (
-          <View style={S.placeholder}>
-            <Text variant="caption" color="textFaint">
-              {current.key}
-            </Text>
-          </View>
+          <StepPhoto
+            firstRoleCode={roleSelection.roles[0]}
+            activityStatus={activityStatus}
+            onChangeActivityStatus={setActivityStatus}
+          />
         );
     }
   };
@@ -255,11 +260,6 @@ const S = StyleSheet.create({
   body: {
     flex: 1,
     overflow: 'hidden',
-  },
-  placeholder: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   footer: {
     paddingTop: space[3],
