@@ -1,7 +1,14 @@
 import { usePreventRemove } from 'expo-router';
 import { CaretLeftIcon } from 'phosphor-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press, Text } from '@/components/ui';
@@ -12,6 +19,7 @@ import { StepTransition } from '@/screens/team-create/TeamCreateParts';
 import { color, space } from '@/theme';
 
 import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone';
+import { StepBio } from './StepBio';
 import { StepDepartment } from './StepDepartment';
 import { StepName } from './StepName';
 import { StepProgress } from './StepProgress';
@@ -53,6 +61,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
     roles: [],
   });
   const [skills, setSkills] = useState<ProfileTag[]>([]);
+  const [bio, setBio] = useState('');
 
   // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
   const [leaving, setLeaving] = useState(false);
@@ -77,6 +86,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
     role: roleSelection.roles.length > 0,
     // 기술은 건너뛸 수 있어서, 다음은 하나 이상 골랐을 때만 켜고 나중에 할게요로 넘어가요
     skill: skills.length > 0,
+    bio: bio.trim().length > 0,
   };
   const canContinue = canContinueByStep[current.key] ?? true;
 
@@ -106,6 +116,8 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
         return <StepRole value={roleSelection} onChange={setRoleSelection} />;
       case 'skill':
         return <StepSkill value={skills} onChange={setSkills} />;
+      case 'bio':
+        return <StepBio value={bio} onChange={setBio} />;
       default:
         // TODO: 단계 화면으로 교체
         return (
@@ -121,7 +133,13 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
   const stepContent = completed ? <ProfileCreateDone name={name.trim()} /> : renderStep();
 
   return (
-    <View style={[S.screen, { paddingTop: insets.top }]}>
+    // 입력 칸 밖의 빈 곳(제목 영역 포함)을 누르면 어느 단계에서든 키보드가 내려가요
+    // 버튼이나 목록은 자기 동작을 하고, 스크린리더에는 화면 전체가 버튼으로 읽히지 않게 해요
+    <Pressable
+      style={[S.screen, { paddingTop: insets.top }]}
+      onPress={Keyboard.dismiss}
+      accessible={false}
+    >
       {!completed && (
         <View style={S.header}>
           <View style={S.topBar}>
@@ -190,7 +208,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
           )}
         </View>
       </KeyboardAvoidingView>
-    </View>
+    </Pressable>
   );
 }
 

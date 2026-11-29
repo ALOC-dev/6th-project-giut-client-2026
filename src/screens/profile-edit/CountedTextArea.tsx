@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useState, type Ref } from 'react';
+import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { Text } from '@/components/ui';
 import { color, radius, space, text } from '@/theme';
@@ -12,6 +12,7 @@ type CountedTextAreaProps = {
   placeholder?: string;
   onFocus?: () => void;
   onBlur?: () => void;
+  ref?: Ref<TextInputInstance>; // 바깥에서 입력 칸에 포커스를 줄 때
 };
 
 // 여러 줄 입력 칸. 글자 수는 오른쪽 아래에 보여요 (예: 80/200)
@@ -23,12 +24,14 @@ export function CountedTextArea({
   placeholder,
   onFocus,
   onBlur,
+  ref,
 }: CountedTextAreaProps) {
   const [focused, setFocused] = useState(false);
 
   return (
     <View style={[S.box, focused && S.boxFocused]}>
       <TextInput
+        ref={ref}
         value={value}
         onChangeText={onChangeText}
         maxLength={maxLength}

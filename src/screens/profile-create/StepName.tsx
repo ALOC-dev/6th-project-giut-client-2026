@@ -1,5 +1,5 @@
 import { UserIcon } from 'phosphor-react-native';
-import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Text } from '@/components/ui';
 import { color, radius, space, text } from '@/theme';
@@ -17,8 +17,7 @@ export function StepName({ value, onChange, onSubmit }: StepNameProps) {
   const filled = value.length > 0;
 
   return (
-    // 입력칸 밖의 빈 곳을 누르면 키보드가 내려가요. 스크린리더에는 버튼으로 읽히지 않게 해요
-    <Pressable style={S.center} onPress={Keyboard.dismiss} accessible={false}>
+    <View style={S.center}>
       <View style={S.iconBox}>
         <UserIcon size={24} color={color.brand} weight="fill" />
       </View>
@@ -52,7 +51,7 @@ export function StepName({ value, onChange, onSubmit }: StepNameProps) {
       >
         {value.length}/{MAX_NAME_LENGTH}
       </Text>
-    </Pressable>
+    </View>
   );
 }
 
