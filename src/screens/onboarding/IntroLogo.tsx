@@ -31,6 +31,7 @@ export default function IntroLogo({
 
   useEffect(() => {
     const all = [mark, headL, headR, armL, armR, shake, pulse];
+    if (reduce === null) return;
     if (reduce) {
       all.forEach((v) => v.setValue(1));
       pulse.setValue(0);

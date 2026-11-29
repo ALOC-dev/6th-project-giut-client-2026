@@ -10,7 +10,7 @@ export const EASE = {
 };
 
 export function useReducedMotion() {
-  const [r, setR] = useState(false);
+  const [r, setR] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
     AccessibilityInfo.isReduceMotionEnabled().then((v) => live && setR(v));
@@ -27,7 +27,7 @@ export function useEnter(ms: number, easing = EASE.out, delay = 0, on = true) {
   const [v] = useState(() => new Animated.Value(on ? 0 : 1));
   const reduce = useReducedMotion();
   useEffect(() => {
-    if (!on) return;
+    if (!on || reduce === null) return;
     if (reduce) {
       v.setValue(1);
       return;
@@ -50,7 +50,7 @@ export function useLoop(ms: number, delay = 0, easing = Easing.linear) {
   const [v] = useState(() => new Animated.Value(0));
   const reduce = useReducedMotion();
   useEffect(() => {
-    if (reduce) return;
+    if (reduce !== false) return;
     const loop = Animated.loop(
       Animated.timing(v, { toValue: 1, duration: ms, easing, useNativeDriver: true }),
     );

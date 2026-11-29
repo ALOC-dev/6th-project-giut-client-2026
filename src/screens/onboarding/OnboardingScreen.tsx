@@ -15,7 +15,7 @@ import { color, text } from '@/theme';
 import { EASE, bake, useLoop, useReducedMotion } from './motion';
 import { LogoMark } from '@/components/icons';
 import IntroLogo from './IntroLogo';
-import DemoPhone from './DemoPhone';
+import DemoPhone, { PHONE_H, PHONE_W } from './DemoPhone';
 import LoginSheet from './LoginSheet';
 
 const EASE_OUT = Easing.bezier(0, 0, 0.58, 1);
@@ -48,8 +48,8 @@ export default function OnboardingScreen({
   const [sheet, setSheet] = useState(stage === '로그인 시트');
 
   useEffect(() => {
-    if (stage !== '처음부터') return;
-    const tm = setTimeout(() => setDone(true), reduce ? 700 : INTRO_MS);
+    if (stage !== '처음부터' || reduce === null) return;
+    const tm = setTimeout(() => setDone(true), reduce ? 0 : INTRO_MS);
     return () => clearTimeout(tm);
   }, [stage, reduce]);
 
@@ -66,6 +66,11 @@ export default function OnboardingScreen({
   useEffect(() => {
     const to = done ? 1 : 0;
     const all = [d, introOut, brandMove, brandFade, sumOp, sumY, showOp, showY, btnOp, btnY];
+    if (reduce === null) return;
+    if (reduce) {
+      all.forEach((v) => v.setValue(to));
+      return;
+    }
     if (!done) {
       all.forEach((v) => v.setValue(0));
       return;
@@ -90,13 +95,22 @@ export default function OnboardingScreen({
     ]);
     a.start();
     return () => a.stop();
-  }, [brandFade, brandMove, btnOp, btnY, d, done, introOut, showOp, showY, sumOp, sumY]);
+  }, [brandFade, brandMove, btnOp, btnY, d, done, introOut, reduce, showOp, showY, sumOp, sumY]);
 
   const [brand, setBrand] = useState({ w: 70, h: 22 });
   const brandTop = topInset + 18;
   const startX = W / 2 - brand.w / 2 - 20;
   const startY = H / 2 - brand.h / 2 - brandTop;
   const [introH, setIntroH] = useState(280);
+  const showcaseTop = topInset + 142;
+  const showcaseBottom = 100 + bottomInset;
+  const availableShowcaseHeight = Math.max(0, H - showcaseTop - showcaseBottom);
+  const availableShowcaseWidth = Math.max(0, W - 32);
+  const phoneScale = Math.min(
+    0.9,
+    availableShowcaseHeight / PHONE_H,
+    availableShowcaseWidth / PHONE_W,
+  );
 
   return (
     <View
@@ -232,10 +246,10 @@ export default function OnboardingScreen({
         style={{
           position: 'absolute',
           zIndex: 1,
-          top: topInset + 142,
+          top: showcaseTop,
           left: 0,
           right: 0,
-          bottom: 100 + bottomInset,
+          bottom: showcaseBottom,
           alignItems: 'center',
           justifyContent: 'center',
           opacity: showOp,
@@ -245,7 +259,7 @@ export default function OnboardingScreen({
         }}
       >
         <AmbientGlow />
-        <DemoPhone running={done && !reduce} />
+        <DemoPhone running={done && reduce === false} displayScale={phoneScale} />
       </Animated.View>
 
       <Animated.View
@@ -302,6 +316,7 @@ function CopyIn({ delay, ms, children }: { delay: number; ms: number; children: 
   const [v] = useState(() => new Animated.Value(0));
   const reduce = useReducedMotion();
   useEffect(() => {
+    if (reduce === null) return;
     if (reduce) {
       v.setValue(1);
       return;
@@ -333,7 +348,7 @@ function DriftingBackground({ w, h }: { w: number; h: number }) {
   const [v] = useState(() => new Animated.Value(0));
   const reduce = useReducedMotion();
   useEffect(() => {
-    if (reduce) return;
+    if (reduce !== false) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(v, {

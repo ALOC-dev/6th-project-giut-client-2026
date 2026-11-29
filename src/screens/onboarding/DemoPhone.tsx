@@ -13,21 +13,27 @@ type Page = 'home' | 'contests' | 'hub';
 const pageOf = (p: number): Page => (p >= 3 && p <= 5 ? 'contests' : p >= 9 ? 'hub' : 'home');
 
 const FLOAT = bake([0, 50, 100], [5, -9, 5], EASE.inOut);
-const DISPLAY_SCALE = 0.9;
+const DEFAULT_DISPLAY_SCALE = 0.9;
 
 export const PHONE_W = 276;
 export const PHONE_H = 556;
 const BORDER = 8;
 const INNER_W = PHONE_W - BORDER * 2;
 
-export default function DemoPhone({ running }: { running: boolean }) {
+export default function DemoPhone({
+  running,
+  displayScale = DEFAULT_DISPLAY_SCALE,
+}: {
+  running: boolean;
+  displayScale?: number;
+}) {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
-    if (!running || reduce) return;
+    if (!running || reduce !== false) return;
     timer.current = setTimeout(() => setPhase((phase + 1) % PHASES.length), PHASES[phase]);
     return () => {
       if (timer.current) clearTimeout(timer.current);
@@ -55,7 +61,7 @@ export default function DemoPhone({ running }: { running: boolean }) {
         shadowRadius: 29,
         shadowOffset: { width: 0, height: 32 },
         elevation: 16,
-        transform: [{ translateY: float.interpolate(FLOAT) }, { scale: DISPLAY_SCALE }],
+        transform: [{ translateY: float.interpolate(FLOAT) }, { scale: displayScale }],
       }}
     >
       <View

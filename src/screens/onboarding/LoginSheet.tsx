@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, Image, Pressable, Text, View } from 'react-native';
+import { Animated, BackHandler, Image, Pressable, Text, View } from 'react-native';
 import { color, text } from '@/theme';
-import { EASE } from './motion';
+import { EASE, useReducedMotion } from './motion';
 import { CloseX, KakaoLoginArt } from '@/components/icons';
 
 const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
@@ -25,13 +25,32 @@ export default function LoginSheet({
   onPrivacy,
   bottomInset = 0,
 }: Props) {
+  const reduce = useReducedMotion();
   const [dim] = useState(() => new Animated.Value(open ? 1 : 0));
   const [up] = useState(() => new Animated.Value(open ? 1 : 0));
   const [fade] = useState(() => new Animated.Value(open ? 1 : 0));
   const [h, setH] = useState(360);
 
   useEffect(() => {
+    if (!open) return;
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [onClose, open]);
+
+  useEffect(() => {
     const to = open ? 1 : 0;
+    if (reduce === null) return;
+    if (reduce) {
+      dim.setValue(to);
+      up.setValue(to);
+      fade.setValue(to);
+      return;
+    }
     const a = Animated.parallel([
       Animated.timing(dim, {
         toValue: to,
@@ -49,7 +68,7 @@ export default function LoginSheet({
     ]);
     a.start();
     return () => a.stop();
-  }, [dim, fade, open, up]);
+  }, [dim, fade, open, reduce, up]);
 
   return (
     <>

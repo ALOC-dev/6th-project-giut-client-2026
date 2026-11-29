@@ -9,6 +9,8 @@ export default function OnboardingRoute() {
   const insets = useSafeAreaInsets();
   const handleLogin = useCallback(() => router.replace('/'), []);
 
+  // TODO: 약관 URL 또는 내부 화면 확정 후 onTerms와 onPrivacy를 연결한다.
+
   return (
     <>
       <StatusBar style="dark" />
