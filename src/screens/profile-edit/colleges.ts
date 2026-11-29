@@ -98,3 +98,12 @@ export function groupByCollege(departments: readonly Department[]): College[] {
 
   return colleges.filter((college) => college.departments.length > 0);
 }
+
+// 학과 이름으로 학과를 찾아요
+export function findDepartment(colleges: readonly College[], name: string) {
+  for (const college of colleges) {
+    const department = college.departments.find((it) => it.name === name);
+    if (department) return department;
+  }
+  return undefined;
+}

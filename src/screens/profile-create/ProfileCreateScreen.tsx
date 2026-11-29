@@ -5,15 +5,16 @@ import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press, Text } from '@/components/ui';
-import { confirmLeave } from '@/screens/profile-edit';
+import { confirmLeave, type Department } from '@/screens/profile-edit';
 // TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
 import { StepTransition } from '@/screens/team-create/TeamCreateParts';
 import { color, space } from '@/theme';
 
 import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone';
+import { StepDepartment } from './StepDepartment';
 import { StepName } from './StepName';
 import { StepProgress } from './StepProgress';
-import { PROFILE_CREATE_STEPS, STEP_COUNT } from './steps';
+import { PROFILE_CREATE_STEPS, STEP_COUNT, type ProfileCreateStepKey } from './steps';
 
 const LEAVE_TEXT = {
   title: '프로필 만들기를 그만둘까요?',
@@ -42,6 +43,8 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
   };
 
   const [name, setName] = useState('');
+  const [department, setDepartment] = useState<Department>();
+  const [grade, setGrade] = useState<number>();
 
   // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
   const [leaving, setLeaving] = useState(false);
@@ -57,8 +60,13 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
     }, LEAVE_TEXT);
   });
 
-  // TODO: 단계가 생길 때마다 다음 버튼 활성 조건 넣기
-  const canContinue = current.key === 'name' ? hasInput : true;
+  // 단계마다 다음 버튼이 켜지는 조건
+  // TODO: 단계가 생길 때마다 조건 넣기
+  const canContinueByStep: Partial<Record<ProfileCreateStepKey, boolean>> = {
+    name: hasInput,
+    department: department !== undefined && grade !== undefined,
+  };
+  const canContinue = canContinueByStep[current.key] ?? true;
 
   const handleNext = () => {
     if (!canContinue) return;
@@ -70,6 +78,15 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
     switch (current.key) {
       case 'name':
         return <StepName value={name} onChange={setName} onSubmit={handleNext} />;
+      case 'department':
+        return (
+          <StepDepartment
+            department={department}
+            grade={grade}
+            onChangeDepartment={setDepartment}
+            onChangeGrade={setGrade}
+          />
+        );
       default:
         // TODO: 단계 화면으로 교체
         return (
