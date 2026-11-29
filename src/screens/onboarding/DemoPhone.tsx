@@ -5,9 +5,9 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
-import { C } from './theme';
+import { color } from '@/theme';
 import { EASE, useLoop, useReducedMotion, bake } from './motion';
-import { Cursor } from './icons';
+import { Cursor } from '@/components/icons/OnboardingIcons';
 import { ContestMini, HomeMini, HubMini } from './MiniScreens';
 
 const PHASES = [1600, 1300, 420, 1900, 1100, 420, 1300, 1300, 420, 1900, 1100, 420];
@@ -54,9 +54,9 @@ export default function DemoPhone({ running }: { running: boolean }) {
         width: PHONE_W,
         height: PHONE_H,
         borderRadius: 42,
-        backgroundColor: C.white,
+        backgroundColor: color.surface,
         zIndex: 1,
-        shadowColor: C.ink,
+        shadowColor: color.ink,
         shadowOpacity: 0.26,
         shadowRadius: 29,
         shadowOffset: { width: 0, height: 32 },
@@ -70,8 +70,8 @@ export default function DemoPhone({ running }: { running: boolean }) {
           height: PHONE_H,
           borderRadius: 42,
           borderWidth: BORDER,
-          borderColor: C.frame,
-          backgroundColor: C.white,
+          borderColor: color.onboardingPhoneFrame,
+          backgroundColor: color.surface,
           overflow: 'hidden',
         }}
       >
@@ -84,7 +84,7 @@ export default function DemoPhone({ running }: { running: boolean }) {
             width: 64,
             height: 6,
             borderRadius: 3,
-            backgroundColor: '#2A2C33',
+            backgroundColor: color.onboardingPhoneFrame,
           }}
         />
 
@@ -134,7 +134,7 @@ function Screen({ on, children }: { on: boolean; children: React.ReactNode }) {
         width: INNER_W,
         height: PHONE_H - BORDER * 2,
         overflow: 'hidden',
-        backgroundColor: C.white,
+        backgroundColor: color.surface,
       }}
     >
       {children}
@@ -181,7 +181,7 @@ function PointerCursor({ top, left, clicking }: { top: number; left: number; cli
         zIndex: 12,
         width: 22,
         height: 27,
-        shadowColor: C.ink,
+        shadowColor: color.ink,
         shadowOpacity: 0.28,
         shadowRadius: 2.5,
         shadowOffset: { width: 0, height: 4 },
@@ -206,7 +206,7 @@ function PointerCursor({ top, left, clicking }: { top: number; left: number; cli
             height: 14,
             borderRadius: 7,
             borderWidth: 1.5,
-            borderColor: 'rgba(47,91,255,0.68)',
+            borderColor: color.onboardingPointerRing,
             opacity: ripple.interpolate({ inputRange: [0, 0.28, 1], outputRange: [0, 0.72, 0] }),
             transform: [
               { scale: ripple.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1.15] }) },

@@ -10,8 +10,15 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { color } from '@/theme';
 import { EASE, bake, useReducedMotion } from './motion';
-import { LOGO_ARM_L, LOGO_ARM_R, LOGO_HEAD_L, LOGO_HEAD_R, LOGO_SHAKE } from './icons';
+import {
+  LOGO_ARM_L,
+  LOGO_ARM_R,
+  LOGO_HEAD_L,
+  LOGO_HEAD_R,
+  LOGO_SHAKE,
+} from '@/components/icons/OnboardingIcons';
 
 const ACircle = Animated.createAnimatedComponent(Circle);
 const APath = Animated.createAnimatedComponent(Path);
@@ -115,9 +122,9 @@ export default function IntroLogo({
             x2="206"
             y2="120"
           >
-            <Stop offset="0" stopColor="#2F5BFF" />
-            <Stop offset="0.52" stopColor="#6C8CFF" />
-            <Stop offset="1" stopColor="#8B6CFF" />
+            <Stop offset="0" stopColor={color.brand} />
+            <Stop offset="0.52" stopColor={color.onboardingLogoGradientMiddle} />
+            <Stop offset="1" stopColor={color.onboardingLogoGradientEnd} />
           </LinearGradient>
         </Defs>
         {head(headL, LOGO_HEAD_L)}

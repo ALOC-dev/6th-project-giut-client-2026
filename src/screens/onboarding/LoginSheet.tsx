@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Image, Pressable, Text, View } from 'react-native';
-import { C, t } from './theme';
+import { color, text } from '@/theme';
 import { EASE } from './motion';
-import { CloseX, KakaoLoginArt } from './icons';
+import { CloseX, KakaoLoginArt } from '@/components/icons/OnboardingIcons';
 
 const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
 
@@ -68,7 +68,7 @@ export default function LoginSheet({
           top: 0,
           bottom: 0,
           zIndex: 10,
-          backgroundColor: C.overlayDim,
+          backgroundColor: color.overlayDim,
           opacity: dim,
         }}
       >
@@ -92,8 +92,8 @@ export default function LoginSheet({
           paddingBottom: 30 + bottomInset,
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
-          backgroundColor: C.white,
-          shadowColor: C.ink,
+          backgroundColor: color.surface,
+          shadowColor: color.ink,
           shadowOpacity: 0.2,
           shadowRadius: 24,
           shadowOffset: { width: 0, height: -18 },
@@ -111,7 +111,7 @@ export default function LoginSheet({
             alignSelf: 'center',
             marginBottom: 18,
             borderRadius: 2,
-            backgroundColor: C.line,
+            backgroundColor: color.line,
           }}
         />
         <View
@@ -125,11 +125,19 @@ export default function LoginSheet({
           <View style={{ flex: 1 }}>
             <Text
               accessibilityRole="header"
-              style={t(22, '800', C.ink, { letterSpacing: -0.7, lineHeight: 29.7 })}
+              style={[
+                text.titleXl,
+                { color: color.ink, fontSize: 22, letterSpacing: -0.7, lineHeight: 29.7 },
+              ]}
             >
               기웃 시작하기
             </Text>
-            <Text style={[t(13, '400', C.muted, { lineHeight: 19.5 }), { marginTop: 6 }]}>
+            <Text
+              style={[
+                text.caption,
+                { color: color.textMuted, fontWeight: '400', lineHeight: 19.5, marginTop: 6 },
+              ]}
+            >
               간편하게 로그인하고 함께할 팀을 찾아보세요.
             </Text>
           </View>
@@ -145,7 +153,7 @@ export default function LoginSheet({
               marginRight: -6,
               marginLeft: 12,
               borderRadius: 17,
-              backgroundColor: C.surface,
+              backgroundColor: color.surfaceMuted,
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -163,7 +171,7 @@ export default function LoginSheet({
             style={{
               height: 46,
               borderRadius: 12,
-              backgroundColor: C.kakao,
+              backgroundColor: color.authKakao,
               overflow: 'hidden',
               alignItems: 'center',
               justifyContent: 'center',
@@ -179,7 +187,7 @@ export default function LoginSheet({
             style={{
               height: 46,
               borderRadius: 12,
-              backgroundColor: C.frame,
+              backgroundColor: color.onboardingPhoneFrame,
               overflow: 'hidden',
               alignItems: 'center',
               justifyContent: 'center',
@@ -195,8 +203,15 @@ export default function LoginSheet({
 
         <Text
           style={[
-            t(11, '400', C.muted, { letterSpacing: -0.25, lineHeight: 16.5, textAlign: 'center' }),
-            { marginTop: 14 },
+            text.badge,
+            {
+              color: color.textMuted,
+              fontWeight: '400',
+              letterSpacing: -0.25,
+              lineHeight: 16.5,
+              marginTop: 14,
+              textAlign: 'center',
+            },
           ]}
         >
           가입 시{' '}

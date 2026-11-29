@@ -21,9 +21,9 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { C, t } from './theme';
+import { color, text } from '@/theme';
 import { EASE, bake, useLoop, useReducedMotion } from './motion';
-import { LogoMark } from './icons';
+import { LogoMark } from '@/components/icons/OnboardingIcons';
 import IntroLogo from './IntroLogo';
 import DemoPhone from './DemoPhone';
 import LoginSheet from './LoginSheet';
@@ -115,7 +115,9 @@ export default function OnboardingScreen({
   const [introH, setIntroH] = useState(280);
 
   return (
-    <View style={{ flex: 1, overflow: 'hidden', backgroundColor: C.backgroundMiddle }}>
+    <View
+      style={{ flex: 1, overflow: 'hidden', backgroundColor: color.onboardingBackgroundMiddle }}
+    >
       <DriftingBackground w={W} h={H} />
 
       {/* 1. 인트로 */}
@@ -141,7 +143,8 @@ export default function OnboardingScreen({
           <CopyIn delay={4200} ms={620}>
             <Text
               style={[
-                t(28, '800', C.brand, { letterSpacing: -1.5, lineHeight: 28 }),
+                text.titleXl,
+                { color: color.brand, fontSize: 28, letterSpacing: -1.5, lineHeight: 28 },
                 { marginTop: 20 },
               ]}
             >
@@ -161,7 +164,8 @@ export default function OnboardingScreen({
               <Text
                 accessibilityRole="header"
                 style={[
-                  t(24, '800', C.ink, { letterSpacing: -1, lineHeight: 33.6, textAlign: 'center' }),
+                  text.titleXl,
+                  { color: color.ink, letterSpacing: -1, lineHeight: 33.6, textAlign: 'center' },
                   { marginTop: 18 },
                 ]}
               >
@@ -171,11 +175,14 @@ export default function OnboardingScreen({
             <CopyIn delay={4850} ms={680}>
               <Text
                 style={[
-                  t(15, '500', C.muted, {
+                  {
+                    ...text.label,
+                    color: color.textMuted,
+                    fontWeight: '500',
                     letterSpacing: -0.35,
                     lineHeight: 24.75,
                     textAlign: 'center',
-                  }),
+                  },
                   { marginTop: 12 },
                 ]}
               >
@@ -210,13 +217,16 @@ export default function OnboardingScreen({
           ],
         }}
       >
-        <Text style={t(20, '800', C.brand, { letterSpacing: -1, lineHeight: 22 })}>기웃</Text>
+        <Text style={[text.titleLg, { color: color.brand, letterSpacing: -1, lineHeight: 22 }]}>
+          기웃
+        </Text>
         <LogoMark width={27} height={22} />
       </Animated.View>
 
       <Animated.Text
         style={[
-          t(26, '800', C.ink, { letterSpacing: -1, lineHeight: 35.1 }),
+          text.titleXl,
+          { color: color.ink, fontSize: 26, letterSpacing: -1, lineHeight: 35.1 },
           {
             position: 'absolute',
             zIndex: 3,
@@ -278,17 +288,19 @@ export default function OnboardingScreen({
           style={{
             height: 56,
             borderRadius: 16,
-            backgroundColor: C.brand,
+            backgroundColor: color.brand,
             alignItems: 'center',
             justifyContent: 'center',
-            shadowColor: C.brand,
+            shadowColor: color.brand,
             shadowOpacity: 0.22,
             shadowRadius: 14,
             shadowOffset: { width: 0, height: 12 },
             elevation: 6,
           }}
         >
-          <Text style={t(16, '700', C.white, { letterSpacing: -0.35 })}>기웃 시작하기</Text>
+          <Text style={[text.button, { color: color.surface, letterSpacing: -0.35 }]}>
+            기웃 시작하기
+          </Text>
         </Pressable>
       </Animated.View>
 
@@ -386,17 +398,17 @@ function DriftingBackground({ w, h }: { w: number; h: number }) {
       <Svg width={BW} height={BH}>
         <Defs>
           <LinearGradient id="bgLin" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0.08" stopColor={C.backgroundStart} />
-            <Stop offset="0.48" stopColor={C.backgroundMiddle} />
-            <Stop offset="1" stopColor={C.backgroundEnd} />
+            <Stop offset="0.08" stopColor={color.onboardingBackgroundStart} />
+            <Stop offset="0.48" stopColor={color.onboardingBackgroundMiddle} />
+            <Stop offset="1" stopColor={color.onboardingBackgroundEnd} />
           </LinearGradient>
           <RadialGradient id="bgA" cx="18%" cy="78%" r="42%">
-            <Stop offset="0" stopColor={C.glowBlue} stopOpacity="0.72" />
-            <Stop offset="1" stopColor={C.glowBlue} stopOpacity="0" />
+            <Stop offset="0" stopColor={color.onboardingGlowBlue} stopOpacity="0.72" />
+            <Stop offset="1" stopColor={color.onboardingGlowBlue} stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id="bgB" cx="82%" cy="20%" r="40%">
-            <Stop offset="0" stopColor={C.glowPurple} stopOpacity="0.7" />
-            <Stop offset="1" stopColor={C.glowPurple} stopOpacity="0" />
+            <Stop offset="0" stopColor={color.onboardingGlowPurple} stopOpacity="0.7" />
+            <Stop offset="1" stopColor={color.onboardingGlowPurple} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Rect width={BW} height={BH} fill="url(#bgLin)" />
@@ -440,8 +452,8 @@ function AmbientGlow() {
             r={Math.hypot(width, height) * 0.34 * 0.62}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop offset="0" stopColor={C.white} stopOpacity="0.92" />
-            <Stop offset="1" stopColor={C.white} stopOpacity="0" />
+            <Stop offset="0" stopColor={color.surface} stopOpacity="0.92" />
+            <Stop offset="1" stopColor={color.surface} stopOpacity="0" />
           </RadialGradient>
           <RadialGradient
             id="ambB"
@@ -450,8 +462,8 @@ function AmbientGlow() {
             r={Math.hypot(width, height) * 0.66 * 0.62}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop offset="0" stopColor={C.brandGradientStart} stopOpacity="0.42" />
-            <Stop offset="1" stopColor={C.brandGradientStart} stopOpacity="0" />
+            <Stop offset="0" stopColor={color.brandGradientStart} stopOpacity="0.42" />
+            <Stop offset="1" stopColor={color.brandGradientStart} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <G filter="url(#ambBlur)">

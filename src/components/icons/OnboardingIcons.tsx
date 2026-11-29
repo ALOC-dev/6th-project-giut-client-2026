@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { GiutMark } from '@/components/brand/GiutMark';
+import { color } from '@/theme';
 import {
   BellIcon,
   BookmarkIcon,
@@ -9,8 +10,7 @@ import {
   PlusIcon,
   SearchIcon,
   TeamIcon,
-} from '@/components/icons';
-import { C } from './theme';
+} from './index';
 
 /** 휴대폰 속처럼 줄여 그릴 때 아이콘 크기 배율. 벡터라 줄여도 선명하다 */
 export const IconScale = createContext(1);
@@ -27,7 +27,7 @@ const LOGO_FULL =
 export const LogoMark = ({
   width = 28,
   height = 22,
-  color = C.brand,
+  color: markColor = color.brand,
 }: {
   width?: number;
   height?: number;
@@ -36,11 +36,11 @@ export const LogoMark = ({
   const k = useContext(IconScale);
   return (
     <Svg width={width * k} height={height * k} viewBox="8 0 176 138" fill="none">
-      <Circle {...LOGO_HEAD_L} fill={color} />
-      <Circle {...LOGO_HEAD_R} fill={color} />
+      <Circle {...LOGO_HEAD_L} fill={markColor} />
+      <Circle {...LOGO_HEAD_R} fill={markColor} />
       <Path
         d={LOGO_FULL}
-        stroke={color}
+        stroke={markColor}
         strokeWidth={20}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -141,7 +141,7 @@ export const NavMy = ({ color }: { color: string }) => {
 
 export const Bell = ({
   size = 22,
-  color = C.ink2,
+  color: iconColor = color.ink,
   stroke = 1.9,
 }: {
   size?: number;
@@ -149,11 +149,17 @@ export const Bell = ({
   stroke?: number;
 }) => {
   const k = useContext(IconScale);
-  return <BellIcon size={size * k} color={color} strokeWidth={stroke} />;
+  return <BellIcon size={size * k} color={iconColor} strokeWidth={stroke} />;
 };
-export const Search = ({ size = 21, color = C.ink2 }: { size?: number; color?: string }) => {
+export const Search = ({
+  size = 21,
+  color: iconColor = color.ink,
+}: {
+  size?: number;
+  color?: string;
+}) => {
   const k = useContext(IconScale);
-  return <SearchIcon size={size * k} color={color} />;
+  return <SearchIcon size={size * k} color={iconColor} />;
 };
 
 /** 분야 아이콘 — 홈 '분야별로 둘러보기' */
@@ -209,7 +215,7 @@ export const CatIcon = ({ d }: { d: string[] }) => {
       height={28 * k}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={C.ink2}
+      stroke={color.ink}
       strokeWidth={1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -221,10 +227,16 @@ export const CatIcon = ({ d }: { d: string[] }) => {
   );
 };
 
-export const TeamFill = ({ size = 14, color = '#3A3A3C' }: { size?: number; color?: string }) => {
+export const TeamFill = ({
+  size = 14,
+  color: iconColor = color.textBody,
+}: {
+  size?: number;
+  color?: string;
+}) => {
   const k = useContext(IconScale);
   return (
-    <Svg width={size * k} height={size * k} viewBox="0 0 24 24" fill={color}>
+    <Svg width={size * k} height={size * k} viewBox="0 0 24 24" fill={iconColor}>
       <Circle cx={9} cy={8} r={3.5} />
       <Path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z" />
       <Circle cx={17} cy={9} r={2.8} />
@@ -234,11 +246,11 @@ export const TeamFill = ({ size = 14, color = '#3A3A3C' }: { size?: number; colo
 };
 export const Team13 = () => {
   const k = useContext(IconScale);
-  return <TeamIcon size={13 * k} color={C.ink} />;
+  return <TeamIcon size={13 * k} color={color.ink} />;
 };
 export const Eye = ({
   size = 14,
-  color = '#8A8A8E',
+  color: iconColor = color.textFaint,
   stroke = 2,
 }: {
   size?: number;
@@ -246,23 +258,35 @@ export const Eye = ({
   stroke?: number;
 }) => {
   const k = useContext(IconScale);
-  return <EyeIcon size={size * k} color={color} strokeWidth={stroke} />;
+  return <EyeIcon size={size * k} color={iconColor} strokeWidth={stroke} />;
 };
 export const Bookmark = ({
-  color = '#8A8A8E',
+  color: iconColor = color.textFaint,
   stroke = 1.9,
 }: {
   color?: string;
   stroke?: number;
 }) => {
   const k = useContext(IconScale);
-  return <BookmarkIcon size={20 * k} color={color} strokeWidth={stroke} />;
+  return <BookmarkIcon size={20 * k} color={iconColor} strokeWidth={stroke} />;
 };
-export const ChevronDown = ({ size = 12, color = C.ink }: { size?: number; color?: string }) => {
+export const ChevronDown = ({
+  size = 12,
+  color: iconColor = color.ink,
+}: {
+  size?: number;
+  color?: string;
+}) => {
   const k = useContext(IconScale);
-  return <ChevronIcon size={size * k} color={color} />;
+  return <ChevronIcon size={size * k} color={iconColor} />;
 };
-export const FilterIcon = ({ size = 15, color = C.ink }: { size?: number; color?: string }) => {
+export const FilterIcon = ({
+  size = 15,
+  color: iconColor = color.ink,
+}: {
+  size?: number;
+  color?: string;
+}) => {
   const k = useContext(IconScale);
   return (
     <Svg
@@ -270,7 +294,7 @@ export const FilterIcon = ({ size = 15, color = C.ink }: { size?: number; color?
       height={size * k}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color}
+      stroke={iconColor}
       strokeWidth={2}
       strokeLinecap="round"
     >
@@ -282,7 +306,7 @@ export const FilterIcon = ({ size = 15, color = C.ink }: { size?: number; color?
     </Svg>
   );
 };
-export const FilterSmall = ({ color = C.ink }: { color?: string }) => {
+export const FilterSmall = ({ color: iconColor = color.ink }: { color?: string }) => {
   const k = useContext(IconScale);
   return (
     <Svg
@@ -290,7 +314,7 @@ export const FilterSmall = ({ color = C.ink }: { color?: string }) => {
       height={14 * k}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color}
+      stroke={iconColor}
       strokeWidth={2}
       strokeLinecap="round"
     >
@@ -302,7 +326,7 @@ export const FilterSmall = ({ color = C.ink }: { color?: string }) => {
 };
 export const Plus = () => {
   const k = useContext(IconScale);
-  return <PlusIcon size={18 * k} color={C.white} strokeWidth={2.6} />;
+  return <PlusIcon size={18 * k} color={color.surface} strokeWidth={2.6} />;
 };
 export const PersonLine = ({ color }: { color: string }) => {
   const k = useContext(IconScale);
@@ -323,11 +347,11 @@ export const BannerMark = () => {
   const k = useContext(IconScale);
   return (
     <Svg width={190 * k} height={152 * k} viewBox="0 0 40 32" fill="none">
-      <Circle cx={10} cy={7.5} r={4.6} fill="#F5A623" />
-      <Circle cx={30} cy={7.5} r={4.6} fill="#F5A623" />
+      <Circle cx={10} cy={7.5} r={4.6} fill={color.roleMkt} />
+      <Circle cx={30} cy={7.5} r={4.6} fill={color.roleMkt} />
       <Path
         d="M5.5 29 L9 18.5M34.5 29 L31 18.5M9.5 17.5 Q13 15.5 19.4 21.8M30.5 17.5 Q27 15.5 20.6 21.8"
-        stroke="#F5A623"
+        stroke={color.roleMkt}
         strokeWidth={6}
         strokeLinecap="round"
       />
@@ -340,8 +364,8 @@ export const Cursor = () => {
     <Svg width={22 * k} height={27 * k} viewBox="0 0 25 30" fill="none">
       <Path
         d="M2.5 2.2V22.1L7.7 17.7L12 26.9L16 25L11.7 16L18.8 15.1L2.5 2.2Z"
-        fill={C.frame}
-        stroke={C.white}
+        fill={color.onboardingPhoneFrame}
+        stroke={color.surface}
         strokeWidth={1.7}
         strokeLinejoin="round"
       />
@@ -356,7 +380,7 @@ export const CloseX = () => {
       height={16 * k}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={C.body}
+      stroke={color.textBody}
       strokeWidth={2.4}
       strokeLinecap="round"
     >
@@ -370,14 +394,14 @@ export const KakaoLoginArt = () => {
   const k = useContext(IconScale);
   return (
     <Svg width={336 * k} height={46 * k} viewBox="0 0 336 46" fill="none">
-      <Rect width={336} height={46} rx={12} fill={C.kakao} />
+      <Rect width={336} height={46} rx={12} fill={color.authKakao} />
       <Path
         d="M124.001 16.5225C120.422 16.5225 117.522 19.0037 117.522 22.0641C117.522 24.0312 118.722 25.7596 120.529 26.7423L119.918 29.2113C119.895 29.285 119.913 29.364 119.962 29.4184C119.998 29.457 120.046 29.478 120.093 29.478C120.134 29.478 120.174 29.464 120.208 29.4341L122.834 27.5144C123.212 27.5723 123.601 27.6039 123.999 27.6039C127.577 27.6039 130.478 25.1226 130.478 22.0623C130.478 19.002 127.578 16.5225 124.001 16.5225Z"
-        fill="#000000"
+        fill={color.authKakaoForeground}
       />
       <Path
         d="M145.087 17.9531C145.072 21.8203 143.886 25.2627 139.096 27.6211L138.334 26.5811C140.707 25.4165 142.121 24.0029 142.904 22.333L138.612 22.7432L138.407 21.542L143.329 21.2051C143.527 20.5386 143.644 19.8281 143.695 19.0811H139.096V17.9531H145.087ZM148.485 16.6201V21.8643H150.521V23.0068H148.485V29.7305H147.094V16.6201H148.485ZM158.051 17.9531C158.036 21.8203 156.85 25.2627 152.06 27.6211L151.298 26.5811C153.671 25.4165 155.084 24.0029 155.868 22.333L151.576 22.7432L151.371 21.542L156.293 21.2051C156.491 20.5386 156.608 19.8281 156.659 19.0811H152.06V17.9531H158.051ZM161.449 16.6201V21.8643H163.485V23.0068H161.449V29.7305H160.058V16.6201H161.449ZM170.165 17.4111C172.978 17.4258 175.014 18.8027 175.014 20.8975C175.014 22.8677 173.307 24.1641 170.854 24.3691V26.9473H176.2V28.1045H164.188V26.9473H169.477V24.3691C167.038 24.1641 165.331 22.8677 165.331 20.8975C165.331 18.8027 167.367 17.4258 170.165 17.4111ZM170.165 18.5537C168.144 18.5391 166.679 19.4766 166.679 20.8975C166.679 22.377 168.144 23.2852 170.165 23.2998C172.201 23.2852 173.666 22.377 173.666 20.8975C173.666 19.4766 172.201 18.5391 170.165 18.5537ZM192.826 27.0059V28.1777H180.814V27.0059H186.103V24.7061H182.279V20.5312H189.984V18.6855H182.25V17.543H191.361V21.6445H183.656V23.5635H191.669V24.7061H187.479V27.0059H192.826ZM204.179 17.9531V19.3594C204.179 21.0586 204.179 22.9043 203.695 25.7021L202.274 25.5703C202.802 22.9482 202.802 21.0146 202.802 19.3594V19.0957H195.067V17.9531H204.179ZM205.746 26.7275V27.8848H193.778V26.7275H205.746ZM217.626 16.6348V26.1709H216.234V16.6348H217.626ZM218.021 28.3389V29.4668H209.042V25.2041H210.448V28.3389H218.021ZM210.507 17.5137C212.484 17.5137 213.993 18.8613 213.993 20.7656C213.993 22.6992 212.484 24.0322 210.507 24.0322C208.529 24.0322 207.006 22.6992 207.006 20.7656C207.006 18.8613 208.529 17.5137 210.507 17.5137ZM210.507 18.7295C209.276 18.7295 208.368 19.5645 208.368 20.7656C208.368 21.9961 209.276 22.8164 210.507 22.8164C211.708 22.8164 212.631 21.9961 212.631 20.7656C212.631 19.5645 211.708 18.7295 210.507 18.7295Z"
-        fill="#000000"
+        fill={color.authKakaoForeground}
         fillOpacity={0.85}
       />
     </Svg>

@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
-import { C, t } from './theme';
+import { color as C } from '@/theme';
 import { EASE, useTween } from './motion';
 import {
   BannerMark,
@@ -29,10 +29,17 @@ import {
   Search,
   Team13,
   TeamFill,
-} from './icons';
+} from '@/components/icons/OnboardingIcons';
 
 export const MINI_W = 390;
 export const MINI_H = 810;
+
+const t = (
+  size: number,
+  weight: '400' | '500' | '600' | '700' | '800',
+  textColor: string = C.ink,
+  extra?: object,
+) => ({ fontSize: size, fontWeight: weight, color: textColor, ...extra });
 
 /**
  * 휴대폰 속 화면은 실제 앱 크기(390 × 810) 값으로 적어 두고, 그릴 때 K(2/3)를 곱한 크기로 직접 그린다.
@@ -143,7 +150,7 @@ export function FloatNav({
           right: 0,
           bottom: 0,
           height: 100,
-          backgroundColor: C.white,
+          backgroundColor: C.surface,
           zIndex: 19,
         })}
       />
@@ -156,9 +163,9 @@ export function FloatNav({
           zIndex: 20,
           height: 64,
           borderRadius: 20,
-          backgroundColor: C.white,
+          backgroundColor: C.surface,
           borderWidth: 1,
-          borderColor: 'rgba(25,27,32,0.05)',
+          borderColor: C.lineSoft,
           shadowColor: C.ink,
           shadowOpacity: 0.07,
           shadowRadius: 14,
@@ -175,8 +182,8 @@ export function FloatNav({
               left: 12,
               width: 62,
               borderRadius: 16,
-              backgroundColor: C.white,
-              shadowColor: '#17203A',
+              backgroundColor: C.surface,
+              shadowColor: C.ink,
               shadowOpacity: 0.22,
               shadowRadius: 4.5,
               shadowOffset: { width: 0, height: 3 },
@@ -258,7 +265,7 @@ function NavTab({
         <Animated.View
           style={s({ opacity: on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) })}
         >
-          {icon(C.muted)}
+          {icon(C.textMuted)}
         </Animated.View>
         <Animated.View style={s({ position: 'absolute', opacity: on })}>
           {icon(C.brand)}
@@ -266,8 +273,10 @@ function NavTab({
       </Animated.View>
       <Animated.Text
         style={s([
-          t(11, lit ? '800' : '700', C.muted, { lineHeight: 14 }),
-          { color: onText.interpolate({ inputRange: [0, 1], outputRange: [C.muted, C.brand] }) },
+          t(11, lit ? '800' : '700', C.textMuted, { lineHeight: 14 }),
+          {
+            color: onText.interpolate({ inputRange: [0, 1], outputRange: [C.textMuted, C.brand] }),
+          },
         ])}
       >
         {label}
@@ -289,8 +298,8 @@ const h2Row = (title: string, more: string, pad: { pt: number; pb: number }) => 
       paddingBottom: pad.pb,
     })}
   >
-    <Text style={s(t(20, '700', C.ink2, { letterSpacing: -0.5 }))}>{title}</Text>
-    <Text style={s(t(13, '500', C.grey))}>{more}</Text>
+    <Text style={s(t(20, '700', C.ink, { letterSpacing: -0.5 }))}>{title}</Text>
+    <Text style={s(t(13, '500', C.textMuted))}>{more}</Text>
   </View>
 );
 
@@ -339,7 +348,7 @@ export function HomeMini({
   return (
     <IconScale.Provider value={K}>
       <View
-        style={s({ width: MINI_W, height: MINI_H, backgroundColor: C.white, overflow: 'hidden' })}
+        style={s({ width: MINI_W, height: MINI_H, backgroundColor: C.surface, overflow: 'hidden' })}
       >
         <View style={s({ height: 30 })} />
         <View
@@ -371,7 +380,7 @@ export function HomeMini({
                   borderRadius: 4,
                   backgroundColor: C.brand,
                   borderWidth: 1.5,
-                  borderColor: C.white,
+                  borderColor: C.surface,
                 })}
               />
             </View>
@@ -389,7 +398,7 @@ export function HomeMini({
           style={s({
             marginHorizontal: 16,
             borderRadius: 24,
-            shadowColor: '#000',
+            shadowColor: C.ink,
             shadowOpacity: 0.06,
             shadowRadius: 13,
             shadowOffset: { width: 0, height: 10 },
@@ -401,7 +410,7 @@ export function HomeMini({
               height: 200,
               borderRadius: 24,
               overflow: 'hidden',
-              backgroundColor: '#FFE6B5',
+              backgroundColor: C.onboardingDemoBanner,
               paddingTop: 20,
               paddingHorizontal: 22,
               paddingBottom: 24,
@@ -431,12 +440,12 @@ export function HomeMini({
                   paddingVertical: 4,
                   paddingHorizontal: 10,
                   borderRadius: 999,
-                  backgroundColor: 'rgba(255,255,255,0.75)',
+                  backgroundColor: C.surfaceGlassFallback,
                 })}
               >
-                <Text style={s(t(12, '600', '#8F5600'))}>마케팅</Text>
+                <Text style={s(t(12, '600', C.roleMktText))}>마케팅</Text>
               </View>
-              <Text style={s(t(12, '600', C.grey))}>1 / 6</Text>
+              <Text style={s(t(12, '600', C.textMuted))}>1 / 6</Text>
             </View>
             <View style={s({ flexDirection: 'row', gap: 4 })}>
               {'D-DAY'.split('').map((c, i) => (
@@ -446,7 +455,7 @@ export function HomeMini({
                     width: c === '-' ? 26 : 46,
                     height: 62,
                     borderRadius: 10,
-                    backgroundColor: 'rgba(255,255,255,0.7)',
+                    backgroundColor: C.surfaceGlassFallback,
                     alignItems: 'center',
                     justifyContent: 'center',
                     overflow: 'hidden',
@@ -459,16 +468,16 @@ export function HomeMini({
                       right: 0,
                       top: 30.5,
                       height: 1,
-                      backgroundColor: 'rgba(0,0,0,0.08)',
+                      backgroundColor: C.line,
                     })}
                   />
-                  <Text style={s(t(42, '800', '#8F5600', { letterSpacing: -0.8 }))}>{c}</Text>
+                  <Text style={s(t(42, '800', C.roleMktText, { letterSpacing: -0.8 }))}>{c}</Text>
                 </View>
               ))}
             </View>
             <View style={s({ gap: 4 })}>
-              <Text style={s(t(12, '400', C.grey))}>11.12 (목) 마감</Text>
-              <Text numberOfLines={1} style={s(t(18, '700', C.ink2, { letterSpacing: -0.4 }))}>
+              <Text style={s(t(12, '400', C.textMuted))}>11.12 (목) 마감</Text>
+              <Text numberOfLines={1} style={s(t(18, '700', C.ink, { letterSpacing: -0.4 }))}>
                 대학생 마케팅 아이디어 경진대회
               </Text>
             </View>
@@ -491,7 +500,7 @@ export function HomeMini({
                     justifyContent: 'center',
                     backgroundColor: lit.interpolate({
                       inputRange: [0, 1],
-                      outputRange: ['rgba(234,240,255,0)', C.brandTint],
+                      outputRange: [C.surface, C.brandTint],
                     }),
                   })}
                 >
@@ -519,7 +528,7 @@ export function HomeMini({
                   <CatIcon d={c.d} />
                 </View>
               )}
-              <Text numberOfLines={1} style={s(t(12, '600', C.ink2, { letterSpacing: -0.3 }))}>
+              <Text numberOfLines={1} style={s(t(12, '600', C.ink, { letterSpacing: -0.3 }))}>
                 {c.label}
               </Text>
             </View>
@@ -538,18 +547,18 @@ export function HomeMini({
                 paddingTop: i ? 16 : 8,
                 paddingBottom: 16,
                 borderTopWidth: i ? 1 : 0,
-                borderTopColor: 'rgba(0,0,0,0.06)',
+                borderTopColor: C.lineSoft,
               })}
             >
               <View style={s({ flex: 1, minWidth: 0, gap: 4 })}>
-                <Text style={s(t(12, '500', C.ink2))}>{r.org}</Text>
+                <Text style={s(t(12, '500', C.ink))}>{r.org}</Text>
                 <Text
                   numberOfLines={1}
-                  style={s(t(16, '700', C.ink2, { letterSpacing: -0.3, lineHeight: 21.6 }))}
+                  style={s(t(16, '700', C.ink, { letterSpacing: -0.3, lineHeight: 21.6 }))}
                 >
                   {r.title}
                 </Text>
-                <Text style={s(t(13, '400', C.grey))}>
+                <Text style={s(t(13, '400', C.textMuted))}>
                   <Text style={s(t(15, '800', C.brand))}>{r.dd} </Text>
                   {r.date} 마감
                 </Text>
@@ -558,17 +567,17 @@ export function HomeMini({
                 >
                   <View style={s({ flexDirection: 'row', alignItems: 'center', gap: 4 })}>
                     <TeamFill />
-                    <Text style={s(t(12, '600', '#3A3A3C'))}>{r.teams}팀</Text>
+                    <Text style={s(t(12, '600', C.textBody))}>{r.teams}팀</Text>
                   </View>
                   <View style={s({ flexDirection: 'row', alignItems: 'center', gap: 4 })}>
                     <Eye />
-                    <Text style={s(t(12, '400', '#8A8A8E'))}>{r.views}</Text>
+                    <Text style={s(t(12, '400', C.textFaint))}>{r.views}</Text>
                   </View>
                 </View>
               </View>
               <View style={s({ width: 44, alignItems: 'center', gap: 2 })}>
                 <Bookmark />
-                <Text style={s(t(11, '400', C.grey))}>{r.saves}</Text>
+                <Text style={s(t(11, '400', C.textMuted))}>{r.saves}</Text>
               </View>
             </View>
           ))}
@@ -636,7 +645,7 @@ export function ContestMini({ homePressed }: { homePressed: boolean }) {
   return (
     <IconScale.Provider value={K}>
       <View
-        style={s({ width: MINI_W, height: MINI_H, backgroundColor: C.white, overflow: 'hidden' })}
+        style={s({ width: MINI_W, height: MINI_H, backgroundColor: C.surface, overflow: 'hidden' })}
       >
         <View style={s({ height: 40 })} />
         <View
@@ -681,7 +690,7 @@ export function ContestMini({ homePressed }: { homePressed: boolean }) {
                   marginBottom: -1,
                 })}
               >
-                <Text style={s(t(16, on ? '700' : '500', on ? C.ink : C.faint))}>{tb}</Text>
+                <Text style={s(t(16, on ? '700' : '500', on ? C.ink : C.textFaint))}>{tb}</Text>
               </View>
             );
           })}
@@ -696,7 +705,7 @@ export function ContestMini({ homePressed }: { homePressed: boolean }) {
             paddingBottom: 4,
           })}
         >
-          <Text style={s(t(14, '400', C.secondary))}>
+          <Text style={s(t(14, '400', C.textSecondary))}>
             총 <Text style={s(t(14, '700', C.ink))}>5</Text>건
           </Text>
           <View style={s({ flexDirection: 'row', alignItems: 'center', gap: 12 })}>
@@ -736,13 +745,15 @@ export function ContestMini({ homePressed }: { homePressed: boolean }) {
                 >
                   <View style={s({ flexDirection: 'row', alignItems: 'center', gap: 5 })}>
                     <Team13 />
-                    <Text style={s(t(13, '700', it.teams ? C.ink : C.faint))}>{it.teams}팀</Text>
+                    <Text style={s(t(13, '700', it.teams ? C.ink : C.textFaint))}>
+                      {it.teams}팀
+                    </Text>
                   </View>
                   <View
                     style={s({ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 6 })}
                   >
-                    <Eye size={14} color={C.faint} stroke={1.8} />
-                    <Text style={s(t(12, '400', C.faint))}>{it.views}</Text>
+                    <Eye size={14} color={C.textFaint} stroke={1.8} />
+                    <Text style={s(t(12, '400', C.textFaint))}>{it.views}</Text>
                   </View>
                 </View>
               </View>
@@ -755,8 +766,8 @@ export function ContestMini({ homePressed }: { homePressed: boolean }) {
                   gap: 2,
                 })}
               >
-                <Bookmark color={C.muted} stroke={1.8} />
-                <Text style={s(t(12, '600', C.muted))}>{it.saves}</Text>
+                <Bookmark color={C.textMuted} stroke={1.8} />
+                <Text style={s(t(12, '600', C.textMuted))}>{it.saves}</Text>
               </View>
             </View>
           ))}
@@ -783,7 +794,7 @@ export function ContestMini({ homePressed }: { homePressed: boolean }) {
           })}
         >
           <Plus />
-          <Text style={s(t(15, '700', C.white))}>공모전 등록</Text>
+          <Text style={s(t(15, '700', C.surface))}>공모전 등록</Text>
         </View>
         <FloatNav active="home" pillTo={0} lit="home" pressed={homePressed ? 'home' : null} />
       </View>
@@ -799,36 +810,36 @@ const PEOPLE = [
     dept: '인공지능학과',
     bio: 'Aspiring ML Engineer | 한양대 인공지능학과 | 데이터로 문제를 풀어요',
     tags: '#Python #데이터분석 #ML',
-    bg: '#EAF0FF',
-    fg: '#5B7BE8',
-    tag: '#1E46E0',
+    bg: C.roleDevTint,
+    fg: C.roleDev,
+    tag: C.roleDevText,
   },
   {
     name: '이루매1',
     dept: '시각디자인과',
     bio: '🎨 Product Designer | 🎓 홍익대 시각디자인과 | ✨ UI/UX 디자인과 브랜딩에 관심 있어요',
     tags: '#UI디자인 #Figma #공모전',
-    bg: '#FFF0EB',
-    fg: '#FF7A59',
-    tag: '#B7411F',
+    bg: C.roleDesignTint,
+    fg: C.roleDesign,
+    tag: C.roleDesignText,
   },
   {
     name: '이루매2',
     dept: '경영학과',
     bio: 'Aspiring PM | 연세대 경영학과 | 스타트업 창업 동아리 회장',
     tags: '#서비스기획 #창업 #PM',
-    bg: '#E6F7F0',
-    fg: '#1FB57F',
-    tag: '#0E7A52',
+    bg: C.rolePlanTint,
+    fg: C.rolePlan,
+    tag: C.rolePlanText,
   },
   {
     name: '이루매3',
     dept: '컴퓨터공학과',
     bio: 'Frontend Developer @ 고려대 컴퓨터공학과 | React · TypeScript',
     tags: '#React #TypeScript #해커톤',
-    bg: '#EAF0FF',
-    fg: '#5B7BE8',
-    tag: '#1E46E0',
+    bg: C.roleDevTint,
+    fg: C.roleDev,
+    tag: C.roleDevText,
   },
 ];
 
@@ -836,7 +847,7 @@ export function HubMini({ nav }: { nav: { pillTo: 0 | 2; lit: TabKey; pressed: T
   return (
     <IconScale.Provider value={K}>
       <View
-        style={s({ width: MINI_W, height: MINI_H, backgroundColor: C.white, overflow: 'hidden' })}
+        style={s({ width: MINI_W, height: MINI_H, backgroundColor: C.surface, overflow: 'hidden' })}
       >
         <View
           style={s({
@@ -869,7 +880,7 @@ export function HubMini({ nav }: { nav: { pillTo: 0 | 2; lit: TabKey; pressed: T
                   marginTop: 12,
                   paddingBottom: 7,
                   borderBottomWidth: 1.5,
-                  borderBottomColor: C.faint,
+                  borderBottomColor: C.textFaint,
                 })}
               >
                 <Text
@@ -878,7 +889,7 @@ export function HubMini({ nav }: { nav: { pillTo: 0 | 2; lit: TabKey; pressed: T
                 >
                   {p.name}
                 </Text>
-                <Text numberOfLines={1} style={s([t(12, '600', C.muted), { flexShrink: 2 }])}>
+                <Text numberOfLines={1} style={s([t(12, '600', C.textMuted), { flexShrink: 2 }])}>
                   {p.dept}
                 </Text>
               </View>
@@ -903,10 +914,10 @@ export function HubMini({ nav }: { nav: { pillTo: 0 | 2; lit: TabKey; pressed: T
             top: 0,
             zIndex: 10,
             paddingTop: 40,
-            backgroundColor: C.white,
+            backgroundColor: C.surface,
             borderBottomWidth: 1,
-            borderBottomColor: 'rgba(25,27,32,0.07)',
-            shadowColor: '#141E3C',
+            borderBottomColor: C.lineSoft,
+            shadowColor: C.ink,
             shadowOpacity: 0.05,
             shadowRadius: 12,
             shadowOffset: { width: 0, height: 10 },
@@ -948,11 +959,11 @@ export function HubMini({ nav }: { nav: { pillTo: 0 | 2; lit: TabKey; pressed: T
                 paddingHorizontal: 14,
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: 'rgba(25,27,32,0.07)',
+                borderColor: C.lineSoft,
               })}
             >
-              <Search size={18} color={C.faint} />
-              <Text numberOfLines={1} style={s(t(15, '400', C.faint))}>
+              <Search size={18} color={C.textFaint} />
+              <Text numberOfLines={1} style={s(t(15, '400', C.textFaint))}>
                 이름, 학과, 관심사로 찾기
               </Text>
             </View>
@@ -965,7 +976,7 @@ export function HubMini({ nav }: { nav: { pillTo: 0 | 2; lit: TabKey; pressed: T
                 paddingHorizontal: 14,
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: 'rgba(25,27,32,0.07)',
+                borderColor: C.lineSoft,
               })}
             >
               <FilterSmall />
