@@ -16,7 +16,18 @@ export const space = {
 
 export const layout = {
   bottomNavigationMinHeight: 64,
+  appHeaderHeight: 52,
+  minimumTouchTargetSize: 44,
+  socialLoginButtonHeight: 46,
+  primaryCtaHeight: 56,
+  bottomSheetContentBottomPadding: 30,
+  bottomSheetHandleWidth: 38,
+  bottomSheetCloseButtonSize: 34,
+  bottomSheetHeaderGap: 22,
   teamCreateNameBottomPadding: 60,
+  chatIncomingMessageMaxWidth: 236,
+  chatMessageMaxWidth: 250,
+  chatOfferCardWidth: 252,
 } as const;
 
 export const radius = {
@@ -24,9 +35,13 @@ export const radius = {
   sm: 6,
   md: 8,
   lg: 10,
+  control: 12,
   card: 14,
   xl: 16,
   '2xl': 20,
+  onboardingPhone: 42,
+  bottomSheet: 28,
+  bubble: 18,
   full: 9999,
 } as const;
 

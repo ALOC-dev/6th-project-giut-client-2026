@@ -105,8 +105,8 @@ const layoutBody = tokens.layout.tokens
   .join('\n');
 const radiusBody = tokens.radius.tokens
   .map((t) => {
-    const k = t.name.replace('radius-', '');
-    const key = /^[a-z][a-z0-9]*$/.test(k) ? k : `'${k}'`;
+    const k = camel(t.name.replace('radius-', ''));
+    const key = /^[a-z][a-zA-Z0-9]*$/.test(k) ? k : `'${k}'`;
     return `  ${key}: ${px(first(t.value))},`;
   })
   .join('\n');

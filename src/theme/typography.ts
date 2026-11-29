@@ -19,6 +19,18 @@ export const text = {
     lineHeight: 28,
     letterSpacing: -0.4,
   },
+  onboardingBrandDisplay: {
+    fontWeight: '800',
+    fontSize: 28,
+    lineHeight: 28,
+    letterSpacing: -1.5,
+  },
+  titleSheet: {
+    fontWeight: '800',
+    fontSize: 22,
+    lineHeight: 29.7,
+    letterSpacing: -0.7,
+  },
   titleMd: {
     fontWeight: '800',
     fontSize: 17,
@@ -46,6 +58,11 @@ export const text = {
     fontSize: 14,
     lineHeight: 22,
   },
+  sheetCaption: {
+    fontWeight: '400',
+    fontSize: 13,
+    lineHeight: 19.5,
+  },
   caption: {
     fontWeight: '600',
     fontSize: 13,
@@ -60,6 +77,12 @@ export const text = {
     fontWeight: '800',
     fontSize: 11,
     lineHeight: 14,
+  },
+  sheetLegal: {
+    fontWeight: '400',
+    fontSize: 11,
+    lineHeight: 16.5,
+    letterSpacing: -0.25,
   },
   micro: {
     fontWeight: '800',
