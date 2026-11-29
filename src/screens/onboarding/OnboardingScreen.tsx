@@ -21,7 +21,12 @@ import LoginSheet from './LoginSheet';
 import { onboardingStyles as styles } from './OnboardingScreen.styles';
 
 const EASE_OUT = Easing.bezier(0, 0, 0.58, 1);
-const INTRO_MS = 7400;
+const INTRO_TIMING = {
+  complete: 7400,
+  brand: { delay: 4200, duration: 620 },
+  title: { delay: 4550, duration: 680 },
+  description: { delay: 4850, duration: 680 },
+} as const;
 const SHOWCASE_TOP_OFFSET = 142;
 const SHOWCASE_BOTTOM_OFFSET = 100;
 const AMBIENT_GLOW_WIDTH = 340;
@@ -104,7 +109,7 @@ function OnboardingContent({
 
   useEffect(() => {
     if (stage !== '처음부터' || reduce === null || screenReaderEnabled === null) return;
-    const tm = setTimeout(finishIntro, reduce || screenReaderEnabled ? 0 : INTRO_MS);
+    const tm = setTimeout(finishIntro, reduce || screenReaderEnabled ? 0 : INTRO_TIMING.complete);
     return () => clearTimeout(tm);
   }, [finishIntro, reduce, screenReaderEnabled, stage]);
 
@@ -188,7 +193,7 @@ function OnboardingContent({
             style={[styles.introContent, { transform: [{ translateY: -introH * 0.04 }] }]}
           >
             <IntroLogo />
-            <CopyIn delay={4200} ms={620}>
+            <CopyIn delay={INTRO_TIMING.brand.delay} ms={INTRO_TIMING.brand.duration}>
               <Text style={styles.introBrand}>기웃</Text>
             </CopyIn>
             <Animated.View
@@ -202,12 +207,12 @@ function OnboardingContent({
                 },
               ]}
             >
-              <CopyIn delay={4550} ms={680}>
+              <CopyIn delay={INTRO_TIMING.title.delay} ms={INTRO_TIMING.title.duration}>
                 <Text accessibilityRole="header" style={styles.introTitle}>
                   함께할 팀을 찾으러 가볼까요?
                 </Text>
               </CopyIn>
-              <CopyIn delay={4850} ms={680}>
+              <CopyIn delay={INTRO_TIMING.description.delay} ms={INTRO_TIMING.description.duration}>
                 <Text style={styles.introDescription}>
                   {'관심 있는 공모전을 둘러보고,\n마음이 맞는 팀원과 연결해 보세요.'}
                 </Text>
