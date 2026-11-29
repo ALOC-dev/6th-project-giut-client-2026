@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, BackHandler, Image, Pressable, Text, View } from 'react-native';
-import { color, text } from '@/theme';
+import { color, radius, space, text } from '@/theme';
 import { EASE, useReducedMotion } from './motion';
 import { CloseX, KakaoLoginArt } from '@/components/icons';
 
@@ -102,8 +102,8 @@ export default function LoginSheet({
           right: 0,
           bottom: 0,
           zIndex: 11,
-          paddingTop: 10,
-          paddingHorizontal: 20,
+          paddingTop: space[2.5],
+          paddingHorizontal: space[5],
           paddingBottom: 30 + bottomInset,
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
@@ -124,8 +124,8 @@ export default function LoginSheet({
             width: 38,
             height: 4,
             alignSelf: 'center',
-            marginBottom: 18,
-            borderRadius: 2,
+            marginBottom: space[4.5],
+            borderRadius: radius.full,
             backgroundColor: color.line,
           }}
         />
@@ -150,7 +150,12 @@ export default function LoginSheet({
             <Text
               style={[
                 text.caption,
-                { color: color.textMuted, fontWeight: '400', lineHeight: 19.5, marginTop: 6 },
+                {
+                  color: color.textMuted,
+                  fontWeight: '400',
+                  lineHeight: 19.5,
+                  marginTop: space[1.5],
+                },
               ]}
             >
               간편하게 로그인하고 함께할 팀을 찾아보세요.
@@ -160,14 +165,14 @@ export default function LoginSheet({
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="로그인 창 닫기"
-            hitSlop={5}
+            hitSlop={7}
             style={{
               width: 34,
               height: 34,
-              marginTop: -4,
-              marginRight: -6,
-              marginLeft: 12,
-              borderRadius: 17,
+              marginTop: -space[1],
+              marginRight: -space[1.5],
+              marginLeft: space[3],
+              borderRadius: radius.full,
               backgroundColor: color.surfaceMuted,
               alignItems: 'center',
               justifyContent: 'center',
@@ -177,14 +182,14 @@ export default function LoginSheet({
           </Pressable>
         </View>
 
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: space[2.5] }}>
           <Pressable
             onPress={onKakao}
             accessibilityRole="button"
             accessibilityLabel="카카오로 로그인"
             style={{
               height: 46,
-              borderRadius: 12,
+              borderRadius: radius.control,
               backgroundColor: color.authKakao,
               overflow: 'hidden',
               alignItems: 'center',
@@ -199,7 +204,7 @@ export default function LoginSheet({
             accessibilityLabel="Apple로 로그인"
             style={{
               height: 46,
-              borderRadius: 12,
+              borderRadius: radius.control,
               backgroundColor: color.onboardingPhoneFrame,
               overflow: 'hidden',
               alignItems: 'center',
@@ -222,7 +227,7 @@ export default function LoginSheet({
               fontWeight: '400',
               letterSpacing: -0.25,
               lineHeight: 16.5,
-              marginTop: 14,
+              marginTop: space[3.5],
               textAlign: 'center',
             },
           ]}

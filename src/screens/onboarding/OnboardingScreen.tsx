@@ -11,7 +11,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { color, text } from '@/theme';
+import { color, radius, space, text } from '@/theme';
 import { EASE, bake, useLoop, useReducedMotion } from './motion';
 import { LogoMark } from '@/components/icons';
 import IntroLogo from './IntroLogo';
@@ -98,8 +98,8 @@ export default function OnboardingScreen({
   }, [brandFade, brandMove, btnOp, btnY, d, done, introOut, reduce, showOp, showY, sumOp, sumY]);
 
   const [brand, setBrand] = useState({ w: 70, h: 22 });
-  const brandTop = topInset + 18;
-  const startX = W / 2 - brand.w / 2 - 20;
+  const brandTop = topInset + space[4.5];
+  const startX = W / 2 - brand.w / 2 - space[5];
   const startY = H / 2 - brand.h / 2 - brandTop;
   const [introH, setIntroH] = useState(280);
   const showcaseTop = topInset + 142;
@@ -142,7 +142,7 @@ export default function OnboardingScreen({
               style={[
                 text.titleXl,
                 { color: color.brand, fontSize: 28, letterSpacing: -1.5, lineHeight: 28 },
-                { marginTop: 20 },
+                { marginTop: space[5] },
               ]}
             >
               기웃
@@ -163,7 +163,7 @@ export default function OnboardingScreen({
                 style={[
                   text.titleXl,
                   { color: color.ink, letterSpacing: -1, lineHeight: 33.6, textAlign: 'center' },
-                  { marginTop: 18 },
+                  { marginTop: space[4.5] },
                 ]}
               >
                 함께할 팀을 찾으러 가볼까요?
@@ -180,7 +180,7 @@ export default function OnboardingScreen({
                     lineHeight: 24.75,
                     textAlign: 'center',
                   },
-                  { marginTop: 12 },
+                  { marginTop: space[3] },
                 ]}
               >
                 {'관심 있는 공모전을 둘러보고,\n마음이 맞는 팀원과 연결해 보세요.'}
@@ -199,7 +199,7 @@ export default function OnboardingScreen({
         style={{
           position: 'absolute',
           zIndex: 4,
-          left: 20,
+          left: space[5],
           top: brandTop,
           flexDirection: 'row',
           alignItems: 'center',
@@ -227,8 +227,8 @@ export default function OnboardingScreen({
             position: 'absolute',
             zIndex: 3,
             top: topInset + 62,
-            left: 20,
-            right: 20,
+            left: space[5],
+            right: space[5],
             opacity: sumOp,
             transform: [
               { translateY: sumY.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
@@ -267,9 +267,9 @@ export default function OnboardingScreen({
         style={{
           position: 'absolute',
           zIndex: 3,
-          left: 20,
-          right: 20,
-          bottom: 16 + bottomInset,
+          left: space[5],
+          right: space[5],
+          bottom: space[4] + bottomInset,
           opacity: btnOp,
           transform: [
             { translateY: btnY.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
@@ -282,7 +282,7 @@ export default function OnboardingScreen({
           accessibilityRole="button"
           style={{
             height: 56,
-            borderRadius: 16,
+            borderRadius: radius.xl,
             backgroundColor: color.brand,
             alignItems: 'center',
             justifyContent: 'center',
