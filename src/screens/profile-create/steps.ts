@@ -1,7 +1,11 @@
 // 프로필 만들기 단계. 완성 화면은 단계 수에 들어가지 않아요
 // TODO: 시안 확정 문구로 교체 (설명 문구는 시안 이미지에서 옮긴 임시 문구)
 export const PROFILE_CREATE_STEPS = [
-  { key: 'name', title: '어떻게 불러드릴까요?' },
+  {
+    key: 'name',
+    title: '어떻게 불러드릴까요?',
+    description: '이름은 나중에 바꿀 수 없으니 꼭 확인해주세요. ',
+  },
   {
     key: 'department',
     title: '어느 학과, 몇 학년인가요?',

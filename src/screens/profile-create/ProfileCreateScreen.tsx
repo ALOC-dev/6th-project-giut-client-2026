@@ -1,17 +1,25 @@
 import { usePreventRemove } from 'expo-router';
 import { CaretLeftIcon } from 'phosphor-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press, Text } from '@/components/ui';
+import { confirmLeave } from '@/screens/profile-edit';
 // TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
 import { StepTransition } from '@/screens/team-create/TeamCreateParts';
 import { color, space } from '@/theme';
 
 import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone';
+import { StepName } from './StepName';
 import { StepProgress } from './StepProgress';
 import { PROFILE_CREATE_STEPS, STEP_COUNT } from './steps';
+
+const LEAVE_TEXT = {
+  title: '프로필 만들기를 그만둘까요?',
+  message: '입력한 내용은 저장되지 않아요',
+  cancel: '계속 만들기',
+};
 
 type ProfileCreateScreenProps = {
   onPressPortfolio: () => void;
@@ -33,29 +41,48 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
     setStep(next);
   };
 
-  // 2단계부터는 안드로이드 뒤로 가기를 눌러도 화면을 닫지 않고 이전 단계로 가요
-  // TODO: 1단계에서 입력한 게 있으면 나가기 확인 창 띄우기
-  usePreventRemove(!completed && step > 1, () => moveTo(step - 1));
+  const [name, setName] = useState('');
 
-  // TODO: 단계별 입력값이 생기면 다음 버튼 활성 조건 넣기
-  const canContinue = true;
+  // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
+  const [leaving, setLeaving] = useState(false);
+  const hasInput = name.trim().length > 0;
+  usePreventRemove(!completed && !leaving && (step > 1 || hasInput), ({ repeat }) => {
+    if (step > 1) {
+      moveTo(step - 1);
+      return;
+    }
+    confirmLeave(() => {
+      setLeaving(true);
+      repeat();
+    }, LEAVE_TEXT);
+  });
+
+  // TODO: 단계가 생길 때마다 다음 버튼 활성 조건 넣기
+  const canContinue = current.key === 'name' ? hasInput : true;
 
   const handleNext = () => {
+    if (!canContinue) return;
     // TODO: 6단계에서 넘어갈 때 프로필 생성 요청
     moveTo(step + 1);
   };
 
-  const stepContent = completed ? (
-    // TODO: 1단계에서 입력한 이름으로 교체
-    <ProfileCreateDone name="김민재" />
-  ) : (
-    // TODO: 단계 화면으로 교체
-    <View style={S.placeholder}>
-      <Text variant="caption" color="textFaint">
-        {current.key}
-      </Text>
-    </View>
-  );
+  const renderStep = () => {
+    switch (current.key) {
+      case 'name':
+        return <StepName value={name} onChange={setName} onSubmit={handleNext} />;
+      default:
+        // TODO: 단계 화면으로 교체
+        return (
+          <View style={S.placeholder}>
+            <Text variant="caption" color="textFaint">
+              {current.key}
+            </Text>
+          </View>
+        );
+    }
+  };
+
+  const stepContent = completed ? <ProfileCreateDone name={name.trim()} /> : renderStep();
 
   return (
     <View style={[S.screen, { paddingTop: insets.top }]}>
@@ -96,28 +123,37 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
         </View>
       )}
 
-      <View style={S.body}>
-        <StepTransition key={step} direction={direction}>
-          {stepContent}
-        </StepTransition>
-      </View>
+      {/* iOS는 키보드가 올라오면 다음 버튼도 키보드 위로 같이 올라가요 */}
+      <KeyboardAvoidingView
+        style={S.keyboardArea}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={S.body}>
+          <StepTransition key={step} direction={direction}>
+            {stepContent}
+          </StepTransition>
+        </View>
 
-      <View style={[S.footer, { paddingBottom: Math.max(insets.bottom, space[3]) }]}>
-        {completed ? (
-          <ProfileCreateDoneActions onPressPortfolio={onPressPortfolio} onPressHome={onPressHome} />
-        ) : (
-          <>
-            {'skippable' in current && (
-              <Button label="나중에 할게요" variant="link" onPress={handleNext} />
-            )}
-            <Button
-              label={step === STEP_COUNT ? '프로필 완성하기' : '다음'}
-              disabled={!canContinue}
-              onPress={handleNext}
+        <View style={[S.footer, { paddingBottom: Math.max(insets.bottom, space[3]) }]}>
+          {completed ? (
+            <ProfileCreateDoneActions
+              onPressPortfolio={onPressPortfolio}
+              onPressHome={onPressHome}
             />
-          </>
-        )}
-      </View>
+          ) : (
+            <>
+              {'skippable' in current && (
+                <Button label="나중에 할게요" variant="link" onPress={handleNext} />
+              )}
+              <Button
+                label={step === STEP_COUNT ? '프로필 완성하기' : '다음'}
+                disabled={!canContinue}
+                onPress={handleNext}
+              />
+            </>
+          )}
+        </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -158,6 +194,9 @@ const S = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
+  },
+  keyboardArea: {
+    flex: 1,
   },
   body: {
     flex: 1,
