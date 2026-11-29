@@ -2,6 +2,7 @@ import { usePreventRemove } from 'expo-router';
 import { XIcon } from 'phosphor-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -57,8 +58,21 @@ const GRADE_SEGMENTS = [
 type ProfileEditScreenProps = {
   profile: Profile;
   onClose: () => void;
-  onSave: (request: UpdateProfileRequest) => void;
+  // 저장 요청만 해요. 성공하면 화면이 알아서 닫혀요
+  onSave: (request: UpdateProfileRequest) => Promise<void>;
 };
+
+const SAVE_FAILED_TITLE = '저장하지 못했어요';
+const SAVE_FAILED_MESSAGE = '잠시 후 다시 시도해 주세요';
+
+// 웹에서는 Alert가 뜨지 않아서 브라우저 알림 창을 써요
+function alertSaveFailed() {
+  if (Platform.OS === 'web') {
+    window.alert(`${SAVE_FAILED_TITLE}\n${SAVE_FAILED_MESSAGE}`);
+    return;
+  }
+  Alert.alert(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE);
+}
 
 export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScreenProps) {
   const insets = useSafeAreaInsets();
@@ -98,11 +112,30 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
     });
   });
 
-  const handleSave = () => {
-    // 저장하고 나갈 때는 확인 창 없이
+  const [saving, setSaving] = useState(false);
+  // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
+  const savingRef = useRef(false);
+
+  const handleSave = async () => {
+    // 저장 중에 또 누르면 무시해요
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+
+    try {
+      await onSave(toUpdateProfileRequest(profile, form));
+    } catch {
+      // 실패하면 확인 창 보호는 그대로 두고 다시 누를 수 있게 해요
+      savingRef.current = false;
+      setSaving(false);
+      alertSaveFailed();
+      return;
+    }
+
+    // 저장에 성공했을 때만 확인 창 없이 나가요
     setLeaving(true);
     disablePrevention();
-    onSave(toUpdateProfileRequest(profile, form));
+    onClose();
   };
 
   const { height: windowHeight } = useWindowDimensions();
@@ -228,6 +261,7 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
         <Button
           label="저장하기"
           disabled={!isChanged || !isValid}
+          loading={saving}
           onPress={handleSave}
           // 파란 그림자는 버튼이 파란색일 때만 (꺼진 회색 버튼에는 없음)
           style={isChanged && isValid && S.saveButton}

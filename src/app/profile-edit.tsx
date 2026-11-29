@@ -15,8 +15,9 @@ export default function ProfileEditRoute() {
       key={profile.userId}
       profile={profile}
       onClose={() => router.back()}
-      // TODO: API 연결 시 PUT /api/userprofile/me/profile로 저장하고, 저장 중 / 실패 처리 추가
-      onSave={() => router.back()}
+      // 요청만 보내면 성공 시 닫기, 실패 시 안내는 화면이 처리해요
+      // TODO: API 연결 시 PUT /api/userprofile/me/profile 요청으로 교체 (useMutation의 mutateAsync)
+      onSave={async () => {}}
     />
   );
 }
