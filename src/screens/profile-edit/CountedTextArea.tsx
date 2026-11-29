@@ -11,6 +11,7 @@ type CountedTextAreaProps = {
   label: string; // 스크린리더용 이름
   placeholder?: string;
   onFocus?: () => void;
+  onBlur?: () => void;
 };
 
 // 여러 줄 입력 칸. 글자 수는 오른쪽 아래에 보여요 (예: 80/200)
@@ -21,6 +22,7 @@ export function CountedTextArea({
   label,
   placeholder,
   onFocus,
+  onBlur,
 }: CountedTextAreaProps) {
   const [focused, setFocused] = useState(false);
 
@@ -38,7 +40,10 @@ export function CountedTextArea({
           setFocused(true);
           onFocus?.();
         }}
-        onBlur={() => setFocused(false)}
+        onBlur={() => {
+          setFocused(false);
+          onBlur?.();
+        }}
         accessibilityLabel={label}
         accessibilityHint={`최대 ${maxLength}자`}
         style={S.input}

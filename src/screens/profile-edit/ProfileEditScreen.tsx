@@ -1,7 +1,8 @@
 import { usePreventRemove } from 'expo-router';
 import { XIcon } from 'phosphor-react-native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -38,8 +39,6 @@ import { MAX_SKILLS, MOCK_SKILL_OPTIONS } from './skills';
 
 const MAX_NAME_LENGTH = 10;
 const MAX_BIO_LENGTH = 200; // API 최대 길이 (시안은 300)
-// 키보드가 다 올라온 뒤에 스크롤하려고 기다리는 시간
-const KEYBOARD_WAIT_MS = 300;
 // 세부 역할 상자를 보여줄 때 화면 아래와 띄울 간격
 const REVEAL_MARGIN = space[6];
 
@@ -119,9 +118,26 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
     scrollRef.current?.scrollTo({ y: scrollY.current + overflow, animated: true });
   };
 
-  // 자기소개는 맨 아래라서 키보드가 올라오면 끝까지 내려서 보여줘요
+  // 자기소개는 맨 아래라서 키보드가 다 올라오면 끝까지 내려서 보여줘요
+  const bioFocused = useRef(false);
+  const scrollToBottom = () => scrollRef.current?.scrollToEnd({ animated: true });
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', () => {
+      if (bioFocused.current) scrollToBottom();
+    });
+    // 화면이 닫히면 리스너도 정리
+    return () => subscription.remove();
+  }, []);
+
   const handleBioFocus = () => {
-    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), KEYBOARD_WAIT_MS);
+    bioFocused.current = true;
+    // 다른 칸에서 넘어와 키보드가 이미 떠 있으면 이벤트가 다시 오지 않을 수 있어서 바로 내려요
+    if (Keyboard.isVisible()) scrollToBottom();
+  };
+
+  const handleBioBlur = () => {
+    bioFocused.current = false;
   };
 
   return (
@@ -197,6 +213,7 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
               label="자기소개"
               placeholder="어떤 일을 좋아하고 어떤 팀원을 찾는지 적어 주세요"
               onFocus={handleBioFocus}
+              onBlur={handleBioBlur}
             />
           </FormField>
         </ScrollView>
