@@ -1,13 +1,8 @@
-/**
- * 둘러보기 — 작은 휴대폰 속에서 커서가 앱을 눌러 본다 (캔버스 그대로).
- * 0~2 홈('공모전' 분야 탭) → 3~5 공모전 목록(홈 탭) → 6~8 홈(기웃허브 탭) → 9~11 기웃허브(홈 탭) → 반복.
- * 2·5·8·11에서 클릭. 분야를 눌러 들어갈 때만 화면이 밀려 들어오고, 하단 탭으로 갈 때는 바로 바뀐다.
- */
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
 import { color } from '@/theme';
 import { EASE, useLoop, useReducedMotion, bake } from './motion';
-import { Cursor } from '@/components/icons/OnboardingIcons';
+import { Cursor } from '@/components/icons';
 import { ContestMini, HomeMini, HubMini } from './MiniScreens';
 
 const PHASES = [1600, 1300, 420, 1900, 1100, 420, 1300, 1300, 420, 1900, 1100, 420];
@@ -23,7 +18,7 @@ const DISPLAY_SCALE = 0.9;
 export const PHONE_W = 276;
 export const PHONE_H = 556;
 const BORDER = 8;
-const INNER_W = PHONE_W - BORDER * 2; // 260
+const INNER_W = PHONE_W - BORDER * 2;
 
 export default function DemoPhone({ running }: { running: boolean }) {
   const reduce = useReducedMotion();
@@ -45,7 +40,6 @@ export default function DemoPhone({ running }: { running: boolean }) {
   const hubT = phase === 8;
   const homeT = phase === 11;
 
-  // 떠 있는 휴대폰 — 6s 위아래
   const float = useLoop(6000);
 
   return (
@@ -142,7 +136,6 @@ function Screen({ on, children }: { on: boolean; children: React.ReactNode }) {
   );
 }
 
-/** 커서 — 자리 이동 .88s, 클릭 때 90%(.13s) + 파란 동그라미 퍼짐(.18s) */
 function PointerCursor({ top, left, clicking }: { top: number; left: number; clicking: boolean }) {
   const [x] = useState(() => new Animated.Value(left));
   const [y] = useState(() => new Animated.Value(top));

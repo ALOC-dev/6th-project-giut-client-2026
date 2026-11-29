@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Image, Pressable, Text, View } from 'react-native';
 import { color, text } from '@/theme';
 import { EASE } from './motion';
-import { CloseX, KakaoLoginArt } from '@/components/icons/OnboardingIcons';
+import { CloseX, KakaoLoginArt } from '@/components/icons';
 
 const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
 
@@ -16,10 +16,6 @@ type Props = {
   bottomInset?: number;
 };
 
-/**
- * 로그인 바텀시트 — 바탕 .28s, 시트 아래에서 .44s(+ 투명도 .26s).
- * 닫힐 때 같은 시간만큼 움직인 뒤 사라진다.
- */
 export default function LoginSheet({
   open,
   onClose,
@@ -163,7 +159,6 @@ export default function LoginSheet({
         </View>
 
         <View style={{ gap: 10 }}>
-          {/* 카카오 공식 버튼 이미지 */}
           <Pressable
             onPress={onKakao}
             accessibilityRole="button"
@@ -179,7 +174,6 @@ export default function LoginSheet({
           >
             <KakaoLoginArt />
           </Pressable>
-          {/* 애플 공식 버튼 이미지 (750 × 92, 2x) */}
           <Pressable
             onPress={onApple}
             accessibilityRole="button"

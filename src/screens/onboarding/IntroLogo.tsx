@@ -1,24 +1,9 @@
-/**
- * 인트로 마크 — 캔버스 그대로
- *  0.00s  마크 등장 (.52s, 10px 아래·94%에서)
- *  0.10s  오른쪽 머리 / 0.20s 왼쪽 머리 톡 (1s, 72% → 106% → 100%)
- *  1.00s  왼쪽 사람 선이 그려짐 / 1.30s 오른쪽 (1.45s)
- *  2.80s  가운데 악수 선 (.9s)
- *  3.70s  악수 선이 한 번 두꺼워졌다 돌아옴 (.7s)
- * SVG 속성(선 길이·반지름)을 움직이므로 JS 드라이버로 돈다.
- */
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { color } from '@/theme';
 import { EASE, bake, useReducedMotion } from './motion';
-import {
-  LOGO_ARM_L,
-  LOGO_ARM_R,
-  LOGO_HEAD_L,
-  LOGO_HEAD_R,
-  LOGO_SHAKE,
-} from '@/components/icons/OnboardingIcons';
+import { LOGO_ARM_L, LOGO_ARM_R, LOGO_HEAD_L, LOGO_HEAD_R, LOGO_SHAKE } from '@/components/icons';
 
 const ACircle = Animated.createAnimatedComponent(Circle);
 const APath = Animated.createAnimatedComponent(Path);
@@ -61,8 +46,8 @@ export default function IntroLogo({
     ) => Animated.timing(v, { toValue: 1, duration, delay, easing, useNativeDriver: native });
     const a = Animated.parallel([
       run(mark, 520, 0, EASE.ease, true),
-      run(headL, 1000, 200, Easing.linear),
-      run(headR, 1000, 100, Easing.linear),
+      run(headL, 1000, 400, Easing.linear),
+      run(headR, 1000, 550, Easing.linear),
       run(armL, 1450, 1000),
       run(armR, 1450, 1300),
       run(shake, 900, 2800),

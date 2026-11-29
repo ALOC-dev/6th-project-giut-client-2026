@@ -1,13 +1,3 @@
-/**
- * 기웃 온보딩 + 로그인 바텀시트 (Claude Design 캔버스 '기웃 온보딩 · 로그인' 그대로)
- *
- * 흐름
- *  0 ~ 7.4s  인트로: 마크가 그려지고 '기웃' → 제목 → 설명이 차례로 (IntroLogo)
- *  7.4s      인트로가 사라지고 '기웃'이 왼쪽 위로 날아가 작아짐(1s),
- *            요약 제목(1s 뒤) · 둘러보기 휴대폰(1.05s 뒤) · 시작 버튼(1.08s 뒤)이 올라옴
- *  이후      작은 휴대폰 속에서 커서가 홈 → 공모전 목록 → 홈 → 기웃허브를 계속 눌러 봄 (DemoPhone)
- *  버튼      '기웃 시작하기' → 로그인 바텀시트 (LoginSheet)
- */
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, {
@@ -23,27 +13,23 @@ import Svg, {
 } from 'react-native-svg';
 import { color, text } from '@/theme';
 import { EASE, bake, useLoop, useReducedMotion } from './motion';
-import { LogoMark } from '@/components/icons/OnboardingIcons';
+import { LogoMark } from '@/components/icons';
 import IntroLogo from './IntroLogo';
 import DemoPhone from './DemoPhone';
 import LoginSheet from './LoginSheet';
 
-/** CSS ease-out */
 const EASE_OUT = Easing.bezier(0, 0, 0.58, 1);
 const INTRO_MS = 7400;
 
 export type OnboardingStage = '처음부터' | '둘러보기' | '로그인 시트';
 
 type Props = {
-  /** 처음부터(인트로부터) · 둘러보기(인트로 건너뜀) · 로그인 시트(시트 열린 채) */
   stage?: OnboardingStage;
   onKakao?: () => void;
   onApple?: () => void;
   onTerms?: () => void;
   onPrivacy?: () => void;
-  /** 상태 표시줄 높이 — 캔버스 기준 44 */
   topInset?: number;
-  /** 홈 인디케이터 여백 — 캔버스 기준 0 */
   bottomInset?: number;
 };
 
@@ -67,7 +53,6 @@ export default function OnboardingScreen({
     return () => clearTimeout(tm);
   }, [stage, reduce]);
 
-  // done 0→1 전환들
   const [d] = useState(() => new Animated.Value(done ? 1 : 0));
   const [introOut] = useState(() => new Animated.Value(done ? 1 : 0));
   const [brandMove] = useState(() => new Animated.Value(done ? 1 : 0));
@@ -107,7 +92,6 @@ export default function OnboardingScreen({
     return () => a.stop();
   }, [brandFade, brandMove, btnOp, btnY, d, done, introOut, showOp, showY, sumOp, sumY]);
 
-  // 왼쪽 위로 날아가는 '기웃' — 가운데에서 2.2배로 시작
   const [brand, setBrand] = useState({ w: 70, h: 22 });
   const brandTop = topInset + 18;
   const startX = W / 2 - brand.w / 2 - 20;
@@ -120,7 +104,6 @@ export default function OnboardingScreen({
     >
       <DriftingBackground w={W} h={H} />
 
-      {/* 1. 인트로 */}
       <Animated.View
         pointerEvents={done ? 'none' : 'auto'}
         style={{
@@ -193,7 +176,6 @@ export default function OnboardingScreen({
         </View>
       </Animated.View>
 
-      {/* 2. 왼쪽 위로 날아가 작아지는 이름 */}
       <Animated.View
         accessibilityLabel="기웃"
         pointerEvents="none"
@@ -243,7 +225,6 @@ export default function OnboardingScreen({
         {'함께할 팀을 찾는\n가장 쉬운 방법'}
       </Animated.Text>
 
-      {/* 3. 둘러보기 */}
       <Animated.View
         pointerEvents="none"
         accessibilityElementsHidden={!done}
@@ -304,7 +285,6 @@ export default function OnboardingScreen({
         </Pressable>
       </Animated.View>
 
-      {/* 4. 로그인 바텀시트 */}
       <LoginSheet
         open={sheet}
         onClose={() => setSheet(false)}
@@ -318,7 +298,6 @@ export default function OnboardingScreen({
   );
 }
 
-/** copyIn — 12px 아래에서 올라오며 나타남 (CSS ease-out) */
 function CopyIn({ delay, ms, children }: { delay: number; ms: number; children: React.ReactNode }) {
   const [v] = useState(() => new Animated.Value(0));
   const reduce = useReducedMotion();
@@ -350,10 +329,6 @@ function CopyIn({ delay, ms, children }: { delay: number; ms: number; children: 
   );
 }
 
-/**
- * 배경 — 흰색 → 연한 파랑 대각선 + 왼쪽 아래 파랑·오른쪽 위 보라 빛.
- * 캔버스처럼 180% 크기로 깔고 12초에 걸쳐 왼쪽 아래 ↔ 오른쪽 위로 천천히 오간다.
- */
 function DriftingBackground({ w, h }: { w: number; h: number }) {
   const [v] = useState(() => new Animated.Value(0));
   const reduce = useReducedMotion();
@@ -422,7 +397,6 @@ function DriftingBackground({ w, h }: { w: number; h: number }) {
 const AMB_OP = bake([0, 50, 100], [0.55, 0.9, 0.55], EASE.inOut);
 const AMB_SC = bake([0, 50, 100], [0.94, 1.06, 0.94], EASE.inOut);
 
-/** 휴대폰 뒤 은은한 빛 — 7s 숨쉬기 */
 function AmbientGlow() {
   const v = useLoop(7000);
   const width = 340;
