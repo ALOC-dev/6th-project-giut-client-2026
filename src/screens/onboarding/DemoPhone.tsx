@@ -3,7 +3,7 @@ import { Animated, View } from 'react-native';
 import { color, radius, shadow } from '@/theme';
 import { EASE, useLoop, useReducedMotion, bake } from './motion';
 import { Cursor } from '@/components/icons';
-import { ContestMini, HomeMini, HubMini } from './MiniScreens';
+import { ContestMini, HomeMini, HubMini } from './mini-screens';
 
 const PHASES = [1600, 1300, 420, 1900, 1100, 420, 1300, 1300, 420, 1900, 1100, 420];
 const CUR_TOP = [200, 269, 269, 269, 497, 497, 497, 497, 497, 497, 497, 497];
