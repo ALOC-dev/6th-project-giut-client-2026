@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/ui';
 import type { ActivityType } from '@/screens/contests/contest';
 import type { ContestDetail } from '@/screens/contests/contestDetail';
-import { color, space } from '@/theme';
+import { color, radius, space, text } from '@/theme';
 import { getDday } from '@/utils/date';
 
 import { CategorySection } from './CategorySection';
@@ -22,9 +22,15 @@ type HomeScreenProps = {
   contests: ContestDetail[];
   // 분야를 넘기면 그 분야 탭으로, 안 넘기면 전체 탭으로 공모전 목록을 열어요
   onOpenContestList: (activityType?: ActivityType) => void;
+  onOpenOnboarding?: () => void;
 };
 
-export function HomeScreen({ userName, contests, onOpenContestList }: HomeScreenProps) {
+export function HomeScreen({
+  userName,
+  contests,
+  onOpenContestList,
+  onOpenOnboarding,
+}: HomeScreenProps) {
   const insets = useSafeAreaInsets();
   const [showBanner, setShowBanner] = useState(true);
 
@@ -46,6 +52,18 @@ export function HomeScreen({ userName, contests, onOpenContestList }: HomeScreen
       <View style={{ paddingTop: insets.top }}>
         <AppHeader onPressNotification={() => {}} onPressSearch={() => {}} />
       </View>
+      {__DEV__ && onOpenOnboarding && (
+        <View style={S.onboardingButtonRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="온보딩 화면 보기"
+            onPress={onOpenOnboarding}
+            style={({ pressed }) => [S.onboardingButton, pressed && S.onboardingButtonPressed]}
+          >
+            <Text style={S.onboardingButtonText}>온보딩 보기</Text>
+          </Pressable>
+        </View>
+      )}
       <ScrollView>
         {/* 이번 주 마감 공모전은 섹션 안에서 고르고, 없으면 안내 카드를 보여줘요 */}
         <DeadlineSection contests={contests} />
@@ -74,5 +92,26 @@ export function HomeScreen({ userName, contests, onOpenContestList }: HomeScreen
 
 const S = StyleSheet.create({
   container: { flex: 1, backgroundColor: color.surface },
+  onboardingButtonRow: {
+    alignItems: 'flex-end',
+    paddingHorizontal: space[4],
+  },
+  onboardingButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: space[3],
+  },
+  onboardingButtonPressed: {
+    opacity: 0.65,
+  },
+  onboardingButtonText: {
+    ...text.meta,
+    color: color.brandStrong,
+    backgroundColor: color.brandTint,
+    borderRadius: radius.full,
+    paddingHorizontal: space[2.5],
+    paddingVertical: space[1.5],
+    overflow: 'hidden',
+  },
   recommendationSpaced: { marginTop: space[4] },
 });

@@ -1,0 +1,83 @@
+import { StyleSheet } from 'react-native';
+
+import { color, layout, radius, shadow, space, text } from '@/theme';
+
+export const loginSheetStyles = StyleSheet.create({
+  backdrop: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    zIndex: 10,
+    backgroundColor: color.overlayDim,
+  },
+  backdropPress: { flex: 1 },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 11,
+    paddingTop: space[2.5],
+    paddingHorizontal: space[5],
+    borderTopLeftRadius: radius.bottomSheet,
+    borderTopRightRadius: radius.bottomSheet,
+    backgroundColor: color.surface,
+    ...shadow.bottomSheet,
+  },
+  handle: {
+    width: layout.bottomSheetHandleWidth,
+    height: space[1],
+    alignSelf: 'center',
+    marginBottom: space[4.5],
+    borderRadius: radius.full,
+    backgroundColor: color.line,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginBottom: layout.bottomSheetHeaderGap,
+  },
+  headerCopy: { flex: 1 },
+  title: { ...text.titleSheet, color: color.ink },
+  description: {
+    ...text.sheetCaption,
+    color: color.textMuted,
+    marginTop: space[1.5],
+  },
+  closeButton: {
+    width: layout.bottomSheetCloseButtonSize,
+    height: layout.bottomSheetCloseButtonSize,
+    marginTop: -space[1],
+    marginRight: -space[1.5],
+    marginLeft: space[3],
+    borderRadius: radius.full,
+    backgroundColor: color.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonGroup: { gap: space[2.5] },
+  authButton: {
+    height: layout.socialLoginButtonHeight,
+    borderRadius: radius.control,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kakaoButton: { backgroundColor: color.authKakao },
+  appleButton: { backgroundColor: color.onboardingPhoneFrame },
+  appleArtwork: {
+    height: layout.socialLoginButtonHeight,
+    width: 375,
+    maxWidth: '100%',
+  },
+  legal: {
+    ...text.sheetLegal,
+    color: color.textMuted,
+    marginTop: space[3.5],
+    textAlign: 'center',
+  },
+  legalLink: { textDecorationLine: 'underline' },
+});

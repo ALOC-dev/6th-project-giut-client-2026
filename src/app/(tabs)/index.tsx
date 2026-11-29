@@ -18,12 +18,14 @@ export default function HomeRoute() {
       params: { activity: activityType ?? 'ALL', key: String(Date.now()) },
     });
   }, []);
+  const openOnboarding = useCallback(() => router.push('/onboarding'), []);
 
   return (
     <HomeScreen
       userName={MOCK_MY_PROFILE.profile?.nickname}
       contests={contests}
       onOpenContestList={openContestList}
+      onOpenOnboarding={openOnboarding}
     />
   );
 }
