@@ -86,7 +86,6 @@ export default function LoginSheet({
         accessibilityViewIsModal={open}
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
-        accessibilityLabel="기웃 시작하기"
         onLayout={(e) => setH(e.nativeEvent.layout.height)}
         style={[
           styles.sheet,

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, {
   Defs,
@@ -12,7 +13,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { color, space } from '@/theme';
-import { EASE, bake, useLoop, useReducedMotion, useScreenReaderEnabled } from './motion';
+import { EASE, bake, useEnter, useLoop, useReducedMotion, useScreenReaderEnabled } from './motion';
 import { LogoMark } from '@/components/icons';
 import IntroLogo from './IntroLogo';
 import DemoPhone, { PHONE_H, PHONE_W } from './DemoPhone';
@@ -25,6 +26,7 @@ const SHOWCASE_TOP_OFFSET = 142;
 const SHOWCASE_BOTTOM_OFFSET = 100;
 const AMBIENT_GLOW_WIDTH = 340;
 const AMBIENT_GLOW_HEIGHT = 480;
+const ONBOARDING_INTRO_SEEN_KEY = '@giut/onboarding-intro-seen';
 
 export type OnboardingStage = '처음부터' | '둘러보기' | '로그인 시트';
 
@@ -38,27 +40,73 @@ type Props = {
   bottomInset?: number;
 };
 
-export default function OnboardingScreen({
-  stage = '처음부터',
+export default function OnboardingScreen(props: Props) {
+  const [hasSeenIntro, setHasSeenIntro] = useState<boolean | null>(
+    props.stage === undefined ? null : false,
+  );
+
+  useEffect(() => {
+    if (props.stage !== undefined) return;
+
+    let active = true;
+    AsyncStorage.getItem(ONBOARDING_INTRO_SEEN_KEY)
+      .then((value) => {
+        if (active) setHasSeenIntro(value === 'true');
+      })
+      .catch(() => {
+        if (active) setHasSeenIntro(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [props.stage]);
+
+  if (hasSeenIntro === null) return <View style={styles.screen} />;
+
+  const resolvedStage = props.stage ?? '처음부터';
+
+  return (
+    <OnboardingContent
+      {...props}
+      key={resolvedStage}
+      stage={resolvedStage}
+      canSkipIntro={props.stage === undefined && hasSeenIntro}
+      rememberIntro={props.stage === undefined}
+    />
+  );
+}
+
+function OnboardingContent({
+  stage,
+  canSkipIntro,
+  rememberIntro,
   onKakao,
   onApple,
   onTerms,
   onPrivacy,
   topInset = 44,
   bottomInset = 0,
-}: Props) {
+}: Props & { stage: OnboardingStage; canSkipIntro: boolean; rememberIntro: boolean }) {
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
   const screenReaderEnabled = useScreenReaderEnabled();
   const [done, setDone] = useState(stage !== '처음부터');
   const [sheet, setSheet] = useState(stage === '로그인 시트');
+  const skipHint = useEnter(300, EASE.out, 500, canSkipIntro);
   const handleCloseSheet = useCallback(() => setSheet(false), []);
+  const finishIntro = useCallback(() => {
+    setDone(true);
+    if (rememberIntro) {
+      void AsyncStorage.setItem(ONBOARDING_INTRO_SEEN_KEY, 'true').catch(() => undefined);
+    }
+  }, [rememberIntro]);
 
   useEffect(() => {
     if (stage !== '처음부터' || reduce === null || screenReaderEnabled === null) return;
-    const tm = setTimeout(() => setDone(true), reduce || screenReaderEnabled ? 0 : INTRO_MS);
+    const tm = setTimeout(finishIntro, reduce || screenReaderEnabled ? 0 : INTRO_MS);
     return () => clearTimeout(tm);
-  }, [reduce, screenReaderEnabled, stage]);
+  }, [finishIntro, reduce, screenReaderEnabled, stage]);
 
   const [d] = useState(() => new Animated.Value(done ? 1 : 0));
   const [introOut] = useState(() => new Animated.Value(done ? 1 : 0));
@@ -166,6 +214,35 @@ export default function OnboardingScreen({
               </CopyIn>
             </Animated.View>
           </View>
+
+          {canSkipIntro && !done ? (
+            <Animated.View
+              style={[
+                styles.introSkipWrap,
+                {
+                  bottom: space[4] + bottomInset,
+                  opacity: skipHint,
+                  transform: [
+                    {
+                      translateY: skipHint.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [8, 0],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
+              <Pressable
+                onPress={finishIntro}
+                accessibilityRole="button"
+                accessibilityLabel="인트로 건너뛰기"
+                style={styles.introSkip}
+              >
+                <Text style={styles.introSkipText}>탭해서 건너뛰기</Text>
+              </Pressable>
+            </Animated.View>
+          ) : null}
         </Animated.View>
 
         <Animated.View

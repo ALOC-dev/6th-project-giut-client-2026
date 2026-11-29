@@ -43,6 +43,20 @@ export const onboardingStyles = StyleSheet.create({
     textAlign: 'center',
     marginTop: space[3],
   },
+  introSkipWrap: {
+    position: 'absolute',
+    alignSelf: 'center',
+  },
+  introSkip: {
+    paddingVertical: space[1.5],
+    paddingHorizontal: space[3],
+    borderRadius: radius.full,
+    backgroundColor: color.surfaceHeader,
+  },
+  introSkipText: {
+    ...text.meta,
+    color: color.textSecondary,
+  },
   brand: {
     position: 'absolute',
     zIndex: 4,
