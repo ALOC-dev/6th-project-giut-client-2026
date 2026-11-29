@@ -51,6 +51,12 @@ export const color = {
   daySat: '#2F5BFF',
   daySun: '#E5484D',
 
+  onboardingBackgroundStart: '#FFFFFF',
+  onboardingBackgroundMiddle: '#F3F5FF',
+  onboardingBackgroundEnd: '#EAEEFC',
+  onboardingGlowBlue: '#DCE6FF',
+  onboardingGlowPurple: '#ECE4FF',
+  authKakao: '#FEE500',
   success: '#1FB57F',
   successTint: '#E6F7F0',
   overlayDim: 'rgba(15,20,35,0.40)',

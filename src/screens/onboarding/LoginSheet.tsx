@@ -1,0 +1,223 @@
+import React, { useEffect, useState } from 'react';
+import { Animated, Image, Pressable, Text, View } from 'react-native';
+import { C, t } from './theme';
+import { EASE } from './motion';
+import { CloseX, KakaoLoginArt } from './icons';
+
+const APPLE_BUTTON = require('./assets/apple-login-ko-2x.png');
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  onKakao?: () => void;
+  onApple?: () => void;
+  onTerms?: () => void;
+  onPrivacy?: () => void;
+  bottomInset?: number;
+};
+
+/**
+ * 로그인 바텀시트 — 바탕 .28s, 시트 아래에서 .44s(+ 투명도 .26s).
+ * 닫힐 때 같은 시간만큼 움직인 뒤 사라진다.
+ */
+export default function LoginSheet({
+  open,
+  onClose,
+  onKakao,
+  onApple,
+  onTerms,
+  onPrivacy,
+  bottomInset = 0,
+}: Props) {
+  const [dim] = useState(() => new Animated.Value(open ? 1 : 0));
+  const [up] = useState(() => new Animated.Value(open ? 1 : 0));
+  const [fade] = useState(() => new Animated.Value(open ? 1 : 0));
+  const [h, setH] = useState(360);
+
+  useEffect(() => {
+    const to = open ? 1 : 0;
+    const a = Animated.parallel([
+      Animated.timing(dim, {
+        toValue: to,
+        duration: 280,
+        easing: EASE.ease,
+        useNativeDriver: true,
+      }),
+      Animated.timing(up, { toValue: to, duration: 440, easing: EASE.out, useNativeDriver: true }),
+      Animated.timing(fade, {
+        toValue: to,
+        duration: 260,
+        easing: EASE.ease,
+        useNativeDriver: true,
+      }),
+    ]);
+    a.start();
+    return () => a.stop();
+  }, [dim, fade, open, up]);
+
+  return (
+    <>
+      <Animated.View
+        pointerEvents={open ? 'auto' : 'none'}
+        accessibilityElementsHidden={!open}
+        importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          zIndex: 10,
+          backgroundColor: C.overlayDim,
+          opacity: dim,
+        }}
+      >
+        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="로그인 창 닫기" />
+      </Animated.View>
+      <Animated.View
+        pointerEvents={open ? 'auto' : 'none'}
+        accessibilityViewIsModal
+        accessibilityElementsHidden={!open}
+        importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+        accessibilityLabel="기웃 시작하기"
+        onLayout={(e) => setH(e.nativeEvent.layout.height)}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 11,
+          paddingTop: 10,
+          paddingHorizontal: 20,
+          paddingBottom: 30 + bottomInset,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          backgroundColor: C.white,
+          shadowColor: C.ink,
+          shadowOpacity: 0.2,
+          shadowRadius: 24,
+          shadowOffset: { width: 0, height: -18 },
+          elevation: 20,
+          opacity: fade,
+          transform: [
+            { translateY: up.interpolate({ inputRange: [0, 1], outputRange: [h * 1.05, 0] }) },
+          ],
+        }}
+      >
+        <View
+          style={{
+            width: 38,
+            height: 4,
+            alignSelf: 'center',
+            marginBottom: 18,
+            borderRadius: 2,
+            backgroundColor: C.line,
+          }}
+        />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            marginBottom: 22,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text
+              accessibilityRole="header"
+              style={t(22, '800', C.ink, { letterSpacing: -0.7, lineHeight: 29.7 })}
+            >
+              기웃 시작하기
+            </Text>
+            <Text style={[t(13, '400', C.muted, { lineHeight: 19.5 }), { marginTop: 6 }]}>
+              간편하게 로그인하고 함께할 팀을 찾아보세요.
+            </Text>
+          </View>
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="로그인 창 닫기"
+            hitSlop={5}
+            style={{
+              width: 34,
+              height: 34,
+              marginTop: -4,
+              marginRight: -6,
+              marginLeft: 12,
+              borderRadius: 17,
+              backgroundColor: C.surface,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <CloseX />
+          </Pressable>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          {/* 카카오 공식 버튼 이미지 */}
+          <Pressable
+            onPress={onKakao}
+            accessibilityRole="button"
+            accessibilityLabel="카카오로 로그인"
+            style={{
+              height: 46,
+              borderRadius: 12,
+              backgroundColor: C.kakao,
+              overflow: 'hidden',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <KakaoLoginArt />
+          </Pressable>
+          {/* 애플 공식 버튼 이미지 (750 × 92, 2x) */}
+          <Pressable
+            onPress={onApple}
+            accessibilityRole="button"
+            accessibilityLabel="Apple로 로그인"
+            style={{
+              height: 46,
+              borderRadius: 12,
+              backgroundColor: C.frame,
+              overflow: 'hidden',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Image
+              source={APPLE_BUTTON}
+              style={{ height: 46, width: 375, maxWidth: '100%' }}
+              resizeMode="contain"
+            />
+          </Pressable>
+        </View>
+
+        <Text
+          style={[
+            t(11, '400', C.muted, { letterSpacing: -0.25, lineHeight: 16.5, textAlign: 'center' }),
+            { marginTop: 14 },
+          ]}
+        >
+          가입 시{' '}
+          <Text
+            onPress={onTerms}
+            accessibilityRole="link"
+            style={{ textDecorationLine: 'underline' }}
+          >
+            이용약관
+          </Text>
+          과{' '}
+          <Text
+            onPress={onPrivacy}
+            accessibilityRole="link"
+            style={{ textDecorationLine: 'underline' }}
+          >
+            개인정보 처리방침
+          </Text>
+          에 동의하게 됩니다.
+        </Text>
+      </Animated.View>
+    </>
+  );
+}
