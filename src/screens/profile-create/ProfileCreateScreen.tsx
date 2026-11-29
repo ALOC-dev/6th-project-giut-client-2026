@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press, Text } from '@/components/ui';
+import type { ProfileTag } from '@/screens/mypage/myProfile';
 import { confirmLeave, type Department, type RoleSelection } from '@/screens/profile-edit';
 // TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
 import { StepTransition } from '@/screens/team-create/TeamCreateParts';
@@ -15,6 +16,7 @@ import { StepDepartment } from './StepDepartment';
 import { StepName } from './StepName';
 import { StepProgress } from './StepProgress';
 import { StepRole } from './StepRole';
+import { StepSkill } from './StepSkill';
 import { PROFILE_CREATE_STEPS, STEP_COUNT, type ProfileCreateStepKey } from './steps';
 
 const LEAVE_TEXT = {
@@ -50,6 +52,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
     primaryKeys: [],
     roles: [],
   });
+  const [skills, setSkills] = useState<ProfileTag[]>([]);
 
   // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
   const [leaving, setLeaving] = useState(false);
@@ -72,6 +75,8 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
     department: department !== undefined && grade !== undefined,
     // 세부 역할을 하나 이상 골라야 해요 (처음 고른 세부 역할이 프로필 색이 돼요)
     role: roleSelection.roles.length > 0,
+    // 기술은 건너뛸 수 있어서, 다음은 하나 이상 골랐을 때만 켜고 나중에 할게요로 넘어가요
+    skill: skills.length > 0,
   };
   const canContinue = canContinueByStep[current.key] ?? true;
 
@@ -80,6 +85,9 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
     // TODO: 6단계에서 넘어갈 때 프로필 생성 요청
     moveTo(step + 1);
   };
+
+  // 나중에 할게요: 고르지 않아도 다음 단계로 넘어가요. 이미 고른 건 그대로 둬요
+  const handleSkip = () => moveTo(step + 1);
 
   const renderStep = () => {
     switch (current.key) {
@@ -96,6 +104,8 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
         );
       case 'role':
         return <StepRole value={roleSelection} onChange={setRoleSelection} />;
+      case 'skill':
+        return <StepSkill value={skills} onChange={setSkills} />;
       default:
         // TODO: 단계 화면으로 교체
         return (
@@ -169,7 +179,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
           ) : (
             <>
               {'skippable' in current && (
-                <Button label="나중에 할게요" variant="link" onPress={handleNext} />
+                <Button label="나중에 할게요" variant="link" onPress={handleSkip} />
               )}
               <Button
                 label={step === STEP_COUNT ? '프로필 완성하기' : '다음'}
