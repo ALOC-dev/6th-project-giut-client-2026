@@ -237,6 +237,7 @@ function OnboardingContent({
                 onPress={finishIntro}
                 accessibilityRole="button"
                 accessibilityLabel="인트로 건너뛰기"
+                hitSlop={10}
                 style={styles.introSkip}
               >
                 <Text style={styles.introSkipText}>탭해서 건너뛰기</Text>
