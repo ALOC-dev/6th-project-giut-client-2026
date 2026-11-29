@@ -1,0 +1,58 @@
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useRef } from 'react';
+import { Alert } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { rememberStudentVerification, StudentVerifyScreen } from '@/screens/student-verify';
+
+export default function StudentVerifyRoute() {
+  const insets = useSafeAreaInsets();
+  const exitAlertOpenRef = useRef(false);
+  const handleFinish = useCallback(() => router.replace('/'), []);
+  const handleExit = useCallback(() => {
+    if (exitAlertOpenRef.current) return;
+    exitAlertOpenRef.current = true;
+
+    Alert.alert(
+      '학생 인증을 나중에 하시겠어요?',
+      '인증을 완료하기 전에는 일부 기능 이용이 제한될 수 있어요.',
+      [
+        {
+          text: '계속 인증하기',
+          style: 'cancel',
+          onPress: () => {
+            exitAlertOpenRef.current = false;
+          },
+        },
+        {
+          text: '나중에 하기',
+          onPress: () => {
+            exitAlertOpenRef.current = false;
+            handleFinish();
+          },
+        },
+      ],
+      {
+        cancelable: true,
+        onDismiss: () => {
+          exitAlertOpenRef.current = false;
+        },
+      },
+    );
+  }, [handleFinish]);
+
+  return (
+    <>
+      <StatusBar style="dark" />
+      <StudentVerifyScreen
+        topInset={insets.top}
+        bottomInset={insets.bottom}
+        onExit={handleExit}
+        onLater={handleFinish}
+        onVerified={rememberStudentVerification}
+        onDone={handleFinish}
+      />
+    </>
+  );
+}
