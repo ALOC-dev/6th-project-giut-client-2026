@@ -1,8 +1,9 @@
-import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { ProfileCard } from '@/components/profile/ProfileCard';
 import { FolderTabBar } from '@/components/tabs/FolderTabBar';
-import { color, space } from '@/theme';
+import { Text } from '@/components/ui';
+import { color, radius, space, text } from '@/theme';
 
 import { ActivityHistorySection } from './ActivityHistorySection';
 import { MyPageHeader } from './MyPageHeader';
@@ -34,6 +35,9 @@ type MyPageScreenProps = {
   onPressPortfolio: (item: PortfolioItem) => void;
   onPressEditActivity: () => void;
   onPressScrap: (scrap: Scrap) => void;
+  // 개발용 임시 진입. 목데이터에 프로필이 있어서 프로필 만들기 버튼이 안 보여요
+  // TODO: 로그인 연동 후 프로필이 없으면 프로필 만들기로 보내게 되면 지우기
+  onOpenProfileCreate?: () => void;
 };
 
 export function MyPageScreen({
@@ -46,6 +50,7 @@ export function MyPageScreen({
   onPressPortfolio,
   onPressEditActivity,
   onPressScrap,
+  onOpenProfileCreate,
 }: MyPageScreenProps) {
   const { profile, summary } = myProfile;
 
@@ -67,6 +72,18 @@ export function MyPageScreen({
   return (
     <View style={S.screen}>
       <MyPageHeader onPressMenu={onPressMenu} />
+      {__DEV__ && onOpenProfileCreate && (
+        <View style={S.devButtonRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="프로필 만들기 화면 보기"
+            onPress={onOpenProfileCreate}
+            style={({ pressed }) => [S.devButton, pressed && S.devButtonPressed]}
+          >
+            <Text style={S.devButtonText}>프로필 만들기</Text>
+          </Pressable>
+        </View>
+      )}
 
       {/* stickyHeaderIndices가 순서를 세기 때문에 [프로필, 탭, 구역들] 순서를 지켜요 */}
       <ScrollView
@@ -136,6 +153,29 @@ export function MyPageScreen({
 }
 
 const S = StyleSheet.create({
+  // 홈의 온보딩 보기 버튼과 같은 모양 (개발용)
+  devButtonRow: {
+    alignItems: 'flex-end',
+    paddingHorizontal: space[4],
+    backgroundColor: color.surface,
+  },
+  devButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: space[3],
+  },
+  devButtonPressed: {
+    opacity: 0.65,
+  },
+  devButtonText: {
+    ...text.meta,
+    color: color.brandStrong,
+    backgroundColor: color.brandTint,
+    borderRadius: radius.full,
+    paddingHorizontal: space[2.5],
+    paddingVertical: space[1.5],
+    overflow: 'hidden',
+  },
   screen: {
     flex: 1,
     backgroundColor: color.surface,

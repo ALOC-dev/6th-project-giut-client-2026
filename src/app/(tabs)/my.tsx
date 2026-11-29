@@ -29,8 +29,7 @@ export default function MyPageRoute() {
       myProfile={MOCK_MY_PROFILE}
       scraps={MOCK_SCRAPS}
       // TODO: 메뉴 화면이 생기면 이동
-      // FIXME: 프로필 만들기 개발용 임시 진입. PR 올리기 전에 () => {}로 되돌리기
-      onPressMenu={() => router.push('/profile-create')}
+      onPressMenu={() => {}}
       onPressCreateProfile={() => router.push('/profile-create')}
       onPressEditProfile={() => router.push('/profile-edit')}
       // TODO: 포트폴리오 편집 화면이 생기면 이동
@@ -39,6 +38,7 @@ export default function MyPageRoute() {
       // TODO: 활동 이력 편집 화면이 생기면 이동
       onPressEditActivity={() => {}}
       onPressScrap={openScrap}
+      onOpenProfileCreate={() => router.push('/profile-create')}
     />
   );
 }
