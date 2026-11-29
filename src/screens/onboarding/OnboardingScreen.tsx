@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, {
   Defs,
@@ -11,12 +11,13 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { color, layout, radius, shadow, space, text } from '@/theme';
+import { color, space } from '@/theme';
 import { EASE, bake, useLoop, useReducedMotion } from './motion';
 import { LogoMark } from '@/components/icons';
 import IntroLogo from './IntroLogo';
 import DemoPhone, { PHONE_H, PHONE_W } from './DemoPhone';
 import LoginSheet from './LoginSheet';
+import { onboardingStyles as styles } from './OnboardingScreen.styles';
 
 const EASE_OUT = Easing.bezier(0, 0, 0.58, 1);
 const INTRO_MS = 7400;
@@ -46,6 +47,7 @@ export default function OnboardingScreen({
   const reduce = useReducedMotion();
   const [done, setDone] = useState(stage !== '처음부터');
   const [sheet, setSheet] = useState(stage === '로그인 시트');
+  const handleCloseSheet = useCallback(() => setSheet(false), []);
 
   useEffect(() => {
     if (stage !== '처음부터' || reduce === null) return;
@@ -113,76 +115,42 @@ export default function OnboardingScreen({
   );
 
   return (
-    <View
-      style={{ flex: 1, overflow: 'hidden', backgroundColor: color.onboardingBackgroundMiddle }}
-    >
+    <View style={styles.screen}>
       <DriftingBackground w={W} h={H} />
 
       <Animated.View
         pointerEvents={done ? 'none' : 'auto'}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: 0,
-          zIndex: 2,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: introOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-        }}
+        style={[
+          styles.introOverlay,
+          { opacity: introOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
+        ]}
       >
         <View
           onLayout={(event) => setIntroH(event.nativeEvent.layout.height)}
-          style={{ width: 350, alignItems: 'center', transform: [{ translateY: -introH * 0.04 }] }}
+          style={[styles.introContent, { transform: [{ translateY: -introH * 0.04 }] }]}
         >
           <IntroLogo />
           <CopyIn delay={4200} ms={620}>
-            <Text
-              style={[
-                text.titleXl,
-                { color: color.brand, fontSize: 28, letterSpacing: -1.5, lineHeight: 28 },
-                { marginTop: space[5] },
-              ]}
-            >
-              기웃
-            </Text>
+            <Text style={styles.introBrand}>기웃</Text>
           </CopyIn>
           <Animated.View
-            style={{
-              alignItems: 'center',
-              opacity: d.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-              transform: [
-                { translateY: d.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) },
-              ],
-            }}
+            style={[
+              styles.introCopy,
+              {
+                opacity: d.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+                transform: [
+                  { translateY: d.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) },
+                ],
+              },
+            ]}
           >
             <CopyIn delay={4550} ms={680}>
-              <Text
-                accessibilityRole="header"
-                style={[
-                  text.titleXl,
-                  { color: color.ink, letterSpacing: -1, lineHeight: 33.6, textAlign: 'center' },
-                  { marginTop: space[4.5] },
-                ]}
-              >
+              <Text accessibilityRole="header" style={styles.introTitle}>
                 함께할 팀을 찾으러 가볼까요?
               </Text>
             </CopyIn>
             <CopyIn delay={4850} ms={680}>
-              <Text
-                style={[
-                  {
-                    ...text.label,
-                    color: color.textMuted,
-                    fontWeight: '500',
-                    letterSpacing: -0.35,
-                    lineHeight: 24.75,
-                    textAlign: 'center',
-                  },
-                  { marginTop: space[3] },
-                ]}
-              >
+              <Text style={styles.introDescription}>
                 {'관심 있는 공모전을 둘러보고,\n마음이 맞는 팀원과 연결해 보세요.'}
               </Text>
             </CopyIn>
@@ -196,39 +164,32 @@ export default function OnboardingScreen({
         onLayout={(e) =>
           setBrand({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
         }
-        style={{
-          position: 'absolute',
-          zIndex: 4,
-          left: space[5],
-          top: brandTop,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 4,
-          transformOrigin: 'left top',
-          opacity: brandFade,
-          transform: [
-            { translateX: brandMove.interpolate({ inputRange: [0, 1], outputRange: [startX, 0] }) },
-            { translateY: brandMove.interpolate({ inputRange: [0, 1], outputRange: [startY, 0] }) },
-            { scale: brandMove.interpolate({ inputRange: [0, 1], outputRange: [2.2, 1] }) },
-          ],
-        }}
+        style={[
+          styles.brand,
+          {
+            top: brandTop,
+            opacity: brandFade,
+            transform: [
+              {
+                translateX: brandMove.interpolate({ inputRange: [0, 1], outputRange: [startX, 0] }),
+              },
+              {
+                translateY: brandMove.interpolate({ inputRange: [0, 1], outputRange: [startY, 0] }),
+              },
+              { scale: brandMove.interpolate({ inputRange: [0, 1], outputRange: [2.2, 1] }) },
+            ],
+          },
+        ]}
       >
-        <Text style={[text.titleLg, { color: color.brand, letterSpacing: -1, lineHeight: 22 }]}>
-          기웃
-        </Text>
+        <Text style={styles.brandText}>기웃</Text>
         <LogoMark width={27} height={22} />
       </Animated.View>
 
       <Animated.Text
         style={[
-          text.titleXl,
-          { color: color.ink, fontSize: 26, letterSpacing: -1, lineHeight: 35.1 },
+          styles.summary,
           {
-            position: 'absolute',
-            zIndex: 3,
             top: topInset + 62,
-            left: space[5],
-            right: space[5],
             opacity: sumOp,
             transform: [
               { translateY: sumY.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
@@ -243,20 +204,17 @@ export default function OnboardingScreen({
         pointerEvents="none"
         accessibilityElementsHidden={!done}
         importantForAccessibility={done ? 'auto' : 'no-hide-descendants'}
-        style={{
-          position: 'absolute',
-          zIndex: 1,
-          top: showcaseTop,
-          left: 0,
-          right: 0,
-          bottom: showcaseBottom,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: showOp,
-          transform: [
-            { translateY: showY.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
-          ],
-        }}
+        style={[
+          styles.showcase,
+          {
+            top: showcaseTop,
+            bottom: showcaseBottom,
+            opacity: showOp,
+            transform: [
+              { translateY: showY.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
+            ],
+          },
+        ]}
       >
         <AmbientGlow />
         <DemoPhone running={done && reduce === false} displayScale={phoneScale} />
@@ -264,40 +222,30 @@ export default function OnboardingScreen({
 
       <Animated.View
         pointerEvents={done ? 'auto' : 'none'}
-        style={{
-          position: 'absolute',
-          zIndex: 3,
-          left: space[5],
-          right: space[5],
-          bottom: space[4] + bottomInset,
-          opacity: btnOp,
-          transform: [
-            { translateY: btnY.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
-          ],
-        }}
+        style={[
+          styles.ctaWrap,
+          {
+            bottom: space[4] + bottomInset,
+            opacity: btnOp,
+            transform: [
+              { translateY: btnY.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
+            ],
+          },
+        ]}
       >
         <Pressable
           onPress={() => done && setSheet(true)}
           disabled={!done}
           accessibilityRole="button"
-          style={{
-            height: layout.primaryCtaHeight,
-            borderRadius: radius.xl,
-            backgroundColor: color.brand,
-            alignItems: 'center',
-            justifyContent: 'center',
-            ...shadow.primaryCta,
-          }}
+          style={styles.cta}
         >
-          <Text style={[text.button, { color: color.surface, letterSpacing: -0.35 }]}>
-            기웃 시작하기
-          </Text>
+          <Text style={styles.ctaText}>기웃 시작하기</Text>
         </Pressable>
       </Animated.View>
 
       <LoginSheet
         open={sheet}
-        onClose={() => setSheet(false)}
+        onClose={handleCloseSheet}
         onKakao={onKakao}
         onApple={onApple}
         onTerms={onTerms}
@@ -369,17 +317,17 @@ function DriftingBackground({ w, h }: { w: number; h: number }) {
   return (
     <Animated.View
       pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        width: BW,
-        height: BH,
-        transform: [
-          { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, -(BW - w)] }) },
-          { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-(BH - h), 0] }) },
-        ],
-      }}
+      style={[
+        styles.driftingBackground,
+        {
+          width: BW,
+          height: BH,
+          transform: [
+            { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, -(BW - w)] }) },
+            { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-(BH - h), 0] }) },
+          ],
+        },
+      ]}
     >
       <Svg width={BW} height={BH}>
         <Defs>
@@ -416,14 +364,15 @@ function AmbientGlow() {
   return (
     <Animated.View
       pointerEvents="none"
-      style={{
-        position: 'absolute',
-        zIndex: 0,
-        width: width + padding * 2,
-        height: height + padding * 2,
-        opacity: v.interpolate(AMB_OP),
-        transform: [{ scale: v.interpolate(AMB_SC) }],
-      }}
+      style={[
+        styles.ambientGlow,
+        {
+          width: width + padding * 2,
+          height: height + padding * 2,
+          opacity: v.interpolate(AMB_OP),
+          transform: [{ scale: v.interpolate(AMB_SC) }],
+        },
+      ]}
     >
       <Svg width={width + padding * 2} height={height + padding * 2}>
         <Defs>

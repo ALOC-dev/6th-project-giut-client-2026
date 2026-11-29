@@ -39,6 +39,7 @@ export const radius = {
   card: 14,
   xl: 16,
   '2xl': 20,
+  onboardingPhone: 42,
   bottomSheet: 28,
   bubble: 18,
   full: 9999,

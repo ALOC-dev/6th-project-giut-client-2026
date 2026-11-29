@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, BackHandler, Image, Pressable, Text, View } from 'react-native';
-import { color, layout, radius, shadow, space, text } from '@/theme';
+import { layout } from '@/theme';
 import { EASE, useReducedMotion } from './motion';
 import { CloseX, KakaoLoginArt } from '@/components/icons';
+import { loginSheetStyles as styles } from './LoginSheet.styles';
 
 const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
 
@@ -76,113 +77,53 @@ export default function LoginSheet({
         pointerEvents={open ? 'auto' : 'none'}
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: 0,
-          zIndex: 10,
-          backgroundColor: color.overlayDim,
-          opacity: dim,
-        }}
+        style={[styles.backdrop, { opacity: dim }]}
       >
-        <Pressable accessible={false} style={{ flex: 1 }} onPress={onClose} />
+        <Pressable accessible={false} style={styles.backdropPress} onPress={onClose} />
       </Animated.View>
       <Animated.View
         pointerEvents={open ? 'auto' : 'none'}
-        accessibilityViewIsModal
+        accessibilityViewIsModal={open}
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
         accessibilityLabel="기웃 시작하기"
         onLayout={(e) => setH(e.nativeEvent.layout.height)}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          zIndex: 11,
-          paddingTop: space[2.5],
-          paddingHorizontal: space[5],
-          paddingBottom: layout.bottomSheetContentBottomPadding + bottomInset,
-          borderTopLeftRadius: radius.bottomSheet,
-          borderTopRightRadius: radius.bottomSheet,
-          backgroundColor: color.surface,
-          ...shadow.bottomSheet,
-          opacity: fade,
-          transform: [
-            { translateY: up.interpolate({ inputRange: [0, 1], outputRange: [h * 1.05, 0] }) },
-          ],
-        }}
+        style={[
+          styles.sheet,
+          {
+            paddingBottom: layout.bottomSheetContentBottomPadding + bottomInset,
+            opacity: fade,
+            transform: [
+              { translateY: up.interpolate({ inputRange: [0, 1], outputRange: [h * 1.05, 0] }) },
+            ],
+          },
+        ]}
       >
-        <View
-          style={{
-            width: layout.bottomSheetHandleWidth,
-            height: space[1],
-            alignSelf: 'center',
-            marginBottom: space[4.5],
-            borderRadius: radius.full,
-            backgroundColor: color.line,
-          }}
-        />
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            marginBottom: layout.bottomSheetHeaderGap,
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={[text.titleSheet, { color: color.ink }]}>
+        <View style={styles.handle} />
+        <View style={styles.header}>
+          <View style={styles.headerCopy}>
+            <Text accessibilityRole="header" style={styles.title}>
               기웃 시작하기
             </Text>
-            <Text
-              style={[
-                text.sheetCaption,
-                {
-                  color: color.textMuted,
-                  marginTop: space[1.5],
-                },
-              ]}
-            >
-              간편하게 로그인하고 함께할 팀을 찾아보세요.
-            </Text>
+            <Text style={styles.description}>간편하게 로그인하고 함께할 팀을 찾아보세요.</Text>
           </View>
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="로그인 창 닫기"
             hitSlop={7}
-            style={{
-              width: layout.bottomSheetCloseButtonSize,
-              height: layout.bottomSheetCloseButtonSize,
-              marginTop: -space[1],
-              marginRight: -space[1.5],
-              marginLeft: space[3],
-              borderRadius: radius.full,
-              backgroundColor: color.surfaceMuted,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={styles.closeButton}
           >
             <CloseX />
           </Pressable>
         </View>
 
-        <View style={{ gap: space[2.5] }}>
+        <View style={styles.buttonGroup}>
           <Pressable
             onPress={onKakao}
             accessibilityRole="button"
             accessibilityLabel="카카오로 로그인"
-            style={{
-              height: layout.socialLoginButtonHeight,
-              borderRadius: radius.control,
-              backgroundColor: color.authKakao,
-              overflow: 'hidden',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={[styles.authButton, styles.kakaoButton]}
           >
             <KakaoLoginArt />
           </Pressable>
@@ -190,42 +131,18 @@ export default function LoginSheet({
             onPress={onApple}
             accessibilityRole="button"
             accessibilityLabel="Apple로 로그인"
-            style={{
-              height: layout.socialLoginButtonHeight,
-              borderRadius: radius.control,
-              backgroundColor: color.onboardingPhoneFrame,
-              overflow: 'hidden',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={[styles.authButton, styles.appleButton]}
           >
-            <Image
-              source={APPLE_BUTTON}
-              style={{
-                height: layout.socialLoginButtonHeight,
-                width: 375,
-                maxWidth: '100%',
-              }}
-              resizeMode="contain"
-            />
+            <Image source={APPLE_BUTTON} style={styles.appleArtwork} resizeMode="contain" />
           </Pressable>
         </View>
 
-        <Text
-          style={[
-            text.sheetLegal,
-            {
-              color: color.textMuted,
-              marginTop: space[3.5],
-              textAlign: 'center',
-            },
-          ]}
-        >
+        <Text style={styles.legal}>
           가입 시{' '}
           <Text
             onPress={onTerms}
             accessibilityRole={onTerms ? 'link' : undefined}
-            style={onTerms ? { textDecorationLine: 'underline' } : undefined}
+            style={onTerms ? styles.legalLink : undefined}
           >
             이용약관
           </Text>
@@ -233,7 +150,7 @@ export default function LoginSheet({
           <Text
             onPress={onPrivacy}
             accessibilityRole={onPrivacy ? 'link' : undefined}
-            style={onPrivacy ? { textDecorationLine: 'underline' } : undefined}
+            style={onPrivacy ? styles.legalLink : undefined}
           >
             개인정보 처리방침
           </Text>

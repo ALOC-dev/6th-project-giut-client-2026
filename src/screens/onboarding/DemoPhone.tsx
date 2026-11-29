@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
-import { color } from '@/theme';
+import { color, radius, shadow } from '@/theme';
 import { EASE, useLoop, useReducedMotion, bake } from './motion';
 import { Cursor } from '@/components/icons';
 import { ContestMini, HomeMini, HubMini } from './MiniScreens';
@@ -14,6 +14,12 @@ const pageOf = (p: number): Page => (p >= 3 && p <= 5 ? 'contests' : p >= 9 ? 'h
 
 const FLOAT = bake([0, 50, 100], [5, -9, 5], EASE.inOut);
 const DEFAULT_DISPLAY_SCALE = 0.9;
+const POINTER_SHADOW = {
+  shadowColor: color.ink,
+  shadowOpacity: 0.28,
+  shadowRadius: 2.5,
+  shadowOffset: { width: 0, height: 4 },
+};
 
 export const PHONE_W = 276;
 export const PHONE_H = 556;
@@ -53,14 +59,10 @@ export default function DemoPhone({
       style={{
         width: PHONE_W,
         height: PHONE_H,
-        borderRadius: 42,
+        borderRadius: radius.onboardingPhone,
         backgroundColor: color.surface,
         zIndex: 1,
-        shadowColor: color.ink,
-        shadowOpacity: 0.26,
-        shadowRadius: 29,
-        shadowOffset: { width: 0, height: 32 },
-        elevation: 16,
+        ...shadow.onboardingPhone,
         transform: [{ translateY: float.interpolate(FLOAT) }, { scale: displayScale }],
       }}
     >
@@ -68,7 +70,7 @@ export default function DemoPhone({
         style={{
           width: PHONE_W,
           height: PHONE_H,
-          borderRadius: 42,
+          borderRadius: radius.onboardingPhone,
           borderWidth: BORDER,
           borderColor: color.onboardingPhoneFrame,
           backgroundColor: color.surface,
@@ -180,10 +182,7 @@ function PointerCursor({ top, left, clicking }: { top: number; left: number; cli
         zIndex: 12,
         width: 22,
         height: 27,
-        shadowColor: color.ink,
-        shadowOpacity: 0.28,
-        shadowRadius: 2.5,
-        shadowOffset: { width: 0, height: 4 },
+        ...POINTER_SHADOW,
         transform: [{ translateX: x }, { translateY: y }],
       }}
     >

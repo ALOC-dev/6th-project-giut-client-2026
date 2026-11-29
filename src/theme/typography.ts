@@ -19,6 +19,12 @@ export const text = {
     lineHeight: 28,
     letterSpacing: -0.4,
   },
+  onboardingBrandDisplay: {
+    fontWeight: '800',
+    fontSize: 28,
+    lineHeight: 28,
+    letterSpacing: -1.5,
+  },
   titleSheet: {
     fontWeight: '800',
     fontSize: 22,

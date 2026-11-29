@@ -6,6 +6,7 @@ export const shadow = {
   raised: { boxShadow: '0 10px 28px rgba(25,27,32,0.07)' },
   selection: { boxShadow: '0 3px 18px rgba(23,32,58,0.22)' },
   menu: { boxShadow: '0 10px 28px rgba(25,27,32,0.16)' },
+  onboardingPhone: { boxShadow: '0 32px 58px rgba(25,27,32,0.26)' },
   bottomSheet: { boxShadow: '0 -18px 48px rgba(25,27,32,0.20)' },
   primaryCta: { boxShadow: '0 12px 28px rgba(47,91,255,0.22)' },
   brand: { boxShadow: '0 6px 18px rgba(47,91,255,0.35)' },
@@ -46,6 +47,13 @@ export const shadowCompat = {
     shadowOpacity: 1,
     shadowRadius: 14.0,
     elevation: 9,
+  },
+  onboardingPhone: {
+    shadowColor: 'rgba(25,27,32,0.26)',
+    shadowOffset: { width: 0, height: 32 },
+    shadowOpacity: 1,
+    shadowRadius: 29.0,
+    elevation: 19,
   },
   bottomSheet: {
     shadowColor: 'rgba(25,27,32,0.20)',

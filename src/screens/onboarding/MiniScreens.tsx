@@ -30,6 +30,7 @@ import {
 export const MINI_W = 390;
 export const MINI_H = 810;
 
+// One-off preview geometry targets this reference canvas and is proportionally scaled by s().
 const t = (
   size: number,
   weight: '400' | '500' | '600' | '700' | '800',
