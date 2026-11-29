@@ -104,7 +104,7 @@ export default function LoginSheet({
           zIndex: 11,
           paddingTop: space[2.5],
           paddingHorizontal: space[5],
-          paddingBottom: 30 + bottomInset,
+          paddingBottom: layout.bottomSheetContentBottomPadding + bottomInset,
           borderTopLeftRadius: radius.bottomSheet,
           borderTopRightRadius: radius.bottomSheet,
           backgroundColor: color.surface,
@@ -117,8 +117,8 @@ export default function LoginSheet({
       >
         <View
           style={{
-            width: 38,
-            height: 4,
+            width: layout.bottomSheetHandleWidth,
+            height: space[1],
             alignSelf: 'center',
             marginBottom: space[4.5],
             borderRadius: radius.full,
@@ -130,26 +130,18 @@ export default function LoginSheet({
             flexDirection: 'row',
             alignItems: 'flex-start',
             justifyContent: 'space-between',
-            marginBottom: 22,
+            marginBottom: layout.bottomSheetHeaderGap,
           }}
         >
           <View style={{ flex: 1 }}>
-            <Text
-              accessibilityRole="header"
-              style={[
-                text.titleXl,
-                { color: color.ink, fontSize: 22, letterSpacing: -0.7, lineHeight: 29.7 },
-              ]}
-            >
+            <Text accessibilityRole="header" style={[text.titleSheet, { color: color.ink }]}>
               기웃 시작하기
             </Text>
             <Text
               style={[
-                text.caption,
+                text.sheetCaption,
                 {
                   color: color.textMuted,
-                  fontWeight: '400',
-                  lineHeight: 19.5,
                   marginTop: space[1.5],
                 },
               ]}
@@ -163,8 +155,8 @@ export default function LoginSheet({
             accessibilityLabel="로그인 창 닫기"
             hitSlop={7}
             style={{
-              width: 34,
-              height: 34,
+              width: layout.bottomSheetCloseButtonSize,
+              height: layout.bottomSheetCloseButtonSize,
               marginTop: -space[1],
               marginRight: -space[1.5],
               marginLeft: space[3],
@@ -221,12 +213,9 @@ export default function LoginSheet({
 
         <Text
           style={[
-            text.badge,
+            text.sheetLegal,
             {
               color: color.textMuted,
-              fontWeight: '400',
-              letterSpacing: -0.25,
-              lineHeight: 16.5,
               marginTop: space[3.5],
               textAlign: 'center',
             },

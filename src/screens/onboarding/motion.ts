@@ -13,7 +13,9 @@ export function useReducedMotion() {
   const [r, setR] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => live && setR(v));
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((v) => live && setR(v))
+      .catch(() => live && setR(false));
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setR);
     return () => {
       live = false;
