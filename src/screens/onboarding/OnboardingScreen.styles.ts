@@ -8,6 +8,7 @@ export const onboardingStyles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: color.onboardingBackgroundMiddle,
   },
+  content: { flex: 1 },
   introOverlay: {
     position: 'absolute',
     left: 0,

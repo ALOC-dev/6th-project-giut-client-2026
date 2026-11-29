@@ -25,6 +25,22 @@ export function useReducedMotion() {
   return r;
 }
 
+export function useScreenReaderEnabled() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((value) => live && setEnabled(value))
+      .catch(() => live && setEnabled(false));
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setEnabled);
+    return () => {
+      live = false;
+      subscription.remove();
+    };
+  }, []);
+  return enabled;
+}
+
 export function useEnter(ms: number, easing = EASE.out, delay = 0, on = true) {
   const [v] = useState(() => new Animated.Value(on ? 0 : 1));
   const reduce = useReducedMotion();

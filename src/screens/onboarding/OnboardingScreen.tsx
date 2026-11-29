@@ -12,7 +12,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { color, space } from '@/theme';
-import { EASE, bake, useLoop, useReducedMotion } from './motion';
+import { EASE, bake, useLoop, useReducedMotion, useScreenReaderEnabled } from './motion';
 import { LogoMark } from '@/components/icons';
 import IntroLogo from './IntroLogo';
 import DemoPhone, { PHONE_H, PHONE_W } from './DemoPhone';
@@ -21,6 +21,10 @@ import { onboardingStyles as styles } from './OnboardingScreen.styles';
 
 const EASE_OUT = Easing.bezier(0, 0, 0.58, 1);
 const INTRO_MS = 7400;
+const SHOWCASE_TOP_OFFSET = 142;
+const SHOWCASE_BOTTOM_OFFSET = 100;
+const AMBIENT_GLOW_WIDTH = 340;
+const AMBIENT_GLOW_HEIGHT = 480;
 
 export type OnboardingStage = '처음부터' | '둘러보기' | '로그인 시트';
 
@@ -45,15 +49,16 @@ export default function OnboardingScreen({
 }: Props) {
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
+  const screenReaderEnabled = useScreenReaderEnabled();
   const [done, setDone] = useState(stage !== '처음부터');
   const [sheet, setSheet] = useState(stage === '로그인 시트');
   const handleCloseSheet = useCallback(() => setSheet(false), []);
 
   useEffect(() => {
-    if (stage !== '처음부터' || reduce === null) return;
-    const tm = setTimeout(() => setDone(true), reduce ? 0 : INTRO_MS);
+    if (stage !== '처음부터' || reduce === null || screenReaderEnabled === null) return;
+    const tm = setTimeout(() => setDone(true), reduce || screenReaderEnabled ? 0 : INTRO_MS);
     return () => clearTimeout(tm);
-  }, [stage, reduce]);
+  }, [reduce, screenReaderEnabled, stage]);
 
   const [d] = useState(() => new Animated.Value(done ? 1 : 0));
   const [introOut] = useState(() => new Animated.Value(done ? 1 : 0));
@@ -104,8 +109,8 @@ export default function OnboardingScreen({
   const startX = W / 2 - brand.w / 2 - space[5];
   const startY = H / 2 - brand.h / 2 - brandTop;
   const [introH, setIntroH] = useState(280);
-  const showcaseTop = topInset + 142;
-  const showcaseBottom = 100 + bottomInset;
+  const showcaseTop = topInset + SHOWCASE_TOP_OFFSET;
+  const showcaseBottom = SHOWCASE_BOTTOM_OFFSET + bottomInset;
   const availableShowcaseHeight = Math.max(0, H - showcaseTop - showcaseBottom);
   const availableShowcaseWidth = Math.max(0, W - 32);
   const phoneScale = Math.min(
@@ -116,132 +121,145 @@ export default function OnboardingScreen({
 
   return (
     <View style={styles.screen}>
-      <DriftingBackground w={W} h={H} />
-
-      <Animated.View
-        pointerEvents={done ? 'none' : 'auto'}
-        style={[
-          styles.introOverlay,
-          { opacity: introOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
-        ]}
+      <View
+        style={styles.content}
+        accessibilityElementsHidden={sheet}
+        importantForAccessibility={sheet ? 'no-hide-descendants' : 'auto'}
       >
-        <View
-          onLayout={(event) => setIntroH(event.nativeEvent.layout.height)}
-          style={[styles.introContent, { transform: [{ translateY: -introH * 0.04 }] }]}
+        <DriftingBackground w={W} h={H} />
+
+        <Animated.View
+          pointerEvents={done ? 'none' : 'auto'}
+          style={[
+            styles.introOverlay,
+            { opacity: introOut.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
+          ]}
         >
-          <IntroLogo />
-          <CopyIn delay={4200} ms={620}>
-            <Text style={styles.introBrand}>기웃</Text>
-          </CopyIn>
-          <Animated.View
-            style={[
-              styles.introCopy,
-              {
-                opacity: d.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-                transform: [
-                  { translateY: d.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) },
-                ],
-              },
-            ]}
+          <View
+            onLayout={(event) => setIntroH(event.nativeEvent.layout.height)}
+            style={[styles.introContent, { transform: [{ translateY: -introH * 0.04 }] }]}
           >
-            <CopyIn delay={4550} ms={680}>
-              <Text accessibilityRole="header" style={styles.introTitle}>
-                함께할 팀을 찾으러 가볼까요?
-              </Text>
+            <IntroLogo />
+            <CopyIn delay={4200} ms={620}>
+              <Text style={styles.introBrand}>기웃</Text>
             </CopyIn>
-            <CopyIn delay={4850} ms={680}>
-              <Text style={styles.introDescription}>
-                {'관심 있는 공모전을 둘러보고,\n마음이 맞는 팀원과 연결해 보세요.'}
-              </Text>
-            </CopyIn>
-          </Animated.View>
-        </View>
-      </Animated.View>
+            <Animated.View
+              style={[
+                styles.introCopy,
+                {
+                  opacity: d.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+                  transform: [
+                    { translateY: d.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) },
+                  ],
+                },
+              ]}
+            >
+              <CopyIn delay={4550} ms={680}>
+                <Text accessibilityRole="header" style={styles.introTitle}>
+                  함께할 팀을 찾으러 가볼까요?
+                </Text>
+              </CopyIn>
+              <CopyIn delay={4850} ms={680}>
+                <Text style={styles.introDescription}>
+                  {'관심 있는 공모전을 둘러보고,\n마음이 맞는 팀원과 연결해 보세요.'}
+                </Text>
+              </CopyIn>
+            </Animated.View>
+          </View>
+        </Animated.View>
 
-      <Animated.View
-        accessibilityLabel="기웃"
-        pointerEvents="none"
-        onLayout={(e) =>
-          setBrand({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
-        }
-        style={[
-          styles.brand,
-          {
-            top: brandTop,
-            opacity: brandFade,
-            transform: [
-              {
-                translateX: brandMove.interpolate({ inputRange: [0, 1], outputRange: [startX, 0] }),
-              },
-              {
-                translateY: brandMove.interpolate({ inputRange: [0, 1], outputRange: [startY, 0] }),
-              },
-              { scale: brandMove.interpolate({ inputRange: [0, 1], outputRange: [2.2, 1] }) },
-            ],
-          },
-        ]}
-      >
-        <Text style={styles.brandText}>기웃</Text>
-        <LogoMark width={27} height={22} />
-      </Animated.View>
-
-      <Animated.Text
-        style={[
-          styles.summary,
-          {
-            top: topInset + 62,
-            opacity: sumOp,
-            transform: [
-              { translateY: sumY.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
-            ],
-          },
-        ]}
-      >
-        {'함께할 팀을 찾는\n가장 쉬운 방법'}
-      </Animated.Text>
-
-      <Animated.View
-        pointerEvents="none"
-        accessibilityElementsHidden={!done}
-        importantForAccessibility={done ? 'auto' : 'no-hide-descendants'}
-        style={[
-          styles.showcase,
-          {
-            top: showcaseTop,
-            bottom: showcaseBottom,
-            opacity: showOp,
-            transform: [
-              { translateY: showY.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
-            ],
-          },
-        ]}
-      >
-        <AmbientGlow />
-        <DemoPhone running={done && reduce === false} displayScale={phoneScale} />
-      </Animated.View>
-
-      <Animated.View
-        pointerEvents={done ? 'auto' : 'none'}
-        style={[
-          styles.ctaWrap,
-          {
-            bottom: space[4] + bottomInset,
-            opacity: btnOp,
-            transform: [
-              { translateY: btnY.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
-            ],
-          },
-        ]}
-      >
-        <Pressable
-          onPress={() => done && setSheet(true)}
-          disabled={!done}
-          accessibilityRole="button"
-          style={styles.cta}
+        <Animated.View
+          accessibilityLabel="기웃"
+          pointerEvents="none"
+          onLayout={(e) =>
+            setBrand({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
+          }
+          style={[
+            styles.brand,
+            {
+              top: brandTop,
+              opacity: brandFade,
+              transform: [
+                {
+                  translateX: brandMove.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [startX, 0],
+                  }),
+                },
+                {
+                  translateY: brandMove.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [startY, 0],
+                  }),
+                },
+                { scale: brandMove.interpolate({ inputRange: [0, 1], outputRange: [2.2, 1] }) },
+              ],
+            },
+          ]}
         >
-          <Text style={styles.ctaText}>기웃 시작하기</Text>
-        </Pressable>
-      </Animated.View>
+          <Text style={styles.brandText}>기웃</Text>
+          <LogoMark width={27} height={22} />
+        </Animated.View>
+
+        <Animated.Text
+          style={[
+            styles.summary,
+            {
+              top: topInset + 62,
+              opacity: sumOp,
+              transform: [
+                { translateY: sumY.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
+              ],
+            },
+          ]}
+        >
+          {'함께할 팀을 찾는\n가장 쉬운 방법'}
+        </Animated.Text>
+
+        <Animated.View
+          pointerEvents="none"
+          accessibilityElementsHidden={!done}
+          importantForAccessibility={done ? 'auto' : 'no-hide-descendants'}
+          style={[
+            styles.showcase,
+            {
+              top: showcaseTop,
+              bottom: showcaseBottom,
+              opacity: showOp,
+              transform: [
+                { translateY: showY.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
+              ],
+            },
+          ]}
+        >
+          <AmbientGlow />
+          <DemoPhone running={done && reduce === false} displayScale={phoneScale} />
+        </Animated.View>
+
+        <Animated.View
+          pointerEvents={done ? 'auto' : 'none'}
+          style={[
+            styles.ctaWrap,
+            {
+              bottom: space[4] + bottomInset,
+              opacity: btnOp,
+              transform: [
+                { translateY: btnY.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
+              ],
+            },
+          ]}
+        >
+          <Pressable
+            onPress={() => done && setSheet(true)}
+            disabled={!done}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !done }}
+            style={styles.cta}
+          >
+            <Text style={styles.ctaText}>기웃 시작하기</Text>
+          </Pressable>
+        </Animated.View>
+      </View>
 
       <LoginSheet
         open={sheet}
@@ -358,8 +376,8 @@ const AMB_SC = bake([0, 50, 100], [0.94, 1.06, 0.94], EASE.inOut);
 
 function AmbientGlow() {
   const v = useLoop(7000);
-  const width = 340;
-  const height = 480;
+  const width = AMBIENT_GLOW_WIDTH;
+  const height = AMBIENT_GLOW_HEIGHT;
   const padding = 60;
   return (
     <Animated.View
