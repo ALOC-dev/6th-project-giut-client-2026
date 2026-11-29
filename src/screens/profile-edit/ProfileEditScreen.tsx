@@ -103,18 +103,20 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
   const isChanged = JSON.stringify(form) !== JSON.stringify(initialForm);
   const isValid = name.trim().length > 0 && department.length > 0;
 
+  const [saving, setSaving] = useState(false);
+  // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
+  const savingRef = useRef(false);
+
   // 바뀐 게 있으면 X, 안드로이드 뒤로 가기, 쓸어서 닫기 모두 확인 창을 먼저 띄워요
+  // 저장 중에는 나가지 못하게 막아요. 먼저 닫힌 뒤 저장이 끝나면 이전 화면까지 닫히기 때문이에요
   const [leaving, setLeaving] = useState(false);
-  const disablePrevention = usePreventRemove(isChanged && !leaving, ({ repeat }) => {
+  const disablePrevention = usePreventRemove(saving || (isChanged && !leaving), ({ repeat }) => {
+    if (savingRef.current) return;
     confirmLeave(() => {
       setLeaving(true);
       repeat();
     });
   });
-
-  const [saving, setSaving] = useState(false);
-  // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
-  const savingRef = useRef(false);
 
   const handleSave = async () => {
     // 저장 중에 또 누르면 무시해요
@@ -133,6 +135,8 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
     }
 
     // 저장에 성공했을 때만 확인 창 없이 나가요
+    savingRef.current = false;
+    setSaving(false);
     setLeaving(true);
     disablePrevention();
     onClose();
@@ -178,8 +182,10 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
       <View style={S.topBar}>
         <Press
           onPress={onClose}
+          disabled={saving}
           accessibilityRole="button"
           accessibilityLabel="닫기"
+          accessibilityState={{ disabled: saving }}
           style={S.closeButton}
         >
           <XIcon size={24} color={color.ink} />
