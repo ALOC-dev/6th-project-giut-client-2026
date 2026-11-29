@@ -1,35 +1,122 @@
+import { usePreventRemove } from 'expo-router';
 import { CaretLeftIcon } from 'phosphor-react-native';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Press, Text } from '@/components/ui';
+import { Button, Press, Text } from '@/components/ui';
+// TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
+import { StepTransition } from '@/screens/team-create/TeamCreateParts';
 import { color, space } from '@/theme';
 
+import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone';
+import { StepProgress } from './StepProgress';
+import { PROFILE_CREATE_STEPS, STEP_COUNT } from './steps';
+
 type ProfileCreateScreenProps = {
-  onExit: () => void;
-  onDone: () => void;
+  onPressPortfolio: () => void;
+  onPressHome: () => void;
 };
 
 // 프로필 만들기. 이름 → 학과·학년 → 역할 → 기술 스택 → 자기소개 → 사진·상태 → 완성
-// TODO: 단계 화면 구현
-export function ProfileCreateScreen({ onExit }: ProfileCreateScreenProps) {
+export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCreateScreenProps) {
   const insets = useSafeAreaInsets();
+
+  // 1~6은 입력 단계, 7은 완성 화면
+  const [step, setStep] = useState(1);
+  const [direction, setDirection] = useState<'right' | 'left'>('right');
+  const completed = step > STEP_COUNT;
+  const current = PROFILE_CREATE_STEPS[Math.min(step, STEP_COUNT) - 1];
+
+  const moveTo = (next: number) => {
+    setDirection(next > step ? 'right' : 'left');
+    setStep(next);
+  };
+
+  // 2단계부터는 안드로이드 뒤로 가기를 눌러도 화면을 닫지 않고 이전 단계로 가요
+  // TODO: 1단계에서 입력한 게 있으면 나가기 확인 창 띄우기
+  usePreventRemove(!completed && step > 1, () => moveTo(step - 1));
+
+  // TODO: 단계별 입력값이 생기면 다음 버튼 활성 조건 넣기
+  const canContinue = true;
+
+  const handleNext = () => {
+    // TODO: 6단계에서 넘어갈 때 프로필 생성 요청
+    moveTo(step + 1);
+  };
+
+  const stepContent = completed ? (
+    // TODO: 1단계에서 입력한 이름으로 교체
+    <ProfileCreateDone name="김민재" />
+  ) : (
+    // TODO: 단계 화면으로 교체
+    <View style={S.placeholder}>
+      <Text variant="caption" color="textFaint">
+        {current.key}
+      </Text>
+    </View>
+  );
 
   return (
     <View style={[S.screen, { paddingTop: insets.top }]}>
-      <View style={S.topBar}>
-        <Press
-          onPress={onExit}
-          accessibilityRole="button"
-          accessibilityLabel="프로필 만들기 닫기"
-          style={S.backButton}
-        >
-          <CaretLeftIcon size={24} color={color.ink} />
-        </Press>
-        <Text variant="bodyStrong" accessibilityRole="header">
-          프로필 만들기
-        </Text>
-        <View style={S.backButton} />
+      {!completed && (
+        <View style={S.header}>
+          <View style={S.topBar}>
+            {/* 1단계는 시안처럼 뒤로 가기 버튼이 없어요 */}
+            {step > 1 && (
+              <Press
+                onPress={() => moveTo(step - 1)}
+                accessibilityRole="button"
+                accessibilityLabel="이전 단계로 이동"
+                style={S.backButton}
+              >
+                <CaretLeftIcon size={24} color={color.ink} />
+              </Press>
+            )}
+            <Text variant="bodyStrong">프로필 만들기</Text>
+          </View>
+
+          <StepProgress step={step} total={STEP_COUNT} />
+
+          <View style={S.heading}>
+            <View style={S.titleRow}>
+              <Text variant="titleXl" accessibilityRole="header" style={S.title}>
+                {current.title}
+              </Text>
+              <Text variant="caption" color="textMuted">
+                {step} / {STEP_COUNT}
+              </Text>
+            </View>
+            {'description' in current && (
+              <Text variant="caption" color="textMuted">
+                {current.description}
+              </Text>
+            )}
+          </View>
+        </View>
+      )}
+
+      <View style={S.body}>
+        <StepTransition key={step} direction={direction}>
+          {stepContent}
+        </StepTransition>
+      </View>
+
+      <View style={[S.footer, { paddingBottom: Math.max(insets.bottom, space[3]) }]}>
+        {completed ? (
+          <ProfileCreateDoneActions onPressPortfolio={onPressPortfolio} onPressHome={onPressHome} />
+        ) : (
+          <>
+            {'skippable' in current && (
+              <Button label="나중에 할게요" variant="link" onPress={handleNext} />
+            )}
+            <Button
+              label={step === STEP_COUNT ? '프로필 완성하기' : '다음'}
+              disabled={!canContinue}
+              onPress={handleNext}
+            />
+          </>
+        )}
       </View>
     </View>
   );
@@ -42,17 +129,48 @@ const S = StyleSheet.create({
     flex: 1,
     backgroundColor: color.surface,
   },
+  header: {
+    paddingHorizontal: space[5],
+    gap: space[2],
+  },
   topBar: {
     height: 52,
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space[2],
+    justifyContent: 'center',
   },
   backButton: {
+    position: 'absolute',
+    left: -space[3],
     width: BACK_BUTTON_SIZE,
     height: BACK_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  heading: {
+    marginTop: space[4],
+    gap: space[1.5],
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: space[3],
+  },
+  title: {
+    flexShrink: 1,
+  },
+  body: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  placeholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footer: {
+    paddingTop: space[3],
+    paddingHorizontal: space[5],
+    gap: space[1],
   },
 });
