@@ -1,8 +1,16 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { setAuthExpiredHandler } from '@/api/client';
+
 export default function RootLayout() {
+  useEffect(() => {
+    setAuthExpiredHandler(() => router.replace('/onboarding'));
+    return () => setAuthExpiredHandler(null);
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>

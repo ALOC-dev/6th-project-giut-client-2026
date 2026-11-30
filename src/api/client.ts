@@ -1,0 +1,102 @@
+import {
+  AxiosHeaders,
+  create,
+  isAxiosError,
+  type AxiosError,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+
+import { requestAccessTokenRefresh } from '@/auth/authApi';
+import {
+  clearAuthTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveAccessToken,
+} from '@/auth/tokenStorage';
+
+import { API_BASE_URL } from './config';
+
+type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
+type AuthExpiredHandler = () => void;
+
+let refreshPromise: Promise<string> | null = null;
+let authExpiredHandler: AuthExpiredHandler | null = null;
+
+export const apiClient = create({
+  baseURL: API_BASE_URL,
+  timeout: 10_000,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+export function setAuthExpiredHandler(handler: AuthExpiredHandler | null) {
+  authExpiredHandler = handler;
+}
+
+async function expireSession() {
+  await clearAuthTokens();
+  authExpiredHandler?.();
+}
+
+async function refreshAccessToken() {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) {
+    await expireSession();
+    throw new Error('저장된 리프레시 토큰이 없습니다.');
+  }
+
+  try {
+    const accessToken = await requestAccessTokenRefresh(refreshToken);
+    await saveAccessToken(accessToken);
+    return accessToken;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 401) {
+      await expireSession();
+    }
+    throw error;
+  }
+}
+
+function getRefreshPromise() {
+  if (!refreshPromise) {
+    refreshPromise = refreshAccessToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+apiClient.interceptors.request.use(async (config) => {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return config;
+
+  config.headers = AxiosHeaders.from(config.headers);
+  config.headers.set('Authorization', `Bearer ${accessToken}`);
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const request = error.config as RetryableRequest | undefined;
+    if (error.response?.status !== 401 || !request || request._retry) {
+      return Promise.reject(error);
+    }
+
+    request._retry = true;
+
+    try {
+      const failedAuthorization = AxiosHeaders.from(request.headers).get('Authorization');
+      const currentAccessToken = await getAccessToken();
+      const accessToken =
+        currentAccessToken && failedAuthorization !== `Bearer ${currentAccessToken}`
+          ? currentAccessToken
+          : await getRefreshPromise();
+
+      request.headers = AxiosHeaders.from(request.headers);
+      request.headers.set('Authorization', `Bearer ${accessToken}`);
+      return apiClient.request(request);
+    } catch (refreshError) {
+      return Promise.reject(refreshError);
+    }
+  },
+);

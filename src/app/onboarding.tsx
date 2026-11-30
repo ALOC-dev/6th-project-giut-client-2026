@@ -1,21 +1,42 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef } from 'react';
+import { Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { signInWithKakao } from '@/auth';
 import { OnboardingScreen } from '@/screens/onboarding';
 import { hasCompletedStudentVerification } from '@/screens/student-verify';
 
 export default function OnboardingRoute() {
   const insets = useSafeAreaInsets();
   const loginLockRef = useRef(false);
-  // TODO: 실제 로그인 응답의 학생 인증 상태를 우선 사용하도록 교체한다.
-  const handleLogin = useCallback(async () => {
+  const handleKakaoLogin = useCallback(async () => {
     if (loginLockRef.current) return;
     loginLockRef.current = true;
-    const verified = __DEV__ ? false : await hasCompletedStudentVerification();
-    router.replace(verified ? '/' : '/student-verify');
-    loginLockRef.current = false;
+
+    try {
+      if (Platform.OS === 'web') {
+        Alert.alert('모바일 앱에서 로그인해 주세요.');
+        return;
+      }
+
+      await signInWithKakao();
+      // TODO: 실제 로그인 응답의 학생 인증 상태를 우선 사용하도록 교체한다.
+      const verified = __DEV__ ? false : await hasCompletedStudentVerification();
+      router.replace(verified ? '/' : '/student-verify');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (!message.toLowerCase().includes('cancel')) {
+        Alert.alert('카카오 로그인에 실패했어요', '잠시 후 다시 시도해 주세요.');
+      }
+    } finally {
+      loginLockRef.current = false;
+    }
+  }, []);
+
+  const handleAppleLogin = useCallback(() => {
+    Alert.alert('Apple 로그인은 준비 중이에요.');
   }, []);
 
   // TODO: 약관 URL 또는 내부 화면 확정 후 onTerms와 onPrivacy를 연결한다.
@@ -26,8 +47,8 @@ export default function OnboardingRoute() {
       <OnboardingScreen
         topInset={insets.top}
         bottomInset={insets.bottom}
-        onKakao={handleLogin}
-        onApple={handleLogin}
+        onKakao={handleKakaoLogin}
+        onApple={handleAppleLogin}
       />
     </>
   );

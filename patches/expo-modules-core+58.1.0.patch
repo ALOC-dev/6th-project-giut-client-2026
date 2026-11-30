@@ -1,0 +1,35 @@
+diff --git a/node_modules/expo-modules-core/ios/DevTools/ExpoRequestInterceptorProtocol.swift b/node_modules/expo-modules-core/ios/DevTools/ExpoRequestInterceptorProtocol.swift
+index c8f0511..41c92d8 100644
+--- a/node_modules/expo-modules-core/ios/DevTools/ExpoRequestInterceptorProtocol.swift
++++ b/node_modules/expo-modules-core/ios/DevTools/ExpoRequestInterceptorProtocol.swift
+@@ -182,24 +182,9 @@ public final class ExpoRequestInterceptorProtocol: URLProtocol, URLSessionDataDe
+   public func urlSession(
+-    _ session: URLSession,
+-    task: URLSessionTask,
+-    didSendBodyData bytesSent: Int64,
+-    totalBytesSent: Int64,
+-    totalBytesExpectedToSend: Int64
++    _: URLSession,
++    task _: URLSessionTask,
++    didSendBodyData _: Int64,
++    totalBytesSent _: Int64,
++    totalBytesExpectedToSend _: Int64
+   ) {
+-    // swiftlint:disable line_length
+-    // Apple does not support sending upload progress from URLProtocol back to URLProtocolClient.
+-    // > Similarly, there is no way for your NSURLProtocol subclass to call the NSURLConnection delegate's -connection:needNewBodyStream: or -connection:didSendBodyData:totalBytesWritten:totalBytesExpectedToWrite: methods (<rdar://problem/9226155> and <rdar://problem/9226157>).  The latter is not a serious concern--it just means that your clients don't get upload progress--but the former is a real issue.  If you're in a situation where you might need a second copy of a request body, you will need your own logic to make that copy, including the case where the body is a stream.
+-    // See: https://developer.apple.com/library/archive/samplecode/CustomHTTPProtocol/Listings/Read_Me_About_CustomHTTPProtocol_txt.html
+-    //
+-    // Workaround to get the original task's URLSessionDelegate through the internal property and send upload process
+-    // Fixes https://github.com/expo/expo/issues/28269
+-    // swiftlint:enable line_length
+-    guard let originalTask,
+-      let originalSession = originalTask.value(forKey: "session") as? URLSession,
+-      let delegate = originalTask.delegate ?? originalSession.delegate as? URLSessionTaskDelegate else {
+-      return
+-    }
+-    delegate.urlSession?(
+-      originalSession, task: originalTask, didSendBodyData: bytesSent, totalBytesSent: totalBytesSent, totalBytesExpectedToSend: totalBytesExpectedToSend
+-    )
++    // Do not forward upload progress to native SDK delegates from Expo's interceptor queue.
+   }

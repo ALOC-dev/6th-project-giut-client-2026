@@ -8,10 +8,15 @@
     "scheme": "giutclient",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.giut.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "icon": "./assets/images/icon.png",
+      "package": "com.giut.app",
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -28,11 +33,41 @@
           "imageWidth": 146
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "@react-native-seoul/kakao-login",
+        {
+          "kakaoAppKey": "493cf637979ac60ff5d92b4169e3c0da"
+        }
+      ],
+      "./plugins/withKakaoLoginCallback",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraMavenRepos": ["https://devrepo.kakao.com/nexus/content/groups/public/"]
+          },
+          "ios": {
+            "usePrecompiledModules": false
+          }
+        }
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6f1ab496-4c24-4b1d-8919-d522efcb0249"
+      }
+    },
+    "owner": "giut"
   }
 }
