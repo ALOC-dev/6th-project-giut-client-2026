@@ -27,6 +27,7 @@ import { CountedInput } from './CountedInput';
 import { CountedTextArea } from './CountedTextArea';
 import { DepartmentField } from './DepartmentField';
 import { FormField } from './FormField';
+import { GRADE_SEGMENTS } from './grades';
 import { ProfilePhotoField } from './ProfilePhotoField';
 import {
   toUpdateProfileRequest,
@@ -45,15 +46,6 @@ const REVEAL_MARGIN = space[6];
 
 // TODO: API 연결 시 GET /api/departments로 교체
 const COLLEGES = groupByCollege(MOCK_DEPARTMENTS);
-
-// API의 학년은 1~5, 5는 졸업
-const GRADE_SEGMENTS = [
-  { key: '1', label: '1학년' },
-  { key: '2', label: '2학년' },
-  { key: '3', label: '3학년' },
-  { key: '4', label: '4학년' },
-  { key: '5', label: '졸업' },
-];
 
 type ProfileEditScreenProps = {
   profile: Profile;

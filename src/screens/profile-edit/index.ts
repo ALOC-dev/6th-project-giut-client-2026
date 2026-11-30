@@ -10,3 +10,4 @@ export { CountedTextArea } from './CountedTextArea';
 export { ActivityStatusField } from './ActivityStatusField';
 export type { ActivityStatus } from './activityStatus';
 export { ProfilePhotoField } from './ProfilePhotoField';
+export { GRADE_SEGMENTS } from './grades';
