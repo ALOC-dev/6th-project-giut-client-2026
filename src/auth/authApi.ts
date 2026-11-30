@@ -1,9 +1,16 @@
 import { login } from '@react-native-seoul/kakao-login';
-import { create } from 'axios';
+import { create, isAxiosError } from 'axios';
 
 import { API_BASE_URL } from '@/api/config';
 
-import { saveAuthTokens, type AuthTokens } from './tokenStorage';
+import {
+  clearAuthTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveAccessToken,
+  saveAuthTokens,
+  type AuthTokens,
+} from './tokenStorage';
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -61,4 +68,23 @@ export async function signInWithKakao() {
 export async function requestAccessTokenRefresh(refreshToken: string) {
   const response = await authClient.post('/api/auth/refresh', { refreshToken });
   return parseAccessToken(response.data);
+}
+
+export async function restoreAuthSession() {
+  try {
+    const accessToken = await getAccessToken();
+    if (accessToken) return true;
+
+    const refreshToken = await getRefreshToken();
+    if (!refreshToken) return false;
+
+    const refreshedAccessToken = await requestAccessTokenRefresh(refreshToken);
+    await saveAccessToken(refreshedAccessToken);
+    return true;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 401) {
+      await clearAuthTokens();
+    }
+    return false;
+  }
 }
