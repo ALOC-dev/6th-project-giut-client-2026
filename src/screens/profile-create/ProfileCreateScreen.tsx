@@ -127,7 +127,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
       case 'photo':
         return (
           <StepPhoto
-            firstRoleCode={roleSelection.roles[0]}
+            roleSelection={roleSelection}
             activityStatus={activityStatus}
             onChangeActivityStatus={setActivityStatus}
           />

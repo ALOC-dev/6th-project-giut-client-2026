@@ -34,7 +34,7 @@ import {
   type UpdateProfileRequest,
 } from './profileRequest';
 import { RoleField } from './RoleField';
-import { MAX_DETAIL_ROLES, toRoleSelection } from './roles';
+import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection } from './roles';
 import { SkillField } from './SkillField';
 import { MAX_SKILLS, MOCK_SKILL_OPTIONS } from './skills';
 
@@ -209,6 +209,8 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
 
           <ProfilePhotoField
             imageUrl={profile.profileImageUrl}
+            // 사진이 없으면 역할 색으로 보여요. 아래에서 역할을 바꾸면 색도 바로 바뀌어요
+            tone={getProfileTone(roleSelection)}
             // TODO: 사진 선택 기능과 이미지 업로드 API가 생기면 연결
             onPressEdit={() => {}}
           />

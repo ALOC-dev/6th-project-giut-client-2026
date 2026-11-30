@@ -1,28 +1,29 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
-import { getRoleKey } from '@/screens/mypage/myProfile';
 import {
   ActivityStatusField,
+  getProfileTone,
   ProfilePhotoField,
   type ActivityStatus,
+  type RoleSelection,
 } from '@/screens/profile-edit';
-import { role, space } from '@/theme';
+import { space } from '@/theme';
 
 type StepPhotoProps = {
-  firstRoleCode: string | undefined; // 처음 고른 세부 역할
+  roleSelection: RoleSelection;
   activityStatus: ActivityStatus;
   onChangeActivityStatus: (status: ActivityStatus) => void;
 };
 
 // 6단계: 사진과 활동 상태. 사진과 활동 상태 칸은 프로필 편집과 같은 걸 써요
 export function StepPhoto({
-  firstRoleCode,
+  roleSelection,
   activityStatus,
   onChangeActivityStatus,
 }: StepPhotoProps) {
   // 사진이 없으면 처음 고른 역할의 색으로 기본 프로필이 보여요
-  const tone = role[(firstRoleCode && getRoleKey(firstRoleCode)) || 'dev'];
+  const tone = getProfileTone(roleSelection);
 
   return (
     <ScrollView contentContainerStyle={S.content} showsVerticalScrollIndicator={false}>

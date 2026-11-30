@@ -1,6 +1,7 @@
 // 화면 전체를 불러오지 않도록 index 대신 파일에서 바로 가져와요 (테스트에서도 쓰여요)
 import { getRoleKey, ROLE_CATALOG, type CodeName, type Profile } from '@/screens/mypage/myProfile';
 import type { RoleKey } from '@/screens/teams';
+import { role } from '@/theme';
 
 // 세부 역할은 큰 역할에 상관없이 합쳐서 최대 3개. 처음 고른 세부 역할이 프로필 색을 정해요
 export const MAX_DETAIL_ROLES = 3;
@@ -41,4 +42,11 @@ export function fromRoleSelection({ primaryKeys, roles }: RoleSelection) {
     primaryRoles: primaryKeys.map((key) => PRIMARY_ROLE_CODE[key]),
     roles,
   };
+}
+
+// 사진이 없을 때 기본 프로필 색. 처음 고른 세부 역할의 색이고,
+// 세부 역할이 없으면 처음 펼친 큰 역할, 그것도 없으면 개발 색이에요 (프로필 카드와 같은 규칙)
+export function getProfileTone({ primaryKeys, roles }: RoleSelection) {
+  const key = (roles[0] && getRoleKey(roles[0])) || primaryKeys[0] || 'dev';
+  return role[key];
 }
