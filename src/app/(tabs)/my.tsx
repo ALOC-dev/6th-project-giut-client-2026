@@ -30,8 +30,7 @@ export default function MyPageRoute() {
       scraps={MOCK_SCRAPS}
       // TODO: 메뉴 화면이 생기면 이동
       onPressMenu={() => {}}
-      // TODO: 프로필 등록 화면이 생기면 이동
-      onPressCreateProfile={() => {}}
+      onPressCreateProfile={() => router.push('/profile-create')}
       onPressEditProfile={() => router.push('/profile-edit')}
       // TODO: 포트폴리오 편집 화면이 생기면 이동
       onPressEditPortfolio={() => {}}
@@ -39,6 +38,7 @@ export default function MyPageRoute() {
       // TODO: 활동 이력 편집 화면이 생기면 이동
       onPressEditActivity={() => {}}
       onPressScrap={openScrap}
+      onOpenProfileCreate={() => router.push('/profile-create')}
     />
   );
 }

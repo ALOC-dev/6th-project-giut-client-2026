@@ -1,0 +1,269 @@
+import { usePreventRemove } from 'expo-router';
+import { CaretLeftIcon } from 'phosphor-react-native';
+import { useState } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button, Press, Text } from '@/components/ui';
+import type { ProfileTag } from '@/screens/mypage/myProfile';
+import {
+  confirmLeave,
+  type ActivityStatus,
+  type Department,
+  type RoleSelection,
+} from '@/screens/profile-edit';
+// TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
+import { StepTransition } from '@/screens/team-create/TeamCreateParts';
+import { color, space } from '@/theme';
+
+import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone';
+import { StepBio } from './StepBio';
+import { StepDepartment } from './StepDepartment';
+import { StepName } from './StepName';
+import { StepPhoto } from './StepPhoto';
+import { StepProgress } from './StepProgress';
+import { StepRole } from './StepRole';
+import { StepSkill } from './StepSkill';
+import { PROFILE_CREATE_STEPS, STEP_COUNT, type ProfileCreateStepKey } from './steps';
+
+const LEAVE_TEXT = {
+  title: '프로필 만들기를 그만둘까요?',
+  message: '입력한 내용은 저장되지 않아요',
+  cancel: '계속 만들기',
+};
+
+type ProfileCreateScreenProps = {
+  onPressPortfolio: () => void;
+  onPressHome: () => void;
+};
+
+// 프로필 만들기. 이름 → 학과·학년 → 역할 → 기술 스택 → 자기소개 → 사진·상태 → 완성
+export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCreateScreenProps) {
+  const insets = useSafeAreaInsets();
+
+  // 1~6은 입력 단계, 7은 완성 화면
+  const [step, setStep] = useState(1);
+  const [direction, setDirection] = useState<'right' | 'left'>('right');
+  const completed = step > STEP_COUNT;
+  const current = PROFILE_CREATE_STEPS[Math.min(step, STEP_COUNT) - 1];
+
+  const moveTo = (next: number) => {
+    setDirection(next > step ? 'right' : 'left');
+    setStep(next);
+  };
+
+  const [name, setName] = useState('');
+  const [department, setDepartment] = useState<Department>();
+  const [grade, setGrade] = useState<number>();
+  const [roleSelection, setRoleSelection] = useState<RoleSelection>({
+    primaryKeys: [],
+    roles: [],
+  });
+  const [skills, setSkills] = useState<ProfileTag[]>([]);
+  const [bio, setBio] = useState('');
+  const [activityStatus, setActivityStatus] = useState<ActivityStatus>('LOOKING_FOR_TEAM');
+
+  // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
+  const [leaving, setLeaving] = useState(false);
+  const hasInput = name.trim().length > 0;
+  usePreventRemove(!completed && !leaving && (step > 1 || hasInput), ({ repeat }) => {
+    if (step > 1) {
+      moveTo(step - 1);
+      return;
+    }
+    confirmLeave(() => {
+      setLeaving(true);
+      repeat();
+    }, LEAVE_TEXT);
+  });
+
+  // 단계마다 다음 버튼이 켜지는 조건
+  const canContinueByStep: Partial<Record<ProfileCreateStepKey, boolean>> = {
+    name: hasInput,
+    department: department !== undefined && grade !== undefined,
+    // 세부 역할을 하나 이상 골라야 해요 (처음 고른 세부 역할이 프로필 색이 돼요)
+    role: roleSelection.roles.length > 0,
+    // 기술은 건너뛸 수 있어서, 다음은 하나 이상 골랐을 때만 켜고 나중에 할게요로 넘어가요
+    skill: skills.length > 0,
+    bio: bio.trim().length > 0,
+  };
+  const canContinue = canContinueByStep[current.key] ?? true;
+
+  const handleNext = () => {
+    if (!canContinue) return;
+    // TODO: 6단계에서 넘어갈 때 프로필 생성 요청
+    moveTo(step + 1);
+  };
+
+  // 나중에 할게요: 고르지 않아도 다음 단계로 넘어가요. 이미 고른 건 그대로 둬요
+  const handleSkip = () => moveTo(step + 1);
+
+  const renderStep = () => {
+    switch (current.key) {
+      case 'name':
+        return <StepName value={name} onChange={setName} onSubmit={handleNext} />;
+      case 'department':
+        return (
+          <StepDepartment
+            department={department}
+            grade={grade}
+            onChangeDepartment={setDepartment}
+            onChangeGrade={setGrade}
+          />
+        );
+      case 'role':
+        return <StepRole value={roleSelection} onChange={setRoleSelection} />;
+      case 'skill':
+        return <StepSkill value={skills} onChange={setSkills} />;
+      case 'bio':
+        return <StepBio value={bio} onChange={setBio} />;
+      case 'photo':
+        return (
+          <StepPhoto
+            firstRoleCode={roleSelection.roles[0]}
+            activityStatus={activityStatus}
+            onChangeActivityStatus={setActivityStatus}
+          />
+        );
+    }
+  };
+
+  const stepContent = completed ? <ProfileCreateDone name={name.trim()} /> : renderStep();
+
+  return (
+    // 입력 칸 밖의 빈 곳(제목 영역 포함)을 누르면 어느 단계에서든 키보드가 내려가요
+    // 버튼이나 목록은 자기 동작을 하고, 스크린리더에는 화면 전체가 버튼으로 읽히지 않게 해요
+    <Pressable
+      style={[S.screen, { paddingTop: insets.top }]}
+      onPress={Keyboard.dismiss}
+      accessible={false}
+    >
+      {!completed && (
+        <View style={S.header}>
+          <View style={S.topBar}>
+            {/* 1단계는 시안처럼 뒤로 가기 버튼이 없어요 */}
+            {step > 1 && (
+              <Press
+                onPress={() => moveTo(step - 1)}
+                accessibilityRole="button"
+                accessibilityLabel="이전 단계로 이동"
+                style={S.backButton}
+              >
+                <CaretLeftIcon size={24} color={color.ink} />
+              </Press>
+            )}
+            <Text variant="bodyStrong">프로필 만들기</Text>
+          </View>
+
+          <StepProgress step={step} total={STEP_COUNT} />
+
+          <View style={S.heading}>
+            <View style={S.titleRow}>
+              <Text variant="titleXl" accessibilityRole="header" style={S.title}>
+                {current.title}
+              </Text>
+              <Text variant="caption" color="textMuted">
+                {step} / {STEP_COUNT}
+              </Text>
+            </View>
+            {'description' in current && (
+              <Text variant="caption" color="textMuted">
+                {current.description}
+              </Text>
+            )}
+          </View>
+        </View>
+      )}
+
+      {/* iOS는 키보드가 올라오면 다음 버튼도 키보드 위로 같이 올라가요 */}
+      <KeyboardAvoidingView
+        style={S.keyboardArea}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={S.body}>
+          <StepTransition key={step} direction={direction}>
+            {stepContent}
+          </StepTransition>
+        </View>
+
+        <View style={[S.footer, { paddingBottom: Math.max(insets.bottom, space[3]) }]}>
+          {completed ? (
+            <ProfileCreateDoneActions
+              onPressPortfolio={onPressPortfolio}
+              onPressHome={onPressHome}
+            />
+          ) : (
+            <>
+              {'skippable' in current && (
+                <Button label="나중에 할게요" variant="link" onPress={handleSkip} />
+              )}
+              <Button
+                label={step === STEP_COUNT ? '프로필 완성하기' : '다음'}
+                disabled={!canContinue}
+                onPress={handleNext}
+              />
+            </>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </Pressable>
+  );
+}
+
+const BACK_BUTTON_SIZE = 44;
+
+const S = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: color.surface,
+  },
+  header: {
+    paddingHorizontal: space[5],
+    gap: space[2],
+  },
+  topBar: {
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backButton: {
+    position: 'absolute',
+    left: -space[3],
+    width: BACK_BUTTON_SIZE,
+    height: BACK_BUTTON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heading: {
+    marginTop: space[4],
+    gap: space[1.5],
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: space[3],
+  },
+  title: {
+    flexShrink: 1,
+  },
+  keyboardArea: {
+    flex: 1,
+  },
+  body: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  footer: {
+    paddingTop: space[3],
+    paddingHorizontal: space[5],
+    gap: space[1],
+  },
+});
