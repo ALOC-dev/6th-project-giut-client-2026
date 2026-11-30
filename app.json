@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "기웃(Giut)",
+    "name": "기웃",
     "slug": "giut-client",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -29,8 +29,9 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/giut-symbol.png",
-          "imageWidth": 146
+          "image": "./assets/images/giut-splash-logo.png",
+          "imageWidth": 220,
+          "resizeMode": "contain"
         }
       ],
       "expo-web-browser",
