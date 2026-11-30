@@ -6,7 +6,7 @@ import {
   type InternalAxiosRequestConfig,
 } from 'axios';
 
-import { requestAccessTokenRefresh } from '@/auth/authApi';
+import { requestAccessTokenRefreshOnce } from '@/auth/authApi';
 import {
   clearAuthTokens,
   getAccessToken,
@@ -45,7 +45,7 @@ async function refreshAccessToken() {
   }
 
   try {
-    const accessToken = await requestAccessTokenRefresh(refreshToken);
+    const accessToken = await requestAccessTokenRefreshOnce(refreshToken);
     await saveAccessToken(accessToken);
     return accessToken;
   } catch (error) {

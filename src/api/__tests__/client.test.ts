@@ -1,6 +1,6 @@
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-import { requestAccessTokenRefresh } from '@/auth/authApi';
+import { requestAccessTokenRefreshOnce } from '@/auth/authApi';
 import {
   clearAuthTokens,
   getAccessToken,
@@ -42,7 +42,7 @@ jest.mock('axios', () => {
 });
 
 jest.mock('@/auth/authApi', () => ({
-  requestAccessTokenRefresh: jest.fn(),
+  requestAccessTokenRefreshOnce: jest.fn(),
 }));
 
 jest.mock('@/auth/tokenStorage', () => ({
@@ -92,7 +92,7 @@ describe('authenticated API client', () => {
 
     let resolveRefresh!: (token: string) => void;
     jest
-      .mocked(requestAccessTokenRefresh)
+      .mocked(requestAccessTokenRefreshOnce)
       .mockReturnValue(new Promise((resolve) => (resolveRefresh = resolve)));
     testClient.request.mockResolvedValue({ status: 200 });
 
@@ -103,7 +103,7 @@ describe('authenticated API client', () => {
     resolveRefresh('new-access-token');
 
     await expect(Promise.all([firstRetry, secondRetry])).resolves.toHaveLength(2);
-    expect(requestAccessTokenRefresh).toHaveBeenCalledTimes(1);
+    expect(requestAccessTokenRefreshOnce).toHaveBeenCalledTimes(1);
     expect(saveAccessToken).toHaveBeenCalledTimes(1);
     expect(testClient.request).toHaveBeenCalledTimes(2);
   });
@@ -114,7 +114,7 @@ describe('authenticated API client', () => {
     jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
     jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
     jest
-      .mocked(requestAccessTokenRefresh)
+      .mocked(requestAccessTokenRefreshOnce)
       .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
 
     await expect(responseErrorHandler(unauthorizedError())).rejects.toMatchObject({
@@ -129,7 +129,7 @@ describe('authenticated API client', () => {
     (error.config as InternalAxiosRequestConfig & { _retry: boolean })._retry = true;
 
     await expect(responseErrorHandler(error)).rejects.toBe(error);
-    expect(requestAccessTokenRefresh).not.toHaveBeenCalled();
+    expect(requestAccessTokenRefreshOnce).not.toHaveBeenCalled();
     expect(testClient.request).not.toHaveBeenCalled();
   });
 });

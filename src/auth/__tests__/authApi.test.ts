@@ -1,6 +1,11 @@
 import { create } from 'axios';
 
-import { parseAccessToken, parseAuthTokens, restoreAuthSession } from '../authApi';
+import {
+  parseAccessToken,
+  parseAuthTokens,
+  requestAccessTokenRefreshOnce,
+  restoreAuthSession,
+} from '../authApi';
 import { clearAuthTokens, getAccessToken, getRefreshToken, saveAccessToken } from '../tokenStorage';
 
 jest.mock('@react-native-seoul/kakao-login', () => ({ login: jest.fn() }));
@@ -60,7 +65,7 @@ describe('auth session restoration', () => {
   it('keeps the session when an access token is stored', async () => {
     jest.mocked(getAccessToken).mockResolvedValue('stored-access-token');
 
-    await expect(restoreAuthSession()).resolves.toBe(true);
+    await expect(restoreAuthSession()).resolves.toBe('authenticated');
     expect(getRefreshToken).not.toHaveBeenCalled();
     expect(authPost).not.toHaveBeenCalled();
   });
@@ -69,7 +74,7 @@ describe('auth session restoration', () => {
     jest.mocked(getAccessToken).mockResolvedValue(null);
     jest.mocked(getRefreshToken).mockResolvedValue(null);
 
-    await expect(restoreAuthSession()).resolves.toBe(false);
+    await expect(restoreAuthSession()).resolves.toBe('unauthenticated');
     expect(authPost).not.toHaveBeenCalled();
   });
 
@@ -78,7 +83,7 @@ describe('auth session restoration', () => {
     jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
     authPost.mockResolvedValue({ data: { accessToken: 'refreshed-access-token' } });
 
-    await expect(restoreAuthSession()).resolves.toBe(true);
+    await expect(restoreAuthSession()).resolves.toBe('authenticated');
     expect(authPost).toHaveBeenCalledWith('/api/auth/refresh', {
       refreshToken: 'stored-refresh-token',
     });
@@ -90,7 +95,31 @@ describe('auth session restoration', () => {
     jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
     authPost.mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
 
-    await expect(restoreAuthSession()).resolves.toBe(false);
+    await expect(restoreAuthSession()).resolves.toBe('unauthenticated');
     expect(clearAuthTokens).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the session pending when refresh fails temporarily', async () => {
+    jest.mocked(getAccessToken).mockResolvedValue(null);
+    jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
+    authPost.mockRejectedValue(new Error('Network Error'));
+
+    await expect(restoreAuthSession()).resolves.toBe('unavailable');
+    expect(clearAuthTokens).not.toHaveBeenCalled();
+  });
+
+  it('shares one refresh request between concurrent callers', async () => {
+    let resolveRefresh!: (value: { data: { accessToken: string } }) => void;
+    authPost.mockReturnValue(new Promise((resolve) => (resolveRefresh = resolve)));
+
+    const first = requestAccessTokenRefreshOnce('stored-refresh-token');
+    const second = requestAccessTokenRefreshOnce('stored-refresh-token');
+    resolveRefresh({ data: { accessToken: 'refreshed-access-token' } });
+
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      'refreshed-access-token',
+      'refreshed-access-token',
+    ]);
+    expect(authPost).toHaveBeenCalledTimes(1);
   });
 });

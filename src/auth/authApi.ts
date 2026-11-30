@@ -13,6 +13,9 @@ import {
 } from './tokenStorage';
 
 type UnknownRecord = Record<string, unknown>;
+export type AuthSessionRestoreResult = 'authenticated' | 'unauthenticated' | 'unavailable';
+
+let refreshRequest: Promise<string> | null = null;
 
 const authClient = create({
   baseURL: API_BASE_URL,
@@ -70,21 +73,31 @@ export async function requestAccessTokenRefresh(refreshToken: string) {
   return parseAccessToken(response.data);
 }
 
-export async function restoreAuthSession() {
+export function requestAccessTokenRefreshOnce(refreshToken: string) {
+  if (!refreshRequest) {
+    refreshRequest = requestAccessTokenRefresh(refreshToken).finally(() => {
+      refreshRequest = null;
+    });
+  }
+  return refreshRequest;
+}
+
+export async function restoreAuthSession(): Promise<AuthSessionRestoreResult> {
   try {
     const accessToken = await getAccessToken();
-    if (accessToken) return true;
+    if (accessToken) return 'authenticated';
 
     const refreshToken = await getRefreshToken();
-    if (!refreshToken) return false;
+    if (!refreshToken) return 'unauthenticated';
 
-    const refreshedAccessToken = await requestAccessTokenRefresh(refreshToken);
+    const refreshedAccessToken = await requestAccessTokenRefreshOnce(refreshToken);
     await saveAccessToken(refreshedAccessToken);
-    return true;
+    return 'authenticated';
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {
       await clearAuthTokens();
+      return 'unauthenticated';
     }
-    return false;
+    return 'unavailable';
   }
 }
