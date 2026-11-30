@@ -27,6 +27,7 @@ import { CountedInput } from './CountedInput';
 import { CountedTextArea } from './CountedTextArea';
 import { DepartmentField } from './DepartmentField';
 import { FormField } from './FormField';
+import { fromApiGrade, GRADE_SEGMENTS } from './grades';
 import { ProfilePhotoField } from './ProfilePhotoField';
 import {
   toUpdateProfileRequest,
@@ -34,7 +35,7 @@ import {
   type UpdateProfileRequest,
 } from './profileRequest';
 import { RoleField } from './RoleField';
-import { MAX_DETAIL_ROLES, toRoleSelection } from './roles';
+import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection } from './roles';
 import { SkillField } from './SkillField';
 import { MAX_SKILLS, MOCK_SKILL_OPTIONS } from './skills';
 
@@ -45,15 +46,6 @@ const REVEAL_MARGIN = space[6];
 
 // TODO: API 연결 시 GET /api/departments로 교체
 const COLLEGES = groupByCollege(MOCK_DEPARTMENTS);
-
-// API의 학년은 1~5, 5는 졸업
-const GRADE_SEGMENTS = [
-  { key: '1', label: '1학년' },
-  { key: '2', label: '2학년' },
-  { key: '3', label: '3학년' },
-  { key: '4', label: '4학년' },
-  { key: '5', label: '졸업' },
-];
 
 type ProfileEditScreenProps = {
   profile: Profile;
@@ -79,7 +71,8 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
 
   const [name, setName] = useState(profile.nickname);
   const [department, setDepartment] = useState(profile.departmentName);
-  const [grade, setGrade] = useState(profile.grade);
+  // 서버 학년 값은 화면 값과 규칙이 달라서 바꿔서 써요 (서버 5 = 졸업)
+  const [grade, setGrade] = useState(() => fromApiGrade(profile.grade));
   const [activityStatus, setActivityStatus] = useState(() =>
     toActivityStatus(profile.activityStatusName),
   );
@@ -209,6 +202,8 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
 
           <ProfilePhotoField
             imageUrl={profile.profileImageUrl}
+            // 사진이 없으면 역할 색으로 보여요. 아래에서 역할을 바꾸면 색도 바로 바뀌어요
+            tone={getProfileTone(roleSelection)}
             // TODO: 사진 선택 기능과 이미지 업로드 API가 생기면 연결
             onPressEdit={() => {}}
           />

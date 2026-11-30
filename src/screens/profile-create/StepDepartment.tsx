@@ -3,10 +3,13 @@ import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 
 import { SegmentedControl, Text } from '@/components/ui';
 import { MOCK_DEPARTMENTS } from '@/screens/giuthub';
-import { DepartmentPicker, groupByCollege, type Department } from '@/screens/profile-edit';
+import {
+  DepartmentPicker,
+  GRADE_SEGMENTS,
+  groupByCollege,
+  type Department,
+} from '@/screens/profile-edit';
 import { color, radius, space } from '@/theme';
-
-import { GRADE_SEGMENTS } from './grades';
 
 // TODO: API 연결 시 GET /api/departments로 교체
 const COLLEGES = groupByCollege(MOCK_DEPARTMENTS);
