@@ -1,14 +1,22 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OnboardingScreen } from '@/screens/onboarding';
+import { hasCompletedStudentVerification } from '@/screens/student-verify';
 
 export default function OnboardingRoute() {
   const insets = useSafeAreaInsets();
-  // TODO: 소셜 로그인 연동 후 인증 성공 결과를 확인한 뒤 홈으로 이동하도록 교체한다.
-  const handleLogin = useCallback(() => router.replace('/'), []);
+  const loginLockRef = useRef(false);
+  // TODO: 실제 로그인 응답의 학생 인증 상태를 우선 사용하도록 교체한다.
+  const handleLogin = useCallback(async () => {
+    if (loginLockRef.current) return;
+    loginLockRef.current = true;
+    const verified = __DEV__ ? false : await hasCompletedStudentVerification();
+    router.replace(verified ? '/' : '/student-verify');
+    loginLockRef.current = false;
+  }, []);
 
   // TODO: 약관 URL 또는 내부 화면 확정 후 onTerms와 onPrivacy를 연결한다.
 
