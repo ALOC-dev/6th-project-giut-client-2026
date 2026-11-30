@@ -82,6 +82,7 @@ export default function StudentVerifyScreen({
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const codeInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const requestLockRef = useRef(false);
+  const requestVersionRef = useRef(0);
   const mountedRef = useRef(true);
 
   const email = `${localPart}@${domain}`;
@@ -137,9 +138,10 @@ export default function StudentVerifyScreen({
     }
 
     requestLockRef.current = true;
+    const requestVersion = ++requestVersionRef.current;
     setBusy(true);
     const success = onRequestCode ? await onRequestCode(email).catch(() => false) : true;
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
 
@@ -159,9 +161,10 @@ export default function StudentVerifyScreen({
   const resendCode = useCallback(async () => {
     if (requestLockRef.current) return;
     requestLockRef.current = true;
+    const requestVersion = ++requestVersionRef.current;
     setBusy(true);
     const success = onRequestCode ? await onRequestCode(email).catch(() => false) : true;
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
 
@@ -183,9 +186,10 @@ export default function StudentVerifyScreen({
   const verifyCode = useCallback(async () => {
     if (!canVerify || requestLockRef.current) return;
     requestLockRef.current = true;
+    const requestVersion = ++requestVersionRef.current;
     setBusy(true);
     const success = onVerify ? await onVerify(email, code).catch(() => false) : code !== '000000';
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
 
     if (!success) {
       requestLockRef.current = false;
@@ -197,7 +201,7 @@ export default function StudentVerifyScreen({
     }
 
     await Promise.resolve(onVerified?.()).catch(() => undefined);
-    if (!mountedRef.current) return;
+    if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
     stopTimer();
@@ -206,6 +210,9 @@ export default function StudentVerifyScreen({
 
   const goBack = useCallback(() => {
     if (step === 'code') {
+      requestVersionRef.current += 1;
+      requestLockRef.current = false;
+      setBusy(false);
       stopTimer();
       setStep('email');
       setCode('');
@@ -277,7 +284,7 @@ export default function StudentVerifyScreen({
               />
             </Shake>
             <Text
-              accessibilityLiveRegion="polite"
+              accessibilityLiveRegion={emailError ? 'polite' : 'none'}
               style={[styles.helper, emailError ? styles.errorText : null]}
             >
               {emailError || `${schoolName} 이메일(@${domain})로만 인증할 수 있어요.`}
@@ -347,11 +354,7 @@ export default function StudentVerifyScreen({
             </Text>
 
             <Shake count={codeError ? shakeCount : 0} style={styles.codeArea}>
-              <Press
-                onPress={() => codeInputRef.current?.focus()}
-                accessible={false}
-                style={styles.codeRow}
-              >
+              <View style={styles.codeRow}>
                 {[0, 1, 2, 3, 4, 5].map((index) => (
                   <CodeCell
                     key={index}
@@ -360,7 +363,7 @@ export default function StudentVerifyScreen({
                     hasError={codeError}
                   />
                 ))}
-              </Press>
+              </View>
               <TextInput
                 ref={codeInputRef}
                 value={code}
@@ -383,7 +386,10 @@ export default function StudentVerifyScreen({
             </Shake>
 
             <View style={styles.timerRow}>
-              <Text style={[styles.timerText, secondsLeft === 0 ? styles.errorText : null]}>
+              <Text
+                accessibilityLiveRegion={secondsLeft === 0 ? 'polite' : 'none'}
+                style={[styles.timerText, secondsLeft === 0 ? styles.errorText : null]}
+              >
                 {secondsLeft > 0
                   ? `남은 시간 ${formatSeconds(secondsLeft)}`
                   : '시간이 지났어요. 코드를 다시 받아주세요.'}
@@ -485,10 +491,14 @@ function Shake({
   children: React.ReactNode;
   style?: object;
 }) {
+  const { reduced } = useMotion();
   const [progress] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
-    if (!count) return;
+    if (!count || reduced) {
+      progress.setValue(1);
+      return;
+    }
     progress.setValue(0);
     const animation = Animated.timing(progress, {
       toValue: 1,
@@ -498,7 +508,7 @@ function Shake({
     });
     animation.start();
     return () => animation.stop();
-  }, [count, progress]);
+  }, [count, progress, reduced]);
 
   return (
     <Animated.View
@@ -789,12 +799,15 @@ function RiseIn({
 }) {
   const { reduced } = useMotion();
   const [progress] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  const [delayElapsed, setDelayElapsed] = useState(delay === 0);
+  const revealed = reduced || delayElapsed;
 
   useEffect(() => {
     if (reduced) {
       progress.setValue(1);
       return;
     }
+    const revealTimer = setTimeout(() => setDelayElapsed(true), delay);
     const animation = Animated.timing(progress, {
       toValue: 1,
       duration: DONE_CONTENT_ENTER_DURATION,
@@ -803,11 +816,17 @@ function RiseIn({
       useNativeDriver: true,
     });
     animation.start();
-    return () => animation.stop();
+    return () => {
+      clearTimeout(revealTimer);
+      animation.stop();
+    };
   }, [delay, progress, reduced]);
 
   return (
     <Animated.View
+      pointerEvents={revealed ? 'auto' : 'none'}
+      accessibilityElementsHidden={!revealed}
+      importantForAccessibility={revealed ? 'auto' : 'no-hide-descendants'}
       style={[
         style,
         {
