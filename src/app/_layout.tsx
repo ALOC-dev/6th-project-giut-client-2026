@@ -15,6 +15,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="oauth" options={{ animation: 'none' }} />
           {/* 아래에서 올라와 화면 전체를 덮어요. 쓰던 내용이 날아가지 않게 쓸어내려 닫기는 막아요 */}
           <Stack.Screen
             name="profile-edit"
