@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  AppState,
   Easing,
   KeyboardAvoidingView,
   Platform,
@@ -79,6 +80,7 @@ export default function StudentVerifyScreen({
   const [codeStatus, setCodeStatus] = useState<CodeStatus>('idle');
   const [busy, setBusy] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const codeExpiresAtRef = useRef<number | null>(null);
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const codeInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const requestLockRef = useRef(false);
@@ -97,31 +99,55 @@ export default function StudentVerifyScreen({
     }
   }, []);
 
+  const clearStatusTimer = useCallback(() => {
+    if (statusTimerRef.current) {
+      clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
+  }, []);
+
+  const syncSecondsLeft = useCallback(() => {
+    if (codeExpiresAtRef.current === null) return;
+    const nextSeconds = Math.max(0, Math.ceil((codeExpiresAtRef.current - Date.now()) / 1000));
+    setSecondsLeft(nextSeconds);
+  }, []);
+
   const scheduleTimer = useCallback(() => {
     timerRef.current = setInterval(() => {
-      setSecondsLeft((current) => Math.max(current - 1, 0));
+      syncSecondsLeft();
     }, 1000);
-  }, []);
+  }, [syncSecondsLeft]);
 
   const startTimer = useCallback(() => {
     stopTimer();
+    codeExpiresAtRef.current = Date.now() + CODE_SECONDS * 1000;
     setSecondsLeft(CODE_SECONDS);
     scheduleTimer();
   }, [scheduleTimer, stopTimer]);
 
   useEffect(() => {
     mountedRef.current = true;
-    if (startStep === 'code') scheduleTimer();
+    if (startStep === 'code') {
+      codeExpiresAtRef.current = Date.now() + CODE_SECONDS * 1000;
+      scheduleTimer();
+    }
     return () => {
       mountedRef.current = false;
       stopTimer();
-      if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+      clearStatusTimer();
     };
-  }, [scheduleTimer, startStep, stopTimer]);
+  }, [clearStatusTimer, scheduleTimer, startStep, stopTimer]);
 
   useEffect(() => {
     if (secondsLeft === 0) stopTimer();
   }, [secondsLeft, stopTimer]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') syncSecondsLeft();
+    });
+    return () => subscription.remove();
+  }, [syncSecondsLeft]);
 
   const requestCode = useCallback(async () => {
     if (requestLockRef.current) return;
@@ -153,13 +179,15 @@ export default function StudentVerifyScreen({
 
     setCode('');
     setCodeError(false);
+    clearStatusTimer();
     setCodeStatus('idle');
     setStep('code');
     startTimer();
-  }, [agreed, email, localPart, onRequestCode, startTimer, validLocalPart]);
+  }, [agreed, clearStatusTimer, email, localPart, onRequestCode, startTimer, validLocalPart]);
 
   const resendCode = useCallback(async () => {
     if (requestLockRef.current) return;
+    clearStatusTimer();
     requestLockRef.current = true;
     const requestVersion = ++requestVersionRef.current;
     setBusy(true);
@@ -177,11 +205,11 @@ export default function StudentVerifyScreen({
     setCode('');
     setCodeError(false);
     setCodeStatus('sent');
-    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
     statusTimerRef.current = setTimeout(() => {
+      statusTimerRef.current = null;
       if (mountedRef.current) setCodeStatus('idle');
     }, 2200);
-  }, [email, onRequestCode, startTimer]);
+  }, [clearStatusTimer, email, onRequestCode, startTimer]);
 
   const verifyCode = useCallback(async () => {
     if (!canVerify || requestLockRef.current) return;
@@ -205,8 +233,10 @@ export default function StudentVerifyScreen({
     requestLockRef.current = false;
     setBusy(false);
     stopTimer();
+    clearStatusTimer();
+    codeExpiresAtRef.current = null;
     setStep('done');
-  }, [canVerify, code, email, onVerified, onVerify, stopTimer]);
+  }, [canVerify, clearStatusTimer, code, email, onVerified, onVerify, stopTimer]);
 
   const goBack = useCallback(() => {
     if (step === 'code') {
@@ -214,6 +244,8 @@ export default function StudentVerifyScreen({
       requestLockRef.current = false;
       setBusy(false);
       stopTimer();
+      clearStatusTimer();
+      codeExpiresAtRef.current = null;
       setStep('email');
       setCode('');
       setCodeError(false);
@@ -221,7 +253,7 @@ export default function StudentVerifyScreen({
       return;
     }
     onExit?.();
-  }, [onExit, step, stopTimer]);
+  }, [clearStatusTimer, onExit, step, stopTimer]);
 
   usePreventRemove(!allowRemoval && step !== 'done', () => {
     goBack();
