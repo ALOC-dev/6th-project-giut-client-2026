@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,13 @@ import { rememberStudentVerification, StudentVerifyScreen } from '@/screens/stud
 export default function StudentVerifyRoute() {
   const insets = useSafeAreaInsets();
   const exitAlertOpenRef = useRef(false);
-  const handleFinish = useCallback(() => router.replace('/'), []);
+  const [allowRemoval, setAllowRemoval] = useState(false);
+
+  useEffect(() => {
+    if (allowRemoval) router.replace('/');
+  }, [allowRemoval]);
+
+  const handleFinish = useCallback(() => setAllowRemoval(true), []);
   const handleExit = useCallback(() => {
     if (exitAlertOpenRef.current) return;
     exitAlertOpenRef.current = true;
@@ -48,6 +54,7 @@ export default function StudentVerifyRoute() {
       <StudentVerifyScreen
         topInset={insets.top}
         bottomInset={insets.bottom}
+        allowRemoval={allowRemoval}
         onExit={handleExit}
         onLater={handleFinish}
         onVerified={rememberStudentVerification}

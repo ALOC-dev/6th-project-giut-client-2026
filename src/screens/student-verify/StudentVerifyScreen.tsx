@@ -1,4 +1,5 @@
 import { CaretLeftIcon, LockKeyIcon } from 'phosphor-react-native';
+import { usePreventRemove } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -32,6 +33,7 @@ type StudentVerifyScreenProps = {
   onVerify?: (email: string, code: string) => Promise<boolean>;
   onVerified?: () => Promise<void> | void;
   onDone?: () => void;
+  allowRemoval?: boolean;
   topInset?: number;
   bottomInset?: number;
 };
@@ -60,6 +62,7 @@ export default function StudentVerifyScreen({
   onVerify,
   onVerified,
   onDone,
+  allowRemoval = false,
   topInset = 0,
   bottomInset = 0,
 }: StudentVerifyScreenProps) {
@@ -95,15 +98,9 @@ export default function StudentVerifyScreen({
 
   const scheduleTimer = useCallback(() => {
     timerRef.current = setInterval(() => {
-      setSecondsLeft((current) => {
-        if (current <= 1) {
-          stopTimer();
-          return 0;
-        }
-        return current - 1;
-      });
+      setSecondsLeft((current) => Math.max(current - 1, 0));
     }, 1000);
-  }, [stopTimer]);
+  }, []);
 
   const startTimer = useCallback(() => {
     stopTimer();
@@ -120,6 +117,10 @@ export default function StudentVerifyScreen({
       if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
     };
   }, [scheduleTimer, startStep, stopTimer]);
+
+  useEffect(() => {
+    if (secondsLeft === 0) stopTimer();
+  }, [secondsLeft, stopTimer]);
 
   const requestCode = useCallback(async () => {
     if (requestLockRef.current) return;
@@ -214,6 +215,10 @@ export default function StudentVerifyScreen({
     }
     onExit?.();
   }, [onExit, step, stopTimer]);
+
+  usePreventRemove(!allowRemoval && step !== 'done', () => {
+    goBack();
+  });
 
   return (
     <KeyboardAvoidingView
@@ -344,8 +349,7 @@ export default function StudentVerifyScreen({
             <Shake count={codeError ? shakeCount : 0} style={styles.codeArea}>
               <Press
                 onPress={() => codeInputRef.current?.focus()}
-                accessibilityRole="button"
-                accessibilityLabel="인증코드 입력"
+                accessible={false}
                 style={styles.codeRow}
               >
                 {[0, 1, 2, 3, 4, 5].map((index) => (
@@ -372,14 +376,14 @@ export default function StudentVerifyScreen({
                 autoFocus
                 caretHidden
                 accessibilityLabel="인증코드 6자리"
+                accessibilityHint="메일로 받은 숫자 6자리를 입력해주세요"
+                accessibilityValue={{ text: `6자리 중 ${code.length}자리 입력됨` }}
                 style={styles.hiddenCodeInput}
               />
             </Shake>
 
             <View style={styles.timerRow}>
-              <Text
-                style={[styles.timerText, secondsLeft === 0 ? styles.errorText : null]}
-              >
+              <Text style={[styles.timerText, secondsLeft === 0 ? styles.errorText : null]}>
                 {secondsLeft > 0
                   ? `남은 시간 ${formatSeconds(secondsLeft)}`
                   : '시간이 지났어요. 코드를 다시 받아주세요.'}
