@@ -56,7 +56,7 @@ export default function StudentVerifyRoute() {
         bottomInset={insets.bottom}
         allowRemoval={allowRemoval}
         onExit={handleExit}
-        onLater={handleFinish}
+        onLater={handleExit}
         onVerified={rememberStudentVerification}
         onDone={handleFinish}
       />
