@@ -27,7 +27,7 @@ import { CountedInput } from './CountedInput';
 import { CountedTextArea } from './CountedTextArea';
 import { DepartmentField } from './DepartmentField';
 import { FormField } from './FormField';
-import { GRADE_SEGMENTS } from './grades';
+import { fromApiGrade, GRADE_SEGMENTS } from './grades';
 import { ProfilePhotoField } from './ProfilePhotoField';
 import {
   toUpdateProfileRequest,
@@ -71,7 +71,8 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
 
   const [name, setName] = useState(profile.nickname);
   const [department, setDepartment] = useState(profile.departmentName);
-  const [grade, setGrade] = useState(profile.grade);
+  // 서버 학년 값은 화면 값과 규칙이 달라서 바꿔서 써요 (서버 5 = 졸업)
+  const [grade, setGrade] = useState(() => fromApiGrade(profile.grade));
   const [activityStatus, setActivityStatus] = useState(() =>
     toActivityStatus(profile.activityStatusName),
   );

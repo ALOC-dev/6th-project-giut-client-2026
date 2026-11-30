@@ -57,7 +57,7 @@ export type Profile = {
   userId: number;
   nickname: string;
   departmentName: string;
-  grade: number; // 1~5
+  grade: number; // 서버 값 1~5 (5 = 졸업). 화면에 쓸 때는 profile-edit/grades.ts 함수를 거쳐요
   primaryRoles: CodeName[]; // 큰 역할 (개발, 디자인 등)
   activityStatusName: string;
   profileImageUrl: string | null;

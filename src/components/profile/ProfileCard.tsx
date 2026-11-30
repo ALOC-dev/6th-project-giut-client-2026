@@ -5,6 +5,7 @@ import { Image, View } from 'react-native';
 import { PersonSilhouetteIcon } from '@/components/icons';
 import { Card, ExpandableText, Text } from '@/components/ui';
 import { getPrimaryRoleKey, getRoleKey, type Profile } from '@/screens/mypage';
+import { formatApiGrade } from '@/screens/profile-edit/grades';
 import { color, role, space } from '@/theme';
 
 import { S } from './ProfileCard.styles';
@@ -58,7 +59,7 @@ export function ProfileCard({
           </View>
 
           <Text variant="caption" color="textMuted" numberOfLines={1}>
-            {profile.departmentName} · {profile.grade}학년
+            {profile.departmentName} · {formatApiGrade(profile.grade)}
           </Text>
 
           <View style={S.statRow} accessible accessibilityLabel={stats.join(', ')}>
