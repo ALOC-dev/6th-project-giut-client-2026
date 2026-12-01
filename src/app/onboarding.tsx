@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,9 +11,11 @@ import { hasCompletedStudentVerification } from '@/screens/student-verify';
 export default function OnboardingRoute() {
   const insets = useSafeAreaInsets();
   const loginLockRef = useRef(false);
+  const [isKakaoLoading, setIsKakaoLoading] = useState(false);
   const handleKakaoLogin = useCallback(async () => {
     if (loginLockRef.current) return;
     loginLockRef.current = true;
+    setIsKakaoLoading(true);
 
     try {
       if (Platform.OS === 'web') {
@@ -57,6 +59,7 @@ export default function OnboardingRoute() {
       Alert.alert('카카오 로그인에 실패했어요', '잠시 후 다시 시도해 주세요.');
     } finally {
       loginLockRef.current = false;
+      setIsKakaoLoading(false);
     }
   }, []);
 
@@ -72,6 +75,7 @@ export default function OnboardingRoute() {
       <OnboardingScreen
         topInset={insets.top}
         bottomInset={insets.bottom}
+        isKakaoLoading={isKakaoLoading}
         onKakao={handleKakaoLogin}
         onApple={handleAppleLogin}
       />

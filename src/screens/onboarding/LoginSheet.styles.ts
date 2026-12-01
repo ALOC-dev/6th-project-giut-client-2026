@@ -67,6 +67,15 @@ export const loginSheetStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   kakaoButton: { backgroundColor: color.authKakao },
+  loadingContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  loadingText: {
+    ...text.label,
+    color: color.ink,
+  },
   appleButton: { backgroundColor: color.onboardingPhoneFrame },
   appleArtwork: {
     height: layout.socialLoginButtonHeight,
