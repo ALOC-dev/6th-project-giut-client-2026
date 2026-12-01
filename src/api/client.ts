@@ -10,6 +10,7 @@ import { requestAccessTokenRefreshOnce } from '@/auth/authApi';
 import {
   clearAuthTokens,
   getAccessToken,
+  getAuthSessionVersion,
   getRefreshToken,
   saveAccessToken,
 } from '@/auth/tokenStorage';
@@ -38,6 +39,7 @@ async function expireSession() {
 }
 
 async function refreshAccessToken() {
+  const sessionVersion = getAuthSessionVersion();
   const refreshToken = await getRefreshToken();
   if (!refreshToken) {
     await expireSession();
@@ -46,7 +48,7 @@ async function refreshAccessToken() {
 
   try {
     const accessToken = await requestAccessTokenRefreshOnce(refreshToken);
-    await saveAccessToken(accessToken);
+    await saveAccessToken(accessToken, sessionVersion);
     return accessToken;
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {

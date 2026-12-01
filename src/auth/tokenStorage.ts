@@ -4,6 +4,7 @@ const LEGACY_ACCESS_TOKEN_KEY = 'giut.auth.access-token';
 const REFRESH_TOKEN_KEY = 'giut.auth.refresh-token';
 let memoryAccessToken: string | null = null;
 let removedLegacyAccessToken = false;
+let authSessionVersion = 0;
 
 export type AuthTokens = {
   accessToken: string;
@@ -12,6 +13,10 @@ export type AuthTokens = {
 
 export async function getAccessToken() {
   return memoryAccessToken;
+}
+
+export function getAuthSessionVersion() {
+  return authSessionVersion;
 }
 
 export async function getRefreshToken() {
@@ -25,6 +30,7 @@ export async function getRefreshToken() {
 export async function saveAuthTokens(tokens: AuthTokens) {
   try {
     await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken);
+    authSessionVersion += 1;
     memoryAccessToken = tokens.accessToken;
   } catch (error) {
     await clearAuthTokens();
@@ -32,11 +38,15 @@ export async function saveAuthTokens(tokens: AuthTokens) {
   }
 }
 
-export async function saveAccessToken(accessToken: string) {
+export async function saveAccessToken(accessToken: string, expectedSessionVersion: number) {
+  if (authSessionVersion !== expectedSessionVersion) {
+    throw new Error('The authentication session changed while refreshing the access token.');
+  }
   memoryAccessToken = accessToken;
 }
 
 export async function clearAuthTokens() {
+  authSessionVersion += 1;
   memoryAccessToken = null;
   await Promise.allSettled([
     SecureStore.deleteItemAsync(LEGACY_ACCESS_TOKEN_KEY),

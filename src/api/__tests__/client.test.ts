@@ -4,6 +4,7 @@ import { requestAccessTokenRefreshOnce } from '@/auth/authApi';
 import {
   clearAuthTokens,
   getAccessToken,
+  getAuthSessionVersion,
   getRefreshToken,
   saveAccessToken,
 } from '@/auth/tokenStorage';
@@ -48,6 +49,7 @@ jest.mock('@/auth/authApi', () => ({
 jest.mock('@/auth/tokenStorage', () => ({
   clearAuthTokens: jest.fn(),
   getAccessToken: jest.fn(),
+  getAuthSessionVersion: jest.fn(),
   getRefreshToken: jest.fn(),
   saveAccessToken: jest.fn(),
 }));
@@ -74,6 +76,7 @@ function unauthorizedError(authorization = 'Bearer expired-access-token') {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(getAuthSessionVersion).mockReturnValue(7);
   setAuthExpiredHandler(null);
 });
 
@@ -104,7 +107,7 @@ describe('authenticated API client', () => {
 
     await expect(Promise.all([firstRetry, secondRetry])).resolves.toHaveLength(2);
     expect(requestAccessTokenRefreshOnce).toHaveBeenCalledTimes(1);
-    expect(saveAccessToken).toHaveBeenCalledTimes(1);
+    expect(saveAccessToken).toHaveBeenCalledWith('new-access-token', 7);
     expect(testClient.request).toHaveBeenCalledTimes(2);
   });
 

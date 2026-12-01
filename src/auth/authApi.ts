@@ -6,6 +6,7 @@ import { API_BASE_URL } from '@/api/config';
 import {
   clearAuthTokens,
   getAccessToken,
+  getAuthSessionVersion,
   getRefreshToken,
   saveAccessToken,
   saveAuthTokens,
@@ -125,6 +126,7 @@ export function requestAccessTokenRefreshOnce(refreshToken: string) {
 
 export async function restoreAuthSession(): Promise<AuthSessionRestoreResult> {
   try {
+    const sessionVersion = getAuthSessionVersion();
     const accessToken = await getAccessToken();
     if (accessToken) return 'authenticated';
 
@@ -132,7 +134,7 @@ export async function restoreAuthSession(): Promise<AuthSessionRestoreResult> {
     if (!refreshToken) return 'unauthenticated';
 
     const refreshedAccessToken = await requestAccessTokenRefreshOnce(refreshToken);
-    await saveAccessToken(refreshedAccessToken);
+    await saveAccessToken(refreshedAccessToken, sessionVersion);
     return 'authenticated';
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {

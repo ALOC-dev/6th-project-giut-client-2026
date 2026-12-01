@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import {
   clearAuthTokens,
   getAccessToken,
+  getAuthSessionVersion,
   getRefreshToken,
   saveAccessToken,
   saveAuthTokens,
@@ -46,7 +47,7 @@ describe('auth token storage', () => {
   });
 
   it('replaces the in-memory access token after refresh', async () => {
-    await saveAccessToken('refreshed-access-token');
+    await saveAccessToken('refreshed-access-token', getAuthSessionVersion());
 
     await expect(getAccessToken()).resolves.toBe('refreshed-access-token');
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
@@ -63,11 +64,22 @@ describe('auth token storage', () => {
   });
 
   it('clears memory and the stored refresh token', async () => {
-    await saveAccessToken('access-token');
+    await saveAccessToken('access-token', getAuthSessionVersion());
     await clearAuthTokens();
 
     await expect(getAccessToken()).resolves.toBeNull();
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('giut.auth.access-token');
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('giut.auth.refresh-token');
+  });
+
+  it('rejects an access token returned after the session was cleared', async () => {
+    const refreshSessionVersion = getAuthSessionVersion();
+
+    await clearAuthTokens();
+
+    await expect(saveAccessToken('late-access-token', refreshSessionVersion)).rejects.toThrow(
+      'The authentication session changed while refreshing the access token.',
+    );
+    await expect(getAccessToken()).resolves.toBeNull();
   });
 });

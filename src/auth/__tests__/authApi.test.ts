@@ -11,6 +11,7 @@ import {
 import {
   clearAuthTokens,
   getAccessToken,
+  getAuthSessionVersion,
   getRefreshToken,
   saveAccessToken,
   saveAuthTokens,
@@ -27,6 +28,7 @@ jest.mock('axios', () => {
 jest.mock('../tokenStorage', () => ({
   clearAuthTokens: jest.fn(),
   getAccessToken: jest.fn(),
+  getAuthSessionVersion: jest.fn(),
   getRefreshToken: jest.fn(),
   saveAccessToken: jest.fn(),
   saveAuthTokens: jest.fn(),
@@ -36,6 +38,7 @@ const authPost = jest.mocked(create).mock.results[0]?.value.post as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(getAuthSessionVersion).mockReturnValue(5);
 });
 
 describe('auth token response parsing', () => {
@@ -137,7 +140,7 @@ describe('auth session restoration', () => {
     expect(authPost).toHaveBeenCalledWith('/api/auth/refresh', {
       refreshToken: 'stored-refresh-token',
     });
-    expect(saveAccessToken).toHaveBeenCalledWith('refreshed-access-token');
+    expect(saveAccessToken).toHaveBeenCalledWith('refreshed-access-token', 5);
   });
 
   it('clears stored tokens when refresh authentication is rejected', async () => {
