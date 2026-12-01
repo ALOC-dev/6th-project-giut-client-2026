@@ -124,6 +124,30 @@ describe('authenticated API client', () => {
     expect(onExpired).toHaveBeenCalledTimes(1);
   });
 
+  it('does not refresh again for a late unauthorized response after session expiry', async () => {
+    const onExpired = jest.fn();
+    setAuthExpiredHandler(onExpired);
+    jest
+      .mocked(getAccessToken)
+      .mockResolvedValueOnce('expired-access-token')
+      .mockResolvedValueOnce(null);
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+
+    const lateError = unauthorizedError();
+    await expect(responseErrorHandler(lateError)).rejects.toBe(lateError);
+
+    expect(requestAccessTokenRefreshOnce).toHaveBeenCalledTimes(1);
+    expect(clearAuthTokens).toHaveBeenCalledTimes(1);
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+
   it('does not retry a request more than once', async () => {
     const error = unauthorizedError();
     (error.config as InternalAxiosRequestConfig & { _retry: boolean })._retry = true;

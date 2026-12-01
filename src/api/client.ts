@@ -87,6 +87,11 @@ apiClient.interceptors.response.use(
     try {
       const failedAuthorization = AxiosHeaders.from(request.headers).get('Authorization');
       const currentAccessToken = await getAccessToken();
+
+      if (!currentAccessToken && failedAuthorization) {
+        throw error;
+      }
+
       const accessToken =
         currentAccessToken && failedAuthorization !== `Bearer ${currentAccessToken}`
           ? currentAccessToken
