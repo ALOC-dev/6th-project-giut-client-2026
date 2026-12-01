@@ -1,27 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   Animated as RNAnimated,
   Easing as RNEasing,
+  RefreshControl,
   ScrollView,
   View,
   type LayoutChangeEvent,
   type ListRenderItemInfo,
   type ScrollViewInstance,
 } from 'react-native';
-import Animated, {
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { CompetitionSort } from '@/api';
 import { ContestCard } from '@/components/contests/ContestCard';
-import { CheckIcon, ChevronIcon, PlusIcon } from '@/components/icons';
-import { AppHeader, BottomSheet, Press, Text } from '../../components/ui';
-import { color, space, useMotion } from '../../theme';
+import { CheckIcon, ChevronIcon } from '@/components/icons';
+import { AppHeader, BottomSheet, Text } from '../../components/ui';
+import { color, useMotion } from '../../theme';
 import {
   ACTIVITY_LABEL,
   ACTIVITY_TABS,
@@ -43,6 +40,13 @@ const SORTS = [
   { key: 'scraps', label: '스크랩 순' },
 ] as const;
 type SortKey = (typeof SORTS)[number]['key'];
+
+const API_SORT: Record<SortKey, CompetitionSort> = {
+  deadline: 'DEADLINE',
+  recent: 'LATEST',
+  views: 'VIEWS',
+  scraps: 'SCRAPS',
+};
 
 const EMPTY_PATH_X = [0, -34, -20, 4, 0];
 const EMPTY_PATH_Y = [0, 8, 34, 22, 0];
@@ -116,22 +120,40 @@ export type ContestActivityRequest = {
 
 export type ContestListScreenProps = {
   contests: Contest[];
+  totalCount?: number;
+  loading?: boolean;
+  refreshing?: boolean;
+  loadingMore?: boolean;
+  loadError?: boolean;
   activityRequest?: ContestActivityRequest;
   savedIds?: string[];
   onPressHome?: () => void;
   onToggleSave?: (c: Contest) => void;
   onPressContest?: (c: Contest) => void;
-  onPressCreate?: () => void;
+  onRefresh?: () => void;
+  onLoadMore?: () => void;
+  onRetry?: () => void;
+  onActivityTypeChange?: (activityType: ActivityType | null) => void;
+  onSortChange?: (sort: CompetitionSort) => void;
 };
 
 export function ContestListScreen({
   contests,
+  totalCount = contests.length,
+  loading = false,
+  refreshing = false,
+  loadingMore = false,
+  loadError = false,
   activityRequest,
   savedIds = [],
   onPressHome,
   onToggleSave,
   onPressContest,
-  onPressCreate,
+  onRefresh,
+  onLoadMore,
+  onRetry,
+  onActivityTypeChange,
+  onSortChange,
 }: ContestListScreenProps) {
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<ContestFilter>(EMPTY_FILTER);
@@ -143,6 +165,11 @@ export function ContestListScreen({
     setAppliedRequestKey(activityRequest.key);
     setFilter({ ...EMPTY_FILTER, activityType: activityRequest.activityType });
   }
+
+  useEffect(() => {
+    if (!activityRequest) return;
+    onActivityTypeChange?.(activityRequest.activityType);
+  }, [activityRequest, onActivityTypeChange]);
 
   // 선택된 탭이 화면 밖에 있으면 가운데로 스크롤해요
   const tabsRef = useRef<ScrollViewInstance>(null);
@@ -203,33 +230,9 @@ export function ContestListScreen({
     return [...out].sort(by[sort]);
   }, [contests, filter, sort]);
 
-  const reducedMotion = useReducedMotion();
-  const fabProgress = useSharedValue(1);
-  const lastY = useSharedValue(0);
-  const mini = useSharedValue(false);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    const y = event.contentOffset.y;
-    const next =
-      y > 12 && y > lastY.value ? true : y < lastY.value - 4 || y <= 12 ? false : mini.value;
-    lastY.value = y;
-    if (next !== mini.value) {
-      mini.value = next;
-      const target = next ? 0 : 1;
-      fabProgress.value = reducedMotion
-        ? target
-        : withSpring(target, { damping: 18, stiffness: 220 });
-    }
-  });
-  const fabAnimatedStyle = useAnimatedStyle(() => ({
-    paddingHorizontal: fabProgress.value * 18,
-  }));
-  const fabLabelAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: fabProgress.value,
-    maxWidth: fabProgress.value * 90,
-    marginLeft: fabProgress.value * 6,
-  }));
-
   const filterCount = countFilters(filter);
+  const hasLocalFilter = filter.categories.length > 0 || Boolean(filter.from && filter.to);
+  const displayedCount = hasLocalFilter ? list.length : totalCount;
   const sortLabel = SORTS.find((x) => x.key === sort)!.label;
   const renderContest = useCallback(
     ({ item, index }: ListRenderItemInfo<Contest>) => (
@@ -281,7 +284,10 @@ export function ContestListScreen({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 style={[screenStyles.tab, on && screenStyles.tabOn]}
-                onPress={() => setFilter((f) => ({ ...f, activityType: t }))}
+                onPress={() => {
+                  setFilter((f) => ({ ...f, activityType: t }));
+                  onActivityTypeChange?.(t);
+                }}
               >
                 <Text
                   variant="titleMd"
@@ -300,13 +306,23 @@ export function ContestListScreen({
       <Animated.FlatList
         data={list}
         keyExtractor={(c) => c.id}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
+        onEndReached={onLoadMore}
+        onEndReachedThreshold={0.4}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={color.brand}
+              colors={[color.brand]}
+            />
+          ) : undefined
+        }
         contentContainerStyle={list.length === 0 ? screenStyles.emptyListContent : undefined}
         ListHeaderComponent={
           <View style={screenStyles.countRow}>
             <Text variant="body" color="textSecondary">
-              총 <Text variant="bodyStrong">{list.length}</Text>건
+              총 <Text variant="bodyStrong">{displayedCount}</Text>건
             </Text>
             <View style={screenStyles.controls}>
               <Pressable
@@ -326,27 +342,40 @@ export function ContestListScreen({
         ItemSeparatorComponent={ContestSeparator}
         renderItem={renderContest}
         ListEmptyComponent={
-          <EmptyContests
-            title={contests.length === 0 ? '아직 공모전이 없어요' : '해당 조건의 공고가 없어요'}
-          />
+          loading ? (
+            <View style={screenStyles.statusWrap}>
+              <ActivityIndicator color={color.brand} />
+              <Text color="textSecondary">공모전을 불러오고 있어요</Text>
+            </View>
+          ) : loadError ? (
+            <View style={screenStyles.statusWrap}>
+              <Text variant="titleLg">공모전을 불러오지 못했어요</Text>
+              <Text color="textSecondary">네트워크 연결을 확인하고 다시 시도해 주세요.</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="공모전 목록 다시 불러오기"
+                onPress={onRetry}
+                style={screenStyles.retryButton}
+              >
+                <Text variant="label" color="surface">
+                  다시 시도
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <EmptyContests
+              title={contests.length === 0 ? '아직 공모전이 없어요' : '해당 조건의 공고가 없어요'}
+            />
+          )
+        }
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={screenStyles.loadingMore}>
+              <ActivityIndicator color={color.brand} />
+            </View>
+          ) : undefined
         }
       />
-
-      <Animated.View style={[screenStyles.fab, { bottom: space[2] }, fabAnimatedStyle]}>
-        <Press
-          onPress={onPressCreate}
-          style={screenStyles.fabInner}
-          accessibilityRole="button"
-          accessibilityLabel="공모전 등록"
-        >
-          <PlusIcon />
-          <Animated.View style={fabLabelAnimatedStyle}>
-            <Text variant="label" color="surface" numberOfLines={1}>
-              공모전 등록
-            </Text>
-          </Animated.View>
-        </Press>
-      </Animated.View>
 
       <ContestFilterSheet
         open={sheet}
@@ -371,6 +400,7 @@ export function ContestListScreen({
               onPress={() => {
                 setSort(option.key);
                 setSortOpen(false);
+                onSortChange?.(API_SORT[option.key]);
               }}
               style={screenStyles.sortRow}
             >

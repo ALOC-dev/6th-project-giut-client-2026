@@ -1,10 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert } from 'react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { getCompetitions, type CompetitionSort } from '@/api';
 import { ContestListScreen } from '@/screens/contests/ContestListScreen';
 import { ACTIVITY_TYPES, type ActivityType, type Contest } from '@/screens/contests/contest';
-import { MOCK_CONTESTS } from '@/screens/contests/mocks';
 
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
 
@@ -13,11 +12,24 @@ const toActivityType = (value?: string): ActivityType | null =>
 
 export default function ContestListRoute() {
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [contests, setContests] = useState<Contest[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const nextPageRef = useRef(0);
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const loadingMoreRef = useRef(false);
 
   // 홈에서 분야를 눌러 들어오면 그 분야 탭을 열어요 (activity: 'ALL'이면 전체)
   const params = useLocalSearchParams<{ activity?: string | string[]; key?: string | string[] }>();
   const requestKey = first(params.key);
   const requestActivity = first(params.activity);
+  const activityTypeRef = useRef<ActivityType | null>(toActivityType(requestActivity));
+  const sortRef = useRef<CompetitionSort>('DEADLINE');
   const activityRequest = useMemo(
     () =>
       requestKey ? { key: requestKey, activityType: toActivityType(requestActivity) } : undefined,
@@ -29,6 +41,128 @@ export default function ContestListRoute() {
   useEffect(() => {
     if (requestKey) router.setParams({ activity: undefined, key: undefined });
   }, [requestKey]);
+
+  const loadFirstPage = useCallback(async (refresh = false) => {
+    const requestId = ++requestIdRef.current;
+    abortRef.current?.abort();
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (refresh) setRefreshing(true);
+    else setLoading(true);
+    setLoadError(false);
+
+    try {
+      const result = await getCompetitions({
+        page: 0,
+        activityType: activityTypeRef.current ?? undefined,
+        sort: sortRef.current,
+        signal: controller.signal,
+      });
+      if (requestId !== requestIdRef.current) return;
+
+      setContests(result.contests);
+      setTotalCount(result.totalElements);
+      setHasNext(result.hasNext);
+      nextPageRef.current = result.page + 1;
+    } catch {
+      if (requestId === requestIdRef.current && !controller.signal.aborted) {
+        setLoadError(true);
+      }
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const requestId = ++requestIdRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    void getCompetitions({
+      page: 0,
+      activityType: activityTypeRef.current ?? undefined,
+      sort: sortRef.current,
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (requestId !== requestIdRef.current) return;
+        setContests(result.contests);
+        setTotalCount(result.totalElements);
+        setHasNext(result.hasNext);
+        nextPageRef.current = result.page + 1;
+      })
+      .catch(() => {
+        if (requestId === requestIdRef.current && !controller.signal.aborted) {
+          setLoadError(true);
+        }
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setLoading(false);
+      });
+
+    return () => {
+      requestIdRef.current += 1;
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const loadNextPage = useCallback(async () => {
+    if (!hasNext || loading || refreshing || loadingMoreRef.current) return;
+
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    const page = nextPageRef.current;
+    const requestId = requestIdRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const result = await getCompetitions({
+        page,
+        activityType: activityTypeRef.current ?? undefined,
+        sort: sortRef.current,
+        signal: controller.signal,
+      });
+      if (requestId !== requestIdRef.current) return;
+
+      setContests((current) => {
+        const ids = new Set(current.map((contest) => contest.id));
+        return [...current, ...result.contests.filter((contest) => !ids.has(contest.id))];
+      });
+      setTotalCount(result.totalElements);
+      setHasNext(result.hasNext);
+      nextPageRef.current = result.page + 1;
+    } catch {
+      // 기존 목록은 유지하고 다음 스크롤에서 재시도합니다.
+    } finally {
+      loadingMoreRef.current = false;
+      if (requestId === requestIdRef.current) setLoadingMore(false);
+    }
+  }, [hasNext, loading, refreshing]);
+
+  const changeActivityType = useCallback(
+    (activityType: ActivityType | null) => {
+      if (activityTypeRef.current === activityType) return;
+      activityTypeRef.current = activityType;
+      void loadFirstPage();
+    },
+    [loadFirstPage],
+  );
+
+  const changeSort = useCallback(
+    (sort: CompetitionSort) => {
+      if (sortRef.current === sort) return;
+      sortRef.current = sort;
+      void loadFirstPage();
+    },
+    [loadFirstPage],
+  );
 
   const toggleBookmark = useCallback((contest: Contest) => {
     setBookmarkedIds((current) =>
@@ -43,20 +177,24 @@ export default function ContestListRoute() {
     (contest: Contest) => router.push({ pathname: '/contest/[id]', params: { id: contest.id } }),
     [],
   );
-  const openCreate = useCallback(
-    () => Alert.alert('공모전 등록', '등록 화면은 다음 작업에서 연결할 예정이에요.'),
-    [],
-  );
-
   return (
     <ContestListScreen
-      contests={MOCK_CONTESTS}
+      contests={contests}
+      totalCount={totalCount}
+      loading={loading}
+      refreshing={refreshing}
+      loadingMore={loadingMore}
+      loadError={loadError}
       activityRequest={activityRequest}
       savedIds={bookmarkedIds}
+      onRefresh={() => void loadFirstPage(true)}
+      onLoadMore={() => void loadNextPage()}
+      onRetry={() => void loadFirstPage()}
+      onActivityTypeChange={changeActivityType}
+      onSortChange={changeSort}
       onPressHome={openHome}
       onToggleSave={toggleBookmark}
       onPressContest={openContest}
-      onPressCreate={openCreate}
     />
   );
 }
