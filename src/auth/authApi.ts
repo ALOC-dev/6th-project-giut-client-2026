@@ -14,7 +14,7 @@ import {
 
 type UnknownRecord = Record<string, unknown>;
 export type AuthSessionRestoreResult = 'authenticated' | 'unauthenticated' | 'unavailable';
-export type KakaoSignInErrorKind = 'cancelled' | 'sdk' | 'server';
+export type KakaoSignInErrorKind = 'cancelled' | 'sdk' | 'server' | 'response' | 'storage';
 
 export class KakaoSignInError extends Error {
   constructor(public readonly kind: KakaoSignInErrorKind) {
@@ -86,15 +86,27 @@ export async function signInWithKakao() {
     throw new KakaoSignInError(isKakaoLoginCancellation(error) ? 'cancelled' : 'sdk');
   }
 
+  let response;
   try {
-    const response = await authClient.post('/api/oauth/kakao/mobile', { kakaoAccessToken });
-    const tokens = parseAuthTokens(response.data);
-
-    await saveAuthTokens(tokens);
-    return tokens;
+    response = await authClient.post('/api/oauth/kakao/mobile', { kakaoAccessToken });
   } catch {
     throw new KakaoSignInError('server');
   }
+
+  let tokens: AuthTokens;
+  try {
+    tokens = parseAuthTokens(response.data);
+  } catch {
+    throw new KakaoSignInError('response');
+  }
+
+  try {
+    await saveAuthTokens(tokens);
+  } catch {
+    throw new KakaoSignInError('storage');
+  }
+
+  return tokens;
 }
 
 export async function requestAccessTokenRefresh(refreshToken: string) {

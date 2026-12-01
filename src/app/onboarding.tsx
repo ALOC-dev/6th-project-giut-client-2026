@@ -34,6 +34,19 @@ export default function OnboardingRoute() {
           return;
         }
 
+        if (error.kind === 'response') {
+          Alert.alert('로그인 정보를 확인하지 못했어요', '잠시 후 다시 시도해 주세요.');
+          return;
+        }
+
+        if (error.kind === 'storage') {
+          Alert.alert(
+            '로그인 정보를 저장하지 못했어요',
+            '기기 상태를 확인한 뒤 다시 시도해 주세요.',
+          );
+          return;
+        }
+
         Alert.alert(
           '로그인 정보를 확인하지 못했어요',
           '네트워크 연결을 확인하고 다시 시도해 주세요.',

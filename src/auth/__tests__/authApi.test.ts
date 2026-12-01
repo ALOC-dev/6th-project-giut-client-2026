@@ -91,6 +91,24 @@ describe('Kakao sign-in errors', () => {
     await expect(signInWithKakao()).rejects.toMatchObject({ kind: 'server' });
     expect(saveAuthTokens).not.toHaveBeenCalled();
   });
+
+  it('classifies an invalid Giut server response', async () => {
+    jest.mocked(login).mockResolvedValue({ accessToken: 'kakao-access-token' } as never);
+    authPost.mockResolvedValue({ data: { accessToken: 'access-token' } });
+
+    await expect(signInWithKakao()).rejects.toMatchObject({ kind: 'response' });
+    expect(saveAuthTokens).not.toHaveBeenCalled();
+  });
+
+  it('classifies a secure token storage failure', async () => {
+    jest.mocked(login).mockResolvedValue({ accessToken: 'kakao-access-token' } as never);
+    authPost.mockResolvedValue({
+      data: { accessToken: 'access-token', refreshToken: 'refresh-token' },
+    });
+    jest.mocked(saveAuthTokens).mockRejectedValue(new Error('SecureStore failed'));
+
+    await expect(signInWithKakao()).rejects.toMatchObject({ kind: 'storage' });
+  });
 });
 
 describe('auth session restoration', () => {
