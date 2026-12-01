@@ -35,12 +35,7 @@
         }
       ],
       "expo-web-browser",
-      [
-        "@react-native-seoul/kakao-login",
-        {
-          "kakaoAppKey": "493cf637979ac60ff5d92b4169e3c0da"
-        }
-      ],
+      ["@react-native-seoul/kakao-login", {}],
       "./plugins/withKakaoLoginCallback",
       [
         "expo-build-properties",
