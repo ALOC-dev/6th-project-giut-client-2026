@@ -8,6 +8,16 @@ import { KakaoSignInError, signInWithKakao } from '@/auth';
 import { OnboardingScreen } from '@/screens/onboarding';
 import { hasCompletedStudentVerification } from '@/screens/student-verify';
 
+async function getPostLoginRoute(): Promise<'/' | '/student-verify'> {
+  if (__DEV__) return '/student-verify';
+
+  try {
+    return (await hasCompletedStudentVerification()) ? '/' : '/student-verify';
+  } catch {
+    return '/';
+  }
+}
+
 export default function OnboardingRoute() {
   const insets = useSafeAreaInsets();
   const loginLockRef = useRef(false);
@@ -25,8 +35,7 @@ export default function OnboardingRoute() {
 
       await signInWithKakao();
       // TODO: 실제 로그인 응답의 학생 인증 상태를 우선 사용하도록 교체한다.
-      const verified = __DEV__ ? false : await hasCompletedStudentVerification();
-      router.replace(verified ? '/' : '/student-verify');
+      router.replace(await getPostLoginRoute());
     } catch (error) {
       if (error instanceof KakaoSignInError) {
         if (error.kind === 'cancelled') return;
