@@ -9,6 +9,7 @@ import {
   signInWithKakao,
 } from '../authApi';
 import {
+  AuthSessionChangedError,
   clearAuthTokens,
   getAccessToken,
   getAuthSessionVersion,
@@ -26,6 +27,7 @@ jest.mock('axios', () => {
   };
 });
 jest.mock('../tokenStorage', () => ({
+  AuthSessionChangedError: class AuthSessionChangedError extends Error {},
   clearAuthTokens: jest.fn(),
   getAccessToken: jest.fn(),
   getAuthSessionVersion: jest.fn(),
@@ -152,13 +154,40 @@ describe('auth session restoration', () => {
     expect(clearAuthTokens).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the session pending when refresh fails temporarily', async () => {
+  it('reports a network error when refresh fails without a response', async () => {
     jest.mocked(getAccessToken).mockResolvedValue(null);
     jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
-    authPost.mockRejectedValue(new Error('Network Error'));
+    authPost.mockRejectedValue({ isAxiosError: true, request: {} });
 
-    await expect(restoreAuthSession()).resolves.toBe('unavailable');
+    await expect(restoreAuthSession()).resolves.toBe('network-unavailable');
     expect(clearAuthTokens).not.toHaveBeenCalled();
+  });
+
+  it('reports a server error for an invalid refresh response', async () => {
+    jest.mocked(getAccessToken).mockResolvedValue(null);
+    jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
+    authPost.mockResolvedValue({ data: {} });
+
+    await expect(restoreAuthSession()).resolves.toBe('server-unavailable');
+  });
+
+  it('uses the latest session when it changes during restoration', async () => {
+    jest
+      .mocked(getAccessToken)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('new-session-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('old-refresh-token');
+    authPost.mockResolvedValue({ data: { accessToken: 'old-session-access-token' } });
+    jest.mocked(saveAccessToken).mockRejectedValue(new AuthSessionChangedError());
+
+    await expect(restoreAuthSession()).resolves.toBe('authenticated');
+  });
+
+  it('reports a storage error when stored tokens cannot be read', async () => {
+    jest.mocked(getAccessToken).mockResolvedValue(null);
+    jest.mocked(getRefreshToken).mockRejectedValue(new Error('SecureStore failed'));
+
+    await expect(restoreAuthSession()).resolves.toBe('storage-unavailable');
   });
 
   it('shares one refresh request between concurrent callers', async () => {

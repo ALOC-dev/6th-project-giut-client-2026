@@ -3,10 +3,26 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { setAuthExpiredHandler } from '@/api/client';
-import { restoreAuthSession } from '@/auth';
+import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
 import { color, layout, radius, space, text } from '@/theme';
 
-type AuthBootstrapState = 'loading' | 'ready' | 'unavailable';
+type AuthRestoreFailure = Exclude<AuthSessionRestoreResult, 'authenticated' | 'unauthenticated'>;
+type AuthBootstrapState = 'loading' | 'ready' | AuthRestoreFailure;
+
+const AUTH_ERROR_COPY: Record<AuthRestoreFailure, { title: string; body: string }> = {
+  'network-unavailable': {
+    title: '인터넷 연결을 확인해 주세요',
+    body: '네트워크 연결로 로그인 상태를 확인하지 못했어요.',
+  },
+  'server-unavailable': {
+    title: '로그인 서버에 연결할 수 없어요',
+    body: '잠시 후 다시 시도해 주세요.',
+  },
+  'storage-unavailable': {
+    title: '로그인 정보를 확인할 수 없어요',
+    body: '기기의 로그인 정보에 접근하지 못했어요.',
+  },
+};
 
 export default function ProtectedLayout() {
   const [authState, setAuthState] = useState<AuthBootstrapState>('loading');
@@ -29,7 +45,7 @@ export default function ProtectedLayout() {
         return;
       }
 
-      setAuthState(result === 'authenticated' ? 'ready' : 'unavailable');
+      setAuthState(result === 'authenticated' ? 'ready' : result);
     };
 
     void restoreSession();
@@ -44,6 +60,9 @@ export default function ProtectedLayout() {
     setAuthRetryKey((current) => current + 1);
   };
 
+  const authErrorCopy =
+    authState === 'loading' || authState === 'ready' ? null : AUTH_ERROR_COPY[authState];
+
   if (authState !== 'ready') {
     return (
       <View style={styles.authLoading}>
@@ -53,8 +72,8 @@ export default function ProtectedLayout() {
           </View>
         ) : (
           <View style={styles.authError} accessibilityRole="alert">
-            <Text style={styles.authErrorTitle}>인터넷 연결을 확인해 주세요</Text>
-            <Text style={styles.authErrorBody}>로그인 상태를 확인하지 못했어요.</Text>
+            <Text style={styles.authErrorTitle}>{authErrorCopy?.title}</Text>
+            <Text style={styles.authErrorBody}>{authErrorCopy?.body}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="로그인 상태 다시 확인"

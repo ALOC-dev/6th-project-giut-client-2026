@@ -4,6 +4,7 @@ import { create, isAxiosError } from 'axios';
 import { API_BASE_URL } from '@/api/config';
 
 import {
+  AuthSessionChangedError,
   clearAuthTokens,
   getAccessToken,
   getAuthSessionVersion,
@@ -14,8 +15,20 @@ import {
 } from './tokenStorage';
 
 type UnknownRecord = Record<string, unknown>;
-export type AuthSessionRestoreResult = 'authenticated' | 'unauthenticated' | 'unavailable';
+export type AuthSessionRestoreResult =
+  | 'authenticated'
+  | 'unauthenticated'
+  | 'network-unavailable'
+  | 'server-unavailable'
+  | 'storage-unavailable';
 export type KakaoSignInErrorKind = 'cancelled' | 'sdk' | 'server' | 'response' | 'storage';
+
+class AuthResponseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AuthResponseError';
+  }
+}
 
 export class KakaoSignInError extends Error {
   constructor(public readonly kind: KakaoSignInErrorKind) {
@@ -60,7 +73,7 @@ export function parseAuthTokens(payload: unknown): AuthTokens {
   const refreshToken = container?.refreshToken;
 
   if (typeof accessToken !== 'string' || typeof refreshToken !== 'string') {
-    throw new Error('인증 서버 응답에 토큰이 없습니다.');
+    throw new AuthResponseError('인증 서버 응답에 토큰이 없습니다.');
   }
 
   return { accessToken, refreshToken };
@@ -71,7 +84,7 @@ export function parseAccessToken(payload: unknown) {
   const accessToken = container?.accessToken;
 
   if (typeof accessToken !== 'string') {
-    throw new Error('토큰 갱신 응답에 액세스 토큰이 없습니다.');
+    throw new AuthResponseError('토큰 갱신 응답에 액세스 토큰이 없습니다.');
   }
 
   return accessToken;
@@ -137,14 +150,23 @@ export async function restoreAuthSession(): Promise<AuthSessionRestoreResult> {
     await saveAccessToken(refreshedAccessToken, sessionVersion);
     return 'authenticated';
   } catch (error) {
+    if (error instanceof AuthSessionChangedError) {
+      return (await getAccessToken()) ? 'authenticated' : 'unauthenticated';
+    }
+
     if (isAxiosError(error) && error.response?.status === 401) {
       try {
         await clearAuthTokens();
         return 'unauthenticated';
       } catch {
-        return 'unavailable';
+        return 'storage-unavailable';
       }
     }
-    return 'unavailable';
+
+    if (isAxiosError(error)) {
+      return error.response ? 'server-unavailable' : 'network-unavailable';
+    }
+
+    return error instanceof AuthResponseError ? 'server-unavailable' : 'storage-unavailable';
   }
 }

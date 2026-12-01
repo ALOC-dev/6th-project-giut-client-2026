@@ -1,2 +1,7 @@
-export { KakaoSignInError, restoreAuthSession, signInWithKakao } from './authApi';
+export {
+  KakaoSignInError,
+  restoreAuthSession,
+  signInWithKakao,
+  type AuthSessionRestoreResult,
+} from './authApi';
 export { clearAuthTokens, getAccessToken, getRefreshToken } from './tokenStorage';

@@ -11,6 +11,13 @@ export type AuthTokens = {
   refreshToken: string;
 };
 
+export class AuthSessionChangedError extends Error {
+  constructor() {
+    super('The authentication session changed while refreshing the access token.');
+    this.name = 'AuthSessionChangedError';
+  }
+}
+
 export async function getAccessToken() {
   return memoryAccessToken;
 }
@@ -40,7 +47,7 @@ export async function saveAuthTokens(tokens: AuthTokens) {
 
 export async function saveAccessToken(accessToken: string, expectedSessionVersion: number) {
   if (authSessionVersion !== expectedSessionVersion) {
-    throw new Error('The authentication session changed while refreshing the access token.');
+    throw new AuthSessionChangedError();
   }
   memoryAccessToken = accessToken;
 }
