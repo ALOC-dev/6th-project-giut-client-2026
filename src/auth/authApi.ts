@@ -138,8 +138,9 @@ export function requestAccessTokenRefreshOnce(refreshToken: string) {
 }
 
 export async function restoreAuthSession(): Promise<AuthSessionRestoreResult> {
+  const sessionVersion = getAuthSessionVersion();
+
   try {
-    const sessionVersion = getAuthSessionVersion();
     const accessToken = await getAccessToken();
     if (accessToken) return 'authenticated';
 
@@ -155,6 +156,10 @@ export async function restoreAuthSession(): Promise<AuthSessionRestoreResult> {
     }
 
     if (isAxiosError(error) && error.response?.status === 401) {
+      if (getAuthSessionVersion() !== sessionVersion) {
+        return (await getAccessToken()) ? 'authenticated' : 'unauthenticated';
+      }
+
       try {
         await clearAuthTokens();
         return 'unauthenticated';

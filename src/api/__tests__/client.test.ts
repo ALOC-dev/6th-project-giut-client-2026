@@ -128,6 +128,23 @@ describe('authenticated API client', () => {
     expect(onExpired).toHaveBeenCalledTimes(1);
   });
 
+  it('does not expire a newer session when an old refresh is rejected', async () => {
+    const onExpired = jest.fn();
+    setAuthExpiredHandler(onExpired);
+    jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest.mocked(getAuthSessionVersion).mockReturnValueOnce(7).mockReturnValueOnce(8);
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(clearAuthTokens).not.toHaveBeenCalled();
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
   it('reports an expired session even when stored token deletion fails', async () => {
     const onExpired = jest.fn();
     setAuthExpiredHandler(onExpired);

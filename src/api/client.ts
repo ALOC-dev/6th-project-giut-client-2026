@@ -33,7 +33,9 @@ export function setAuthExpiredHandler(handler: AuthExpiredHandler | null) {
   authExpiredHandler = handler;
 }
 
-async function expireSession() {
+async function expireSession(expectedSessionVersion: number) {
+  if (getAuthSessionVersion() !== expectedSessionVersion) return;
+
   try {
     await clearAuthTokens();
   } finally {
@@ -45,7 +47,7 @@ async function refreshAccessToken() {
   const sessionVersion = getAuthSessionVersion();
   const refreshToken = await getRefreshToken();
   if (!refreshToken) {
-    await expireSession();
+    await expireSession(sessionVersion);
     throw new Error('저장된 리프레시 토큰이 없습니다.');
   }
 
@@ -55,7 +57,7 @@ async function refreshAccessToken() {
     return accessToken;
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {
-      await expireSession();
+      await expireSession(sessionVersion);
     }
     throw error;
   }

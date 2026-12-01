@@ -154,6 +154,19 @@ describe('auth session restoration', () => {
     expect(clearAuthTokens).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a newer session when an old restoration request is rejected', async () => {
+    jest
+      .mocked(getAccessToken)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('new-session-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest.mocked(getAuthSessionVersion).mockReturnValueOnce(5).mockReturnValueOnce(6);
+    authPost.mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+
+    await expect(restoreAuthSession()).resolves.toBe('authenticated');
+    expect(clearAuthTokens).not.toHaveBeenCalled();
+  });
+
   it('reports a network error when refresh fails without a response', async () => {
     jest.mocked(getAccessToken).mockResolvedValue(null);
     jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
