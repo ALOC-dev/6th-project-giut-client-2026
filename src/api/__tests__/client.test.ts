@@ -76,6 +76,7 @@ function unauthorizedError(authorization = 'Bearer expired-access-token') {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(clearAuthTokens).mockResolvedValue();
   jest.mocked(getAuthSessionVersion).mockReturnValue(7);
   setAuthExpiredHandler(null);
 });
@@ -124,6 +125,22 @@ describe('authenticated API client', () => {
       response: { status: 401 },
     });
     expect(clearAuthTokens).toHaveBeenCalledTimes(1);
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an expired session even when stored token deletion fails', async () => {
+    const onExpired = jest.fn();
+    setAuthExpiredHandler(onExpired);
+    jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+    jest.mocked(clearAuthTokens).mockRejectedValue(new Error('SecureStore deletion failed'));
+
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toThrow(
+      'SecureStore deletion failed',
+    );
     expect(onExpired).toHaveBeenCalledTimes(1);
   });
 

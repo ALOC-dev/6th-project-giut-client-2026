@@ -72,6 +72,16 @@ describe('auth token storage', () => {
     expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('giut.auth.refresh-token');
   });
 
+  it('reports a refresh token deletion failure after clearing memory', async () => {
+    jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key) => {
+      if (key === 'giut.auth.refresh-token') throw new Error('SecureStore deletion failed');
+    });
+    await saveAccessToken('access-token', getAuthSessionVersion());
+
+    await expect(clearAuthTokens()).rejects.toThrow('SecureStore deletion failed');
+    await expect(getAccessToken()).resolves.toBeNull();
+  });
+
   it('rejects an access token returned after the session was cleared', async () => {
     const refreshSessionVersion = getAuthSessionVersion();
 

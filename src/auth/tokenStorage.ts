@@ -48,8 +48,12 @@ export async function saveAccessToken(accessToken: string, expectedSessionVersio
 export async function clearAuthTokens() {
   authSessionVersion += 1;
   memoryAccessToken = null;
-  await Promise.allSettled([
+  const [, refreshTokenDeletion] = await Promise.allSettled([
     SecureStore.deleteItemAsync(LEGACY_ACCESS_TOKEN_KEY),
     SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
   ]);
+
+  if (refreshTokenDeletion.status === 'rejected') {
+    throw refreshTokenDeletion.reason;
+  }
 }

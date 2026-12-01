@@ -138,8 +138,12 @@ export async function restoreAuthSession(): Promise<AuthSessionRestoreResult> {
     return 'authenticated';
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {
-      await clearAuthTokens();
-      return 'unauthenticated';
+      try {
+        await clearAuthTokens();
+        return 'unauthenticated';
+      } catch {
+        return 'unavailable';
+      }
     }
     return 'unavailable';
   }

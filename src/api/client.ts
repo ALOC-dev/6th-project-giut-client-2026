@@ -34,8 +34,11 @@ export function setAuthExpiredHandler(handler: AuthExpiredHandler | null) {
 }
 
 async function expireSession() {
-  await clearAuthTokens();
-  authExpiredHandler?.();
+  try {
+    await clearAuthTokens();
+  } finally {
+    authExpiredHandler?.();
+  }
 }
 
 async function refreshAccessToken() {
