@@ -1,0 +1,143 @@
+import { router, Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { setAuthExpiredHandler } from '@/api/client';
+import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
+import { color, layout, radius, space, text } from '@/theme';
+
+type AuthRestoreFailure = Exclude<AuthSessionRestoreResult, 'authenticated' | 'unauthenticated'>;
+type AuthBootstrapState = 'loading' | 'ready' | AuthRestoreFailure;
+
+const AUTH_ERROR_COPY: Record<AuthRestoreFailure, { title: string; body: string }> = {
+  'network-unavailable': {
+    title: '인터넷 연결을 확인해 주세요',
+    body: '네트워크 연결로 로그인 상태를 확인하지 못했어요.',
+  },
+  'server-unavailable': {
+    title: '로그인 서버에 연결할 수 없어요',
+    body: '잠시 후 다시 시도해 주세요.',
+  },
+  'storage-unavailable': {
+    title: '로그인 정보를 확인할 수 없어요',
+    body: '기기의 로그인 정보에 접근하지 못했어요.',
+  },
+};
+
+export default function ProtectedLayout() {
+  const [authState, setAuthState] = useState<AuthBootstrapState>('loading');
+  const [authRetryKey, setAuthRetryKey] = useState(0);
+
+  useEffect(() => {
+    setAuthExpiredHandler(() => router.replace('/onboarding'));
+    return () => setAuthExpiredHandler(null);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      const result = await restoreAuthSession();
+      if (!active) return;
+
+      if (result === 'unauthenticated') {
+        router.replace('/onboarding');
+        return;
+      }
+
+      setAuthState(result === 'authenticated' ? 'ready' : result);
+    };
+
+    void restoreSession();
+
+    return () => {
+      active = false;
+    };
+  }, [authRetryKey]);
+
+  const retryAuthRestore = () => {
+    setAuthState('loading');
+    setAuthRetryKey((current) => current + 1);
+  };
+
+  const authErrorCopy =
+    authState === 'loading' || authState === 'ready' ? null : AUTH_ERROR_COPY[authState];
+
+  if (authState !== 'ready') {
+    return (
+      <View style={styles.authLoading}>
+        {authState === 'loading' ? (
+          <View accessibilityRole="progressbar" accessibilityLabel="로그인 상태 확인 중">
+            <ActivityIndicator color={color.brand} />
+          </View>
+        ) : (
+          <View style={styles.authError} accessibilityRole="alert">
+            <Text style={styles.authErrorTitle}>{authErrorCopy?.title}</Text>
+            <Text style={styles.authErrorBody}>{authErrorCopy?.body}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="로그인 상태 다시 확인"
+              onPress={retryAuthRestore}
+              style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}
+            >
+              <Text style={styles.retryButtonText}>다시 시도</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen
+        name="profile-edit"
+        options={{
+          presentation: 'fullScreenModal',
+          animation: 'slide_from_bottom',
+          gestureEnabled: false,
+        }}
+      />
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  authLoading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.surface,
+  },
+  authError: {
+    alignItems: 'center',
+    paddingHorizontal: space[6],
+  },
+  authErrorTitle: {
+    ...text.titleSm,
+    color: color.ink,
+    textAlign: 'center',
+  },
+  authErrorBody: {
+    ...text.body,
+    marginTop: space[1],
+    color: color.textMuted,
+    textAlign: 'center',
+  },
+  retryButton: {
+    minHeight: layout.minimumTouchTargetSize,
+    marginTop: space[5],
+    paddingHorizontal: space[6],
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    backgroundColor: color.brand,
+  },
+  retryButtonPressed: {
+    backgroundColor: color.brandStrong,
+  },
+  retryButtonText: {
+    ...text.label,
+    color: color.surface,
+  },
+});

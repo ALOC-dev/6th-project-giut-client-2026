@@ -1,0 +1,196 @@
+import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
+
+import { requestAccessTokenRefreshOnce } from '@/auth/authApi';
+import {
+  clearAuthTokens,
+  getAccessToken,
+  getAuthSessionVersion,
+  getRefreshToken,
+  saveAccessToken,
+} from '@/auth/tokenStorage';
+
+import { setAuthExpiredHandler } from '../client';
+
+type RequestHandler = (config: InternalAxiosRequestConfig) => Promise<InternalAxiosRequestConfig>;
+type ResponseErrorHandler = (error: AxiosError) => Promise<unknown>;
+
+jest.mock('axios', () => {
+  const actualAxios = jest.requireActual('axios');
+  const requestHandlers: RequestHandler[] = [];
+  const responseErrorHandlers: ResponseErrorHandler[] = [];
+  const client = {
+    interceptors: {
+      request: {
+        use: jest.fn((handler: RequestHandler) => requestHandlers.push(handler)),
+      },
+      response: {
+        use: jest.fn(
+          (_successHandler: (response: unknown) => unknown, errorHandler: ResponseErrorHandler) =>
+            responseErrorHandlers.push(errorHandler),
+        ),
+      },
+    },
+    request: jest.fn(),
+  };
+
+  return {
+    ...actualAxios,
+    create: jest.fn(() => client),
+    __testClient: client,
+    __testRequestHandlers: requestHandlers,
+    __testResponseErrorHandlers: responseErrorHandlers,
+  };
+});
+
+jest.mock('@/auth/authApi', () => ({
+  requestAccessTokenRefreshOnce: jest.fn(),
+}));
+
+jest.mock('@/auth/tokenStorage', () => ({
+  clearAuthTokens: jest.fn(),
+  getAccessToken: jest.fn(),
+  getAuthSessionVersion: jest.fn(),
+  getRefreshToken: jest.fn(),
+  saveAccessToken: jest.fn(),
+}));
+
+type AxiosTestModule = {
+  __testClient: { request: jest.Mock };
+  __testRequestHandlers: RequestHandler[];
+  __testResponseErrorHandlers: ResponseErrorHandler[];
+};
+
+const axiosTestModule = jest.requireMock('axios') as AxiosTestModule;
+const testClient = axiosTestModule.__testClient;
+const requestHandler = axiosTestModule.__testRequestHandlers[0];
+const responseErrorHandler = axiosTestModule.__testResponseErrorHandlers[0];
+
+function unauthorizedError(authorization = 'Bearer expired-access-token') {
+  return {
+    config: {
+      headers: { Authorization: authorization },
+    },
+    response: { status: 401 },
+  } as AxiosError;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(clearAuthTokens).mockResolvedValue();
+  jest.mocked(getAuthSessionVersion).mockReturnValue(7);
+  setAuthExpiredHandler(null);
+});
+
+describe('authenticated API client', () => {
+  it('adds the stored access token to requests', async () => {
+    jest.mocked(getAccessToken).mockResolvedValue('stored-access-token');
+
+    const config = await requestHandler({ headers: {} } as InternalAxiosRequestConfig);
+
+    expect(config.headers.get('Authorization')).toBe('Bearer stored-access-token');
+  });
+
+  it('refreshes once and retries concurrent unauthorized requests', async () => {
+    jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
+
+    let resolveRefresh!: (token: string) => void;
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockReturnValue(new Promise((resolve) => (resolveRefresh = resolve)));
+    testClient.request.mockResolvedValue({ status: 200 });
+
+    const firstRetry = responseErrorHandler(unauthorizedError());
+    const secondRetry = responseErrorHandler(unauthorizedError());
+    await Promise.resolve();
+    await Promise.resolve();
+    resolveRefresh('new-access-token');
+
+    await expect(Promise.all([firstRetry, secondRetry])).resolves.toHaveLength(2);
+    expect(requestAccessTokenRefreshOnce).toHaveBeenCalledTimes(1);
+    expect(saveAccessToken).toHaveBeenCalledWith('new-access-token', 7);
+    expect(testClient.request).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears tokens and reports an expired session when refresh is rejected', async () => {
+    const onExpired = jest.fn();
+    setAuthExpiredHandler(onExpired);
+    jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(clearAuthTokens).toHaveBeenCalledTimes(1);
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not expire a newer session when an old refresh is rejected', async () => {
+    const onExpired = jest.fn();
+    setAuthExpiredHandler(onExpired);
+    jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest.mocked(getAuthSessionVersion).mockReturnValueOnce(7).mockReturnValueOnce(8);
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(clearAuthTokens).not.toHaveBeenCalled();
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  it('reports an expired session even when stored token deletion fails', async () => {
+    const onExpired = jest.fn();
+    setAuthExpiredHandler(onExpired);
+    jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+    jest.mocked(clearAuthTokens).mockRejectedValue(new Error('SecureStore deletion failed'));
+
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toThrow(
+      'SecureStore deletion failed',
+    );
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not refresh again for a late unauthorized response after session expiry', async () => {
+    const onExpired = jest.fn();
+    setAuthExpiredHandler(onExpired);
+    jest
+      .mocked(getAccessToken)
+      .mockResolvedValueOnce('expired-access-token')
+      .mockResolvedValueOnce(null);
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+
+    const lateError = unauthorizedError();
+    await expect(responseErrorHandler(lateError)).rejects.toBe(lateError);
+
+    expect(requestAccessTokenRefreshOnce).toHaveBeenCalledTimes(1);
+    expect(clearAuthTokens).toHaveBeenCalledTimes(1);
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry a request more than once', async () => {
+    const error = unauthorizedError();
+    (error.config as InternalAxiosRequestConfig & { _retry: boolean })._retry = true;
+
+    await expect(responseErrorHandler(error)).rejects.toBe(error);
+    expect(requestAccessTokenRefreshOnce).not.toHaveBeenCalled();
+    expect(testClient.request).not.toHaveBeenCalled();
+  });
+});

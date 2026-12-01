@@ -24,7 +24,7 @@ const TAB_ITEMS = [
   {
     key: 'giuthub',
     label: '기웃허브',
-    icon: { image: require('../../../assets/images/giut-symbol.png') },
+    icon: { image: require('../../../../assets/images/giut-symbol.png') },
   },
   {
     key: 'chat',

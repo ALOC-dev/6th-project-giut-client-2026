@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, BackHandler, Image, Pressable, Text, View } from 'react-native';
-import { layout } from '@/theme';
+import {
+  ActivityIndicator,
+  Animated,
+  BackHandler,
+  Image,
+  Pressable,
+  Text,
+  View,
+} from 'react-native';
+import { color, layout } from '@/theme';
 import { EASE, useReducedMotion } from './motion';
 import { CloseX, KakaoLoginArt } from '@/components/icons';
 import { loginSheetStyles as styles } from './LoginSheet.styles';
@@ -9,6 +17,7 @@ const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
 
 type Props = {
   open: boolean;
+  isKakaoLoading?: boolean;
   onClose: () => void;
   onKakao: () => void;
   onApple: () => void;
@@ -19,6 +28,7 @@ type Props = {
 
 export default function LoginSheet({
   open,
+  isKakaoLoading = false,
   onClose,
   onKakao,
   onApple,
@@ -120,11 +130,20 @@ export default function LoginSheet({
         <View style={styles.buttonGroup}>
           <Pressable
             onPress={onKakao}
+            disabled={isKakaoLoading}
             accessibilityRole="button"
             accessibilityLabel="카카오로 로그인"
+            accessibilityState={{ busy: isKakaoLoading, disabled: isKakaoLoading }}
             style={[styles.authButton, styles.kakaoButton]}
           >
-            <KakaoLoginArt />
+            {isKakaoLoading ? (
+              <View style={styles.loadingContent}>
+                <ActivityIndicator color={color.ink} />
+                <Text style={styles.loadingText}>로그인 중...</Text>
+              </View>
+            ) : (
+              <KakaoLoginArt />
+            )}
           </Pressable>
           <Pressable
             onPress={onApple}

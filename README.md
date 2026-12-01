@@ -28,6 +28,34 @@
 git clone https://github.com/ALOC-dev/6th-project-giut-client-2026.git
 cd 6th-project-giut-client-2026
 npm install
+```
+
+### 카카오 로그인 환경 변수
+
+Expo 명령을 실행하기 전에 `.env.example`을 복사해 `.env.local`을 만듭니다.
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+macOS/Linux:
+
+```bash
+cp .env.example .env.local
+```
+
+`.env.local`의 `KAKAO_NATIVE_APP_KEY` 값을 팀에서 사용하는 카카오 네이티브 앱
+키로 교체합니다. 실제 키가 들어 있는 `.env.local`은 Git에 커밋하지 않습니다.
+키가 없으면 Expo 설정 단계에서 오류가 발생하므로 `npm start`, lint, EAS 명령을
+실행하기 전에 설정해야 합니다.
+
+EAS의 `development`, `preview`, `production` 환경에는
+`KAKAO_NATIVE_APP_KEY`가 등록되어 있습니다. 로컬 개발 환경에서만 위 설정이
+필요합니다.
+
+```bash
 npm start
 ```
 
