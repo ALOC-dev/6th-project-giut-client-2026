@@ -4,7 +4,7 @@ import { useCallback, useRef } from 'react';
 import { Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { signInWithKakao } from '@/auth';
+import { KakaoSignInError, signInWithKakao } from '@/auth';
 import { OnboardingScreen } from '@/screens/onboarding';
 import { hasCompletedStudentVerification } from '@/screens/student-verify';
 
@@ -26,10 +26,22 @@ export default function OnboardingRoute() {
       const verified = __DEV__ ? false : await hasCompletedStudentVerification();
       router.replace(verified ? '/' : '/student-verify');
     } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      if (!message.toLowerCase().includes('cancel')) {
-        Alert.alert('카카오 로그인에 실패했어요', '잠시 후 다시 시도해 주세요.');
+      if (error instanceof KakaoSignInError) {
+        if (error.kind === 'cancelled') return;
+
+        if (error.kind === 'sdk') {
+          Alert.alert('카카오 로그인을 시작하지 못했어요', '잠시 후 다시 시도해 주세요.');
+          return;
+        }
+
+        Alert.alert(
+          '로그인 정보를 확인하지 못했어요',
+          '네트워크 연결을 확인하고 다시 시도해 주세요.',
+        );
+        return;
       }
+
+      Alert.alert('카카오 로그인에 실패했어요', '잠시 후 다시 시도해 주세요.');
     } finally {
       loginLockRef.current = false;
     }

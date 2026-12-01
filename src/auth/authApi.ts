@@ -14,6 +14,14 @@ import {
 
 type UnknownRecord = Record<string, unknown>;
 export type AuthSessionRestoreResult = 'authenticated' | 'unauthenticated' | 'unavailable';
+export type KakaoSignInErrorKind = 'cancelled' | 'sdk' | 'server';
+
+export class KakaoSignInError extends Error {
+  constructor(public readonly kind: KakaoSignInErrorKind) {
+    super(`Kakao sign-in failed: ${kind}`);
+    this.name = 'KakaoSignInError';
+  }
+}
 
 let refreshRequest: Promise<string> | null = null;
 
@@ -25,6 +33,17 @@ const authClient = create({
 
 function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === 'object' && value !== null;
+}
+
+function isKakaoLoginCancellation(error: unknown) {
+  if (!isRecord(error)) return false;
+
+  return [error.code, error.name, error.reason, error.message]
+    .filter((value): value is string => typeof value === 'string')
+    .some((value) => {
+      const normalized = value.toLowerCase();
+      return normalized.includes('cancel') || normalized.includes('취소');
+    });
 }
 
 function findTokenContainer(payload: unknown): UnknownRecord | null {
@@ -58,14 +77,24 @@ export function parseAccessToken(payload: unknown) {
 }
 
 export async function signInWithKakao() {
-  const kakaoToken = await login();
-  const response = await authClient.post('/api/oauth/kakao/mobile', {
-    kakaoAccessToken: kakaoToken.accessToken,
-  });
-  const tokens = parseAuthTokens(response.data);
+  let kakaoAccessToken: string;
 
-  await saveAuthTokens(tokens);
-  return tokens;
+  try {
+    const kakaoToken = await login();
+    kakaoAccessToken = kakaoToken.accessToken;
+  } catch (error) {
+    throw new KakaoSignInError(isKakaoLoginCancellation(error) ? 'cancelled' : 'sdk');
+  }
+
+  try {
+    const response = await authClient.post('/api/oauth/kakao/mobile', { kakaoAccessToken });
+    const tokens = parseAuthTokens(response.data);
+
+    await saveAuthTokens(tokens);
+    return tokens;
+  } catch {
+    throw new KakaoSignInError('server');
+  }
 }
 
 export async function requestAccessTokenRefresh(refreshToken: string) {

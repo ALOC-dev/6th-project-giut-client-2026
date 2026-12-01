@@ -1,3 +1,4 @@
+import { login } from '@react-native-seoul/kakao-login';
 import { create } from 'axios';
 
 import {
@@ -5,8 +6,15 @@ import {
   parseAuthTokens,
   requestAccessTokenRefreshOnce,
   restoreAuthSession,
+  signInWithKakao,
 } from '../authApi';
-import { clearAuthTokens, getAccessToken, getRefreshToken, saveAccessToken } from '../tokenStorage';
+import {
+  clearAuthTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveAccessToken,
+  saveAuthTokens,
+} from '../tokenStorage';
 
 jest.mock('@react-native-seoul/kakao-login', () => ({ login: jest.fn() }));
 jest.mock('axios', () => {
@@ -58,6 +66,30 @@ describe('auth token response parsing', () => {
     expect(() => parseAuthTokens({ accessToken: 'access-token' })).toThrow(
       '인증 서버 응답에 토큰이 없습니다.',
     );
+  });
+});
+
+describe('Kakao sign-in errors', () => {
+  it('classifies a cancelled Kakao SDK login', async () => {
+    jest.mocked(login).mockRejectedValue(new Error('ClientFailed(Cancelled)'));
+
+    await expect(signInWithKakao()).rejects.toMatchObject({ kind: 'cancelled' });
+    expect(authPost).not.toHaveBeenCalled();
+  });
+
+  it('classifies another Kakao SDK failure', async () => {
+    jest.mocked(login).mockRejectedValue(new Error('MustInitAppKey'));
+
+    await expect(signInWithKakao()).rejects.toMatchObject({ kind: 'sdk' });
+    expect(authPost).not.toHaveBeenCalled();
+  });
+
+  it('classifies a Giut server failure after Kakao login', async () => {
+    jest.mocked(login).mockResolvedValue({ accessToken: 'kakao-access-token' } as never);
+    authPost.mockRejectedValue(new Error('Network Error'));
+
+    await expect(signInWithKakao()).rejects.toMatchObject({ kind: 'server' });
+    expect(saveAuthTokens).not.toHaveBeenCalled();
   });
 });
 
