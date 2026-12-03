@@ -23,6 +23,7 @@ export default function ContestListRoute() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const nextPageRef = useRef(0);
   const requestIdRef = useRef(0);
@@ -53,6 +54,7 @@ export default function ContestListRoute() {
     abortRef.current?.abort();
     loadingMoreRef.current = false;
     setLoadingMore(false);
+    setLoadMoreError(false);
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -120,40 +122,47 @@ export default function ContestListRoute() {
     };
   }, []);
 
-  const loadNextPage = useCallback(async () => {
-    if (!hasNext || loading || refreshing || loadingMoreRef.current) return;
+  const loadNextPage = useCallback(
+    async (retry = false) => {
+      if (!hasNext || loading || refreshing || loadingMoreRef.current || (loadMoreError && !retry))
+        return;
 
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
-    const page = nextPageRef.current;
-    const requestId = requestIdRef.current;
-    const controller = new AbortController();
-    abortRef.current = controller;
+      loadingMoreRef.current = true;
+      setLoadingMore(true);
+      setLoadMoreError(false);
+      const page = nextPageRef.current;
+      const requestId = requestIdRef.current;
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-    try {
-      const result = await getCompetitions({
-        page,
-        activityType: activityTypeRef.current ?? undefined,
-        category: categoryRef.current ?? undefined,
-        sort: sortRef.current,
-        signal: controller.signal,
-      });
-      if (requestId !== requestIdRef.current) return;
+      try {
+        const result = await getCompetitions({
+          page,
+          activityType: activityTypeRef.current ?? undefined,
+          category: categoryRef.current ?? undefined,
+          sort: sortRef.current,
+          signal: controller.signal,
+        });
+        if (requestId !== requestIdRef.current) return;
 
-      setContests((current) => {
-        const ids = new Set(current.map((contest) => contest.id));
-        return [...current, ...result.contests.filter((contest) => !ids.has(contest.id))];
-      });
-      setTotalCount(result.totalElements);
-      setHasNext(result.hasNext);
-      nextPageRef.current = result.page + 1;
-    } catch {
-      // 기존 목록은 유지하고 다음 스크롤에서 재시도합니다.
-    } finally {
-      loadingMoreRef.current = false;
-      if (requestId === requestIdRef.current) setLoadingMore(false);
-    }
-  }, [hasNext, loading, refreshing]);
+        setContests((current) => {
+          const ids = new Set(current.map((contest) => contest.id));
+          return [...current, ...result.contests.filter((contest) => !ids.has(contest.id))];
+        });
+        setTotalCount(result.totalElements);
+        setHasNext(result.hasNext);
+        nextPageRef.current = result.page + 1;
+      } catch {
+        if (requestId === requestIdRef.current && !controller.signal.aborted) {
+          setLoadMoreError(true);
+        }
+      } finally {
+        loadingMoreRef.current = false;
+        if (requestId === requestIdRef.current) setLoadingMore(false);
+      }
+    },
+    [hasNext, loadMoreError, loading, refreshing],
+  );
 
   const changeActivityType = useCallback(
     (activityType: ActivityType | null) => {
@@ -202,11 +211,13 @@ export default function ContestListRoute() {
       loading={loading}
       refreshing={refreshing}
       loadingMore={loadingMore}
+      loadMoreError={loadMoreError}
       loadError={loadError}
       activityRequest={activityRequest}
       savedIds={bookmarkedIds}
       onRefresh={() => void loadFirstPage(true)}
       onLoadMore={() => void loadNextPage()}
+      onRetryLoadMore={() => void loadNextPage(true)}
       onRetry={() => void loadFirstPage()}
       onActivityTypeChange={changeActivityType}
       onCategoryChange={changeCategory}

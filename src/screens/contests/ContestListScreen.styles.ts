@@ -62,6 +62,19 @@ export const screenStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  loadMoreError: {
+    minHeight: 88,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    paddingVertical: space[3],
+  },
+  loadMoreRetryButton: {
+    minHeight: 44,
+    paddingHorizontal: space[4],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sortContent: {
     gap: space[4],
     paddingHorizontal: space[5],

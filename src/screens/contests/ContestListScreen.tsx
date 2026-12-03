@@ -125,6 +125,7 @@ export type ContestListScreenProps = {
   loading?: boolean;
   refreshing?: boolean;
   loadingMore?: boolean;
+  loadMoreError?: boolean;
   loadError?: boolean;
   activityRequest?: ContestActivityRequest;
   savedIds?: string[];
@@ -133,6 +134,7 @@ export type ContestListScreenProps = {
   onPressContest?: (c: Contest) => void;
   onRefresh?: () => void;
   onLoadMore?: () => void;
+  onRetryLoadMore?: () => void;
   onRetry?: () => void;
   onActivityTypeChange?: (activityType: ActivityType | null) => void;
   onCategoryChange?: (category: Category | null) => void;
@@ -145,6 +147,7 @@ export function ContestListScreen({
   loading = false,
   refreshing = false,
   loadingMore = false,
+  loadMoreError = false,
   loadError = false,
   activityRequest,
   savedIds = [],
@@ -153,6 +156,7 @@ export function ContestListScreen({
   onPressContest,
   onRefresh,
   onLoadMore,
+  onRetryLoadMore,
   onRetry,
   onActivityTypeChange,
   onCategoryChange,
@@ -369,6 +373,20 @@ export function ContestListScreen({
           loadingMore ? (
             <View style={screenStyles.loadingMore}>
               <ActivityIndicator color={color.brand} />
+            </View>
+          ) : loadMoreError ? (
+            <View style={screenStyles.loadMoreError}>
+              <Text color="textSecondary">목록을 더 불러오지 못했어요</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="다음 공모전 목록 다시 불러오기"
+                onPress={onRetryLoadMore}
+                style={screenStyles.loadMoreRetryButton}
+              >
+                <Text variant="label" color="brand">
+                  다시 시도
+                </Text>
+              </Pressable>
             </View>
           ) : undefined
         }
