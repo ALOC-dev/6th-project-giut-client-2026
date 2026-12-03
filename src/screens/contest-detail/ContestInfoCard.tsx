@@ -13,6 +13,14 @@ type ContestInfoCardProps = {
 };
 
 export function ContestInfoCard({ contest }: ContestInfoCardProps) {
+  const applicationPeriod = contest.deadline
+    ? contest.applyFrom
+      ? formatPeriod(contest.applyFrom, contest.deadline)
+      : `~ ${formatFullDate(contest.deadline)}`
+    : contest.applyFrom
+      ? `${formatFullDate(contest.applyFrom)} ~ 미정`
+      : '접수 기간 미정';
+
   return (
     <View style={S.card}>
       <View style={S.top}>
@@ -27,12 +35,12 @@ export function ContestInfoCard({ contest }: ContestInfoCardProps) {
 
       <InfoRow label="접수 기간">
         <Text variant="caption" style={S.valueText}>
-          {contest.applyFrom
-            ? formatPeriod(contest.applyFrom, contest.deadline)
-            : `~ ${formatFullDate(contest.deadline)}`}{' '}
-          <Text variant="caption" color="brand" style={S.dday}>
-            {formatDday(contest.deadline)}
-          </Text>
+          {applicationPeriod}{' '}
+          {contest.deadline && (
+            <Text variant="caption" color="brand" style={S.dday}>
+              {formatDday(contest.deadline)}
+            </Text>
+          )}
         </Text>
       </InfoRow>
 

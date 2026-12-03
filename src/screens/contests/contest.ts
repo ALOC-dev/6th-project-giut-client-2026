@@ -41,15 +41,15 @@ export type Contest = {
   id: string;
   org: string;
   title: string;
-  deadline: string;
+  deadline: string | null;
   category: Category;
   activityType: ActivityType;
   status: ContestStatus;
   teamCount: number;
   views: number;
   scraps: number;
-  activityFrom: string;
-  activityTo: string;
+  activityFrom: string | null;
+  activityTo: string | null;
 };
 
 export type ContestFilter = {

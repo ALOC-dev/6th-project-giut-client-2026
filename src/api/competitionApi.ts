@@ -23,8 +23,8 @@ type PublicCompetitionResponse = {
   activityType: ActivityType;
   category: Category;
   hostOrganization: string;
-  applicationStartAt: string;
-  applicationEndAt: string;
+  applicationStartAt: string | null;
+  applicationEndAt: string | null;
   recruitmentStatus: ContestStatus;
   viewCount: number;
   scrapCount: number;
@@ -48,7 +48,7 @@ export type CompetitionPage = {
   hasNext: boolean;
 };
 
-const toDate = (dateTime: string) => dateTime.slice(0, 10);
+const toDate = (dateTime: string | null) => dateTime?.slice(0, 10) ?? null;
 
 export function toContest(response: PublicCompetitionResponse): Contest {
   return {

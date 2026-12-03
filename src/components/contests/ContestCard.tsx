@@ -134,7 +134,7 @@ function ScrapButton({ saved, count, onPress }: ScrapButtonProps) {
 
 function ContestCardBase({ contest, saved, index = 0, onPress, onToggleSave }: ContestCardProps) {
   const { enter } = useMotion();
-  const deadlineLabel = ddayLabel(contest.deadline);
+  const deadlineLabel = contest.deadline ? ddayLabel(contest.deadline) : '';
 
   return (
     <Animated.View entering={index < FIRST_SCREEN_ITEM_COUNT ? enter.fadeUp(index) : undefined}>
@@ -160,7 +160,7 @@ function ContestCardBase({ contest, saved, index = 0, onPress, onToggleSave }: C
               </Text>
             )}
             <Text variant="caption" color="ink">
-              {formatDeadline(contest.deadline)}
+              {contest.deadline ? formatDeadline(contest.deadline) : '접수 기간 미정'}
             </Text>
           </View>
 

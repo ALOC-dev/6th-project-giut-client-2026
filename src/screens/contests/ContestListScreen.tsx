@@ -217,13 +217,15 @@ export function ContestListScreen({
   const list = useMemo(() => {
     // 공모전 데이터나 필터, 정렬이 바뀔 때만 목록 계산
     const out = contests.filter((c) => {
-      if (c.status === 'CLOSED' || daysUntil(c.deadline) < 0) return false;
+      if (c.status === 'CLOSED' || (c.deadline && daysUntil(c.deadline) < 0)) return false;
       if (filter.activityType && c.activityType !== filter.activityType) return false;
       if (filter.category && c.category !== filter.category) return false;
       if (
         filter.from &&
         filter.to &&
-        !overlaps(c.activityFrom, c.activityTo, filter.from, filter.to)
+        (!c.activityFrom ||
+          !c.activityTo ||
+          !overlaps(c.activityFrom, c.activityTo, filter.from, filter.to))
       )
         return false;
       return true;

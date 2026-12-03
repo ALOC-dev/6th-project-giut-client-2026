@@ -15,7 +15,7 @@ export type ContestDetailInfo = {
   description: string;
 };
 
-export type ContestDetail = Contest & ContestDetailInfo;
+export type ContestDetail = Omit<Contest, 'deadline'> & { deadline: string } & ContestDetailInfo;
 
 export const PARTICIPATION_LABEL: Record<ParticipationType, string> = {
   individual: '개인',

@@ -39,6 +39,20 @@ describe('competition API', () => {
     });
   });
 
+  it('maps missing application dates without failing the whole list', () => {
+    expect(
+      toContest({
+        ...competition,
+        applicationStartAt: null,
+        applicationEndAt: null,
+      }),
+    ).toMatchObject({
+      deadline: null,
+      activityFrom: null,
+      activityTo: null,
+    });
+  });
+
   it('requests a page and returns pagination metadata', async () => {
     const signal = new AbortController().signal;
     jest.mocked(apiClient.get).mockResolvedValue({
