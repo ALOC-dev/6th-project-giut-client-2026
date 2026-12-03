@@ -55,9 +55,7 @@ export function ContestFilterSheet({ open, value, onClose, onApply }: ContestFil
   const toggleCategory = (category: Category) =>
     setDraft((current) => ({
       ...current,
-      categories: current.categories.includes(category)
-        ? current.categories.filter((item) => item !== category)
-        : [...current.categories, category],
+      category: current.category === category ? null : category,
     }));
 
   const close = () => {
@@ -66,7 +64,7 @@ export function ContestFilterSheet({ open, value, onClose, onApply }: ContestFil
   };
 
   const reset = () => {
-    setDraft((current) => ({ ...current, categories: [], from: null, to: null }));
+    setDraft((current) => ({ ...current, category: null, from: null, to: null }));
     toast.show('필터가 초기화되었어요.');
   };
 
@@ -102,15 +100,15 @@ export function ContestFilterSheet({ open, value, onClose, onApply }: ContestFil
           <Text variant="titleLg">분야</Text>
           <View style={styles.sectionDivider} />
         </View>
-        <View style={styles.categoryList}>
+        <View style={styles.categoryList} accessibilityRole="radiogroup">
           {CATEGORY_OPTIONS.map((category) => {
-            const isSelected = draft.categories.includes(category);
+            const isSelected = draft.category === category;
             return (
               <Pressable
                 key={category}
                 onPress={() => toggleCategory(category)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isSelected }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
                 style={styles.categoryRow}
               >
                 <Text variant="label" color={isSelected ? 'brand' : 'textSecondary'}>
@@ -125,7 +123,7 @@ export function ContestFilterSheet({ open, value, onClose, onApply }: ContestFil
         </View>
 
         <View style={[styles.sectionHeader, styles.timeSectionHeader]}>
-          <Text variant="titleLg">참여 가능한 기간</Text>
+          <Text variant="titleLg">접수 기간</Text>
           <View style={styles.sectionDivider} />
         </View>
         <View style={styles.calendar}>

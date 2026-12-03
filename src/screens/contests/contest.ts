@@ -54,14 +54,14 @@ export type Contest = {
 
 export type ContestFilter = {
   activityType: ActivityType | null;
-  categories: Category[];
+  category: Category | null;
   from: string | null;
   to: string | null;
 };
 
 export const EMPTY_FILTER: ContestFilter = {
   activityType: null,
-  categories: [],
+  category: null,
   from: null,
   to: null,
 };
@@ -119,7 +119,7 @@ export const CATEGORY_OPTIONS: Category[] = (Object.keys(CATEGORY_LABEL) as Cate
 );
 
 export function countFilters(filter: ContestFilter): number {
-  return filter.categories.length + (filter.from && filter.to ? 1 : 0);
+  return (filter.category ? 1 : 0) + (filter.from && filter.to ? 1 : 0);
 }
 
 export function parseDay(iso: string): Date {

@@ -3,7 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getCompetitions, type CompetitionSort } from '@/api';
 import { ContestListScreen } from '@/screens/contests/ContestListScreen';
-import { ACTIVITY_TYPES, type ActivityType, type Contest } from '@/screens/contests/contest';
+import {
+  ACTIVITY_TYPES,
+  type ActivityType,
+  type Category,
+  type Contest,
+} from '@/screens/contests/contest';
 
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
 
@@ -29,6 +34,7 @@ export default function ContestListRoute() {
   const requestKey = first(params.key);
   const requestActivity = first(params.activity);
   const activityTypeRef = useRef<ActivityType | null>(toActivityType(requestActivity));
+  const categoryRef = useRef<Category | null>(null);
   const sortRef = useRef<CompetitionSort>('DEADLINE');
   const activityRequest = useMemo(
     () =>
@@ -58,6 +64,7 @@ export default function ContestListRoute() {
       const result = await getCompetitions({
         page: 0,
         activityType: activityTypeRef.current ?? undefined,
+        category: categoryRef.current ?? undefined,
         sort: sortRef.current,
         signal: controller.signal,
       });
@@ -87,6 +94,7 @@ export default function ContestListRoute() {
     void getCompetitions({
       page: 0,
       activityType: activityTypeRef.current ?? undefined,
+      category: categoryRef.current ?? undefined,
       sort: sortRef.current,
       signal: controller.signal,
     })
@@ -126,6 +134,7 @@ export default function ContestListRoute() {
       const result = await getCompetitions({
         page,
         activityType: activityTypeRef.current ?? undefined,
+        category: categoryRef.current ?? undefined,
         sort: sortRef.current,
         signal: controller.signal,
       });
@@ -164,6 +173,15 @@ export default function ContestListRoute() {
     [loadFirstPage],
   );
 
+  const changeCategory = useCallback(
+    (category: Category | null) => {
+      if (categoryRef.current === category) return;
+      categoryRef.current = category;
+      void loadFirstPage();
+    },
+    [loadFirstPage],
+  );
+
   const toggleBookmark = useCallback((contest: Contest) => {
     setBookmarkedIds((current) =>
       current.includes(contest.id)
@@ -191,6 +209,7 @@ export default function ContestListRoute() {
       onLoadMore={() => void loadNextPage()}
       onRetry={() => void loadFirstPage()}
       onActivityTypeChange={changeActivityType}
+      onCategoryChange={changeCategory}
       onSortChange={changeSort}
       onPressHome={openHome}
       onToggleSave={toggleBookmark}

@@ -27,6 +27,7 @@ import {
   daysUntil,
   overlaps,
   type ActivityType,
+  type Category,
   type Contest,
   type ContestFilter,
 } from './contest';
@@ -134,6 +135,7 @@ export type ContestListScreenProps = {
   onLoadMore?: () => void;
   onRetry?: () => void;
   onActivityTypeChange?: (activityType: ActivityType | null) => void;
+  onCategoryChange?: (category: Category | null) => void;
   onSortChange?: (sort: CompetitionSort) => void;
 };
 
@@ -153,6 +155,7 @@ export function ContestListScreen({
   onLoadMore,
   onRetry,
   onActivityTypeChange,
+  onCategoryChange,
   onSortChange,
 }: ContestListScreenProps) {
   const insets = useSafeAreaInsets();
@@ -212,7 +215,7 @@ export function ContestListScreen({
     const out = contests.filter((c) => {
       if (c.status === 'CLOSED' || daysUntil(c.deadline) < 0) return false;
       if (filter.activityType && c.activityType !== filter.activityType) return false;
-      if (filter.categories.length && !filter.categories.includes(c.category)) return false;
+      if (filter.category && c.category !== filter.category) return false;
       if (
         filter.from &&
         filter.to &&
@@ -221,17 +224,11 @@ export function ContestListScreen({
         return false;
       return true;
     });
-    const by: Record<SortKey, (a: Contest, b: Contest) => number> = {
-      deadline: (a, b) => daysUntil(a.deadline) - daysUntil(b.deadline),
-      recent: (a, b) => b.id.localeCompare(a.id),
-      views: (a, b) => b.views - a.views,
-      scraps: (a, b) => b.scraps - a.scraps,
-    };
-    return [...out].sort(by[sort]);
-  }, [contests, filter, sort]);
+    return out;
+  }, [contests, filter]);
 
   const filterCount = countFilters(filter);
-  const hasLocalFilter = filter.categories.length > 0 || Boolean(filter.from && filter.to);
+  const hasLocalFilter = Boolean(filter.from && filter.to);
   const displayedCount = hasLocalFilter ? list.length : totalCount;
   const sortLabel = SORTS.find((x) => x.key === sort)!.label;
   const renderContest = useCallback(
@@ -381,7 +378,10 @@ export function ContestListScreen({
         open={sheet}
         value={filter}
         onClose={() => setSheet(false)}
-        onApply={(next) => setFilter(next)}
+        onApply={(next) => {
+          setFilter(next);
+          onCategoryChange?.(next.category);
+        }}
       />
 
       <BottomSheet
