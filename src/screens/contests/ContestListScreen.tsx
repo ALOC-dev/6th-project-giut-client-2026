@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CompetitionSort } from '@/api';
 import { ContestCard } from '@/components/contests/ContestCard';
 import { CheckIcon, ChevronIcon } from '@/components/icons';
-import { AppHeader, BottomSheet, Text } from '../../components/ui';
+import { AppHeader, BottomSheet, Text, Toast, type ToastProps } from '../../components/ui';
 import { color, useMotion } from '../../theme';
 import {
   ACTIVITY_LABEL,
@@ -129,6 +129,7 @@ export type ContestListScreenProps = {
   loadError?: boolean;
   activityRequest?: ContestActivityRequest;
   savedIds?: string[];
+  toast?: ToastProps;
   onPressHome?: () => void;
   onToggleSave?: (c: Contest) => void;
   onPressContest?: (c: Contest) => void;
@@ -151,6 +152,7 @@ export function ContestListScreen({
   loadError = false,
   activityRequest,
   savedIds = [],
+  toast,
   onPressHome,
   onToggleSave,
   onPressContest,
@@ -393,6 +395,8 @@ export function ContestListScreen({
           ) : undefined
         }
       />
+
+      {toast && <Toast {...toast} />}
 
       <ContestFilterSheet
         open={sheet}

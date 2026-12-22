@@ -178,11 +178,7 @@ function ContestCardBase({ contest, saved, index = 0, onPress, onToggleSave }: C
           </View>
         </View>
 
-        <ScrapButton
-          saved={saved}
-          count={contest.scraps + (saved ? 1 : 0)}
-          onPress={() => onToggleSave(contest)}
-        />
+        <ScrapButton saved={saved} count={contest.scraps} onPress={() => onToggleSave(contest)} />
       </Press>
     </Animated.View>
   );

@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { getCompetitions, type CompetitionSort } from '@/api';
+import { getCompetitions, setCompetitionScrap, type CompetitionSort } from '@/api';
+import { useToast } from '@/components/ui';
 import { ContestListScreen } from '@/screens/contests/ContestListScreen';
 import {
   ACTIVITY_TYPES,
@@ -29,6 +30,10 @@ export default function ContestListRoute() {
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const loadingMoreRef = useRef(false);
+  const bookmarkedRef = useRef(new Set<string>());
+  const scrapSeqRef = useRef(new Map<string, number>());
+  const scrapQueueRef = useRef(new Map<string, Promise<unknown>>());
+  const { show: showToast, props: toastProps } = useToast();
 
   // 홈에서 분야를 눌러 들어오면 그 분야 탭을 열어요 (activity: 'ALL'이면 전체)
   const params = useLocalSearchParams<{ activity?: string | string[]; key?: string | string[] }>();
@@ -191,13 +196,46 @@ export default function ContestListRoute() {
     [loadFirstPage],
   );
 
-  const toggleBookmark = useCallback((contest: Contest) => {
-    setBookmarkedIds((current) =>
-      current.includes(contest.id)
-        ? current.filter((id) => id !== contest.id)
-        : [...current, contest.id],
+  const applyBookmark = useCallback((id: string, scrapped: boolean) => {
+    if (bookmarkedRef.current.has(id) === scrapped) return;
+    if (scrapped) bookmarkedRef.current.add(id);
+    else bookmarkedRef.current.delete(id);
+
+    setBookmarkedIds([...bookmarkedRef.current]);
+    setContests((current) =>
+      current.map((contest) =>
+        contest.id === id
+          ? { ...contest, scraps: Math.max(0, contest.scraps + (scrapped ? 1 : -1)) }
+          : contest,
+      ),
     );
   }, []);
+
+  const toggleBookmark = useCallback(
+    (contest: Contest) => {
+      const id = contest.id;
+      const scrapped = !bookmarkedRef.current.has(id);
+      applyBookmark(id, scrapped);
+
+      const seq = (scrapSeqRef.current.get(id) ?? 0) + 1;
+      scrapSeqRef.current.set(id, seq);
+
+      const previous = scrapQueueRef.current.get(id) ?? Promise.resolve();
+      const request = previous.catch(() => undefined).then(() => setCompetitionScrap(id, scrapped));
+      scrapQueueRef.current.set(id, request);
+
+      request
+        .catch(() => {
+          if (scrapSeqRef.current.get(id) !== seq) return;
+          applyBookmark(id, !scrapped);
+          showToast(scrapped ? '스크랩하지 못했어요.' : '스크랩을 해제하지 못했어요.');
+        })
+        .finally(() => {
+          if (scrapQueueRef.current.get(id) === request) scrapQueueRef.current.delete(id);
+        });
+    },
+    [applyBookmark, showToast],
+  );
 
   const openHome = useCallback(() => router.navigate('/'), []);
   const openContest = useCallback(
@@ -215,6 +253,7 @@ export default function ContestListRoute() {
       loadError={loadError}
       activityRequest={activityRequest}
       savedIds={bookmarkedIds}
+      toast={toastProps}
       onRefresh={() => void loadFirstPage(true)}
       onLoadMore={() => void loadNextPage()}
       onRetryLoadMore={() => void loadNextPage(true)}

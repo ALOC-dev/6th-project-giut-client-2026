@@ -1,14 +1,19 @@
 import { apiClient } from '../client';
-import { COMPETITION_PAGE_SIZE, getCompetitions, toContest } from '../competitionApi';
+import {
+  COMPETITION_PAGE_SIZE,
+  getCompetitions,
+  setCompetitionScrap,
+  toContest,
+} from '../competitionApi';
 
 jest.mock('../client', () => ({
-  apiClient: { get: jest.fn() },
+  apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
 }));
 
 const competition = {
   id: 31,
   title: '데이터 활용 공모전',
-  activityType: 'CONTEST' as const,
+  activityType: 'COMPETITION' as const,
   category: 'AI_DATA' as const,
   hostOrganization: '서울특별시',
   applicationStartAt: '2026-09-15T00:00:00Z',
@@ -26,7 +31,7 @@ describe('competition API', () => {
     expect(toContest(competition)).toEqual({
       id: '31',
       title: '데이터 활용 공모전',
-      activityType: 'CONTEST',
+      activityType: 'COMPETITION',
       category: 'AI_DATA',
       org: '서울특별시',
       activityFrom: '2026-09-15',
@@ -65,6 +70,24 @@ describe('competition API', () => {
       activityTo: '2026-10-07',
       deadline: '2026-10-07',
     });
+  });
+
+  it('adds a scrap with POST and returns the server state', async () => {
+    jest.mocked(apiClient.post).mockResolvedValue({ data: { competitionId: 31, scrapped: true } });
+
+    await expect(setCompetitionScrap('31', true)).resolves.toBe(true);
+    expect(apiClient.post).toHaveBeenCalledWith('/api/competitions/31/scrap');
+    expect(apiClient.delete).not.toHaveBeenCalled();
+  });
+
+  it('removes a scrap with DELETE and returns the server state', async () => {
+    jest
+      .mocked(apiClient.delete)
+      .mockResolvedValue({ data: { competitionId: 31, scrapped: false } });
+
+    await expect(setCompetitionScrap('31', false)).resolves.toBe(false);
+    expect(apiClient.delete).toHaveBeenCalledWith('/api/competitions/31/scrap');
+    expect(apiClient.post).not.toHaveBeenCalled();
   });
 
   it('requests a page and returns pagination metadata', async () => {

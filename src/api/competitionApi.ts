@@ -48,7 +48,6 @@ export type CompetitionPage = {
   hasNext: boolean;
 };
 
-// 서버는 UTC로 보내므로 기기 현지 시간 기준 날짜로 바꿔요 (문자열을 자르면 KST 00~09시가 하루 전으로 보여요)
 const pad = (value: number) => String(value).padStart(2, '0');
 
 const toDate = (dateTime: string | null) => {
@@ -73,6 +72,22 @@ export function toContest(response: PublicCompetitionResponse): Contest {
     activityFrom: toDate(response.applicationStartAt),
     activityTo: toDate(response.applicationEndAt),
   };
+}
+
+type CompetitionScrapResponse = {
+  competitionId: number;
+  scrapped: boolean;
+};
+
+export async function setCompetitionScrap(
+  competitionId: string,
+  scrapped: boolean,
+): Promise<boolean> {
+  const url = `/api/competitions/${competitionId}/scrap`;
+  const response = scrapped
+    ? await apiClient.post<CompetitionScrapResponse>(url)
+    : await apiClient.delete<CompetitionScrapResponse>(url);
+  return response.data.scrapped;
 }
 
 export async function getCompetitions({

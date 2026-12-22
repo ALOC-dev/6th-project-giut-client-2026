@@ -2,6 +2,7 @@ export { apiClient } from './client';
 export {
   COMPETITION_PAGE_SIZE,
   getCompetitions,
+  setCompetitionScrap,
   toContest,
   type CompetitionListParams,
   type CompetitionPage,
