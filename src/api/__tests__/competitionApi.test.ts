@@ -53,6 +53,20 @@ describe('competition API', () => {
     });
   });
 
+  it('maps UTC application dates to the local (KST) calendar day', () => {
+    expect(
+      toContest({
+        ...competition,
+        applicationStartAt: '2026-09-14T15:00:00Z',
+        applicationEndAt: '2026-10-06T21:00:00Z',
+      }),
+    ).toMatchObject({
+      activityFrom: '2026-09-15',
+      activityTo: '2026-10-07',
+      deadline: '2026-10-07',
+    });
+  });
+
   it('requests a page and returns pagination metadata', async () => {
     const signal = new AbortController().signal;
     jest.mocked(apiClient.get).mockResolvedValue({

@@ -48,7 +48,15 @@ export type CompetitionPage = {
   hasNext: boolean;
 };
 
-const toDate = (dateTime: string | null) => dateTime?.slice(0, 10) ?? null;
+// 서버는 UTC로 보내므로 기기 현지 시간 기준 날짜로 바꿔요 (문자열을 자르면 KST 00~09시가 하루 전으로 보여요)
+const pad = (value: number) => String(value).padStart(2, '0');
+
+const toDate = (dateTime: string | null) => {
+  if (!dateTime) return null;
+  const date = new Date(dateTime);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 
 export function toContest(response: PublicCompetitionResponse): Contest {
   return {
