@@ -63,6 +63,7 @@ export const color = {
   onboardingPointerRing: 'rgba(47,91,255,0.68)',
   authKakao: '#FEE500',
   authKakaoForeground: '#000000',
+  authApple: '#000000',
   success: '#1FB57F',
   successTint: '#E6F7F0',
   overlayDim: 'rgba(15,20,35,0.40)',
