@@ -19,7 +19,7 @@ export type ProfileTag = {
 export type PortfolioItem = {
   id: number;
   imageUrl: string | null; // 목록에 보이는 이미지
-  imageUrls: string[]; // 최대 10장
+  imageUrls: string[]; // 최대 3장 (등록 순서). imageUrl은 이 중 첫 번째
   title: string;
   caption: string;
   projectStartDate: string | null; // 'YYYY-MM-DD'
