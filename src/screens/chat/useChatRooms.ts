@@ -12,6 +12,8 @@ import {
 import { DEFAULT_CHAT_FIELD, parseChatTime, toMessagePreview, type ChatRoom } from './chatModel';
 import { getChatPartner, TEAM_CHAT_NAME, UNKNOWN_PARTNER_NAME } from './chatPartner';
 
+const LIST_POLL_INTERVAL_MS = 30_000;
+
 export type ChatLoadStatus = 'loading' | 'ready' | 'error';
 
 async function toChatRoom(dto: ChatRoomResponse): Promise<ChatRoom> {
@@ -67,6 +69,8 @@ export function useChatRooms() {
   useFocusEffect(
     useCallback(() => {
       void load(loadedRef.current ? 'silent' : 'initial');
+      const timer = setInterval(() => void load('silent'), LIST_POLL_INTERVAL_MS);
+      return () => clearInterval(timer);
     }, [load]),
   );
 

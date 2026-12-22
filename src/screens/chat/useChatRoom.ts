@@ -11,6 +11,7 @@ import {
   sendChatMessage,
   type ChatMessagePage,
 } from '@/api/chatApi';
+import { subscribeToChatRoom } from '@/api/chatSocket';
 import { fetchMyProfile } from '@/api/profileApi';
 
 import {
@@ -23,6 +24,7 @@ import { getChatPartner, UNKNOWN_PARTNER_NAME, type ChatPartner } from './chatPa
 import type { ChatLoadStatus } from './useChatRooms';
 
 const POLL_INTERVAL_MS = 5000;
+const CONNECTED_POLL_INTERVAL_MS = 30_000;
 const MAX_CATCH_UP_PAGES = 5;
 
 const latestMessageId = (messages: ChatMessage[]) =>
@@ -41,6 +43,8 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadKey, setLoadKey] = useState(0);
+  const [socketConnected, setSocketConnected] = useState(false);
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const messagesRef = useRef<ChatMessage[]>([]);
   const myUserIdRef = useRef<number | null>(null);
   const olderCursorRef = useRef<number | null>(null);
@@ -145,18 +149,38 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
   }, [applyPage, chatRoomId, markRead, status]);
 
   useEffect(() => {
-    if (status !== 'ready') return;
-    const timer = setInterval(() => {
-      if (AppState.currentState === 'active') void catchUp();
-    }, POLL_INTERVAL_MS);
-    const subscription = AppState.addEventListener('change', (next) => {
-      if (next === 'active') void catchUp();
+    const subscription = AppState.addEventListener('change', (next) =>
+      setAppActive(next === 'active'),
+    );
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'ready' || !appActive) return;
+
+    return subscribeToChatRoom({
+      chatRoomId,
+      onMessage: (dto) => {
+        if (!mountedRef.current) return;
+        update((current) => mergeChatMessages(current, [toChatMessage(dto, myUserIdRef.current)]));
+        markRead();
+      },
+      onStatusChange: (next) => {
+        const connected = next === 'connected';
+        setSocketConnected(connected);
+        if (connected) void catchUp();
+      },
     });
-    return () => {
-      clearInterval(timer);
-      subscription.remove();
-    };
-  }, [catchUp, status]);
+  }, [appActive, catchUp, chatRoomId, markRead, status, update]);
+
+  useEffect(() => {
+    if (status !== 'ready' || !appActive) return;
+    const timer = setInterval(
+      () => void catchUp(),
+      socketConnected ? CONNECTED_POLL_INTERVAL_MS : POLL_INTERVAL_MS,
+    );
+    return () => clearInterval(timer);
+  }, [appActive, catchUp, socketConnected, status]);
 
   const loadOlder = useCallback(async () => {
     const cursor = olderCursorRef.current;
