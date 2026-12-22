@@ -77,6 +77,7 @@ export const loginSheetStyles = StyleSheet.create({
     color: color.ink,
   },
   appleButton: { backgroundColor: color.onboardingPhoneFrame },
+  appleLoadingText: { color: color.surface },
   appleArtwork: {
     height: layout.socialLoginButtonHeight,
     width: 375,

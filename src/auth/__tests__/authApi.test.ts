@@ -1,13 +1,23 @@
 import { login } from '@react-native-seoul/kakao-login';
-import { create } from 'axios';
+import { AxiosError, AxiosHeaders, create } from 'axios';
+import { isAvailableAsync, signInAsync } from 'expo-apple-authentication';
+import { digestStringAsync } from 'expo-crypto';
+import { Platform } from 'react-native';
 
 import {
   parseAccessToken,
   parseAuthTokens,
   requestAccessTokenRefreshOnce,
+  isAppleSignInAvailable,
   restoreAuthSession,
+  signInWithApple,
   signInWithKakao,
 } from '../authApi';
+import {
+  clearPendingAppleName,
+  getPendingAppleName,
+  savePendingAppleName,
+} from '../applePendingName';
 import {
   AuthSessionChangedError,
   clearAuthTokens,
@@ -19,6 +29,16 @@ import {
 } from '../tokenStorage';
 
 jest.mock('@react-native-seoul/kakao-login', () => ({ login: jest.fn() }));
+jest.mock('expo-apple-authentication', () => ({
+  AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+  isAvailableAsync: jest.fn(),
+  signInAsync: jest.fn(),
+}));
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digestStringAsync: jest.fn(),
+  randomUUID: jest.fn(() => 'raw-nonce'),
+}));
 jest.mock('axios', () => {
   const actualAxios = jest.requireActual('axios');
   return {
@@ -26,6 +46,11 @@ jest.mock('axios', () => {
     create: jest.fn(() => ({ post: jest.fn() })),
   };
 });
+jest.mock('../applePendingName', () => ({
+  clearPendingAppleName: jest.fn(),
+  getPendingAppleName: jest.fn(),
+  savePendingAppleName: jest.fn(),
+}));
 jest.mock('../tokenStorage', () => ({
   AuthSessionChangedError: class AuthSessionChangedError extends Error {},
   clearAuthTokens: jest.fn(),
@@ -113,6 +138,180 @@ describe('Kakao sign-in errors', () => {
     jest.mocked(saveAuthTokens).mockRejectedValue(new Error('SecureStore failed'));
 
     await expect(signInWithKakao()).rejects.toMatchObject({ kind: 'storage' });
+  });
+});
+
+const appleCredential = {
+  user: 'apple-user',
+  state: null,
+  identityToken: 'apple-identity-token',
+  authorizationCode: 'apple-authorization-code',
+  fullName: { givenName: '길동', familyName: '홍' },
+  email: 'user@privaterelay.appleid.com',
+  realUserStatus: 1,
+};
+
+describe('Apple sign-in', () => {
+  beforeEach(() => {
+    jest.mocked(digestStringAsync).mockResolvedValue('hashed-nonce');
+    jest.mocked(saveAuthTokens).mockResolvedValue(undefined);
+    jest.mocked(getPendingAppleName).mockResolvedValue(null);
+  });
+
+  const httpError = (status?: number) =>
+    new AxiosError(
+      'Request failed',
+      status ? String(status) : 'ERR_NETWORK',
+      undefined,
+      undefined,
+      status
+        ? {
+            status,
+            statusText: '',
+            headers: {},
+            config: { headers: new AxiosHeaders() },
+            data: {},
+          }
+        : undefined,
+    );
+
+  it('sends the hashed nonce to Apple and the raw nonce to the Giut server', async () => {
+    jest.mocked(signInAsync).mockResolvedValue(appleCredential as never);
+    authPost.mockResolvedValue({
+      data: { accessToken: 'access-token', refreshToken: 'refresh-token' },
+    });
+
+    await expect(signInWithApple()).resolves.toEqual({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+    });
+    expect(digestStringAsync).toHaveBeenCalledWith('SHA-256', 'raw-nonce');
+    expect(signInAsync).toHaveBeenCalledWith({ requestedScopes: [0, 1], nonce: 'hashed-nonce' });
+    expect(authPost).toHaveBeenCalledWith('/api/oauth/apple/mobile', {
+      identityToken: 'apple-identity-token',
+      authorizationCode: 'apple-authorization-code',
+      nonce: 'raw-nonce',
+      givenName: '길동',
+      familyName: '홍',
+    });
+    expect(savePendingAppleName).toHaveBeenCalledWith('apple-user', {
+      givenName: '길동',
+      familyName: '홍',
+    });
+    expect(clearPendingAppleName).toHaveBeenCalled();
+    expect(saveAuthTokens).toHaveBeenCalledWith({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+    });
+  });
+
+  it('lowercases the hashed nonce sent to Apple', async () => {
+    jest.mocked(digestStringAsync).mockResolvedValue('ABCDEF');
+    jest.mocked(signInAsync).mockRejectedValue(new Error('stop'));
+
+    await expect(signInWithApple()).rejects.toMatchObject({ kind: 'sdk' });
+    expect(signInAsync).toHaveBeenCalledWith(expect.objectContaining({ nonce: 'abcdef' }));
+  });
+
+  it('resends the stored name when Apple omits it after a failed first attempt', async () => {
+    jest.mocked(signInAsync).mockResolvedValue({ ...appleCredential, fullName: null } as never);
+    jest.mocked(getPendingAppleName).mockResolvedValue({ givenName: '길동', familyName: '홍' });
+    authPost.mockResolvedValue({
+      data: { accessToken: 'access-token', refreshToken: 'refresh-token' },
+    });
+
+    await signInWithApple();
+
+    expect(getPendingAppleName).toHaveBeenCalledWith('apple-user');
+    expect(authPost).toHaveBeenCalledWith(
+      '/api/oauth/apple/mobile',
+      expect.objectContaining({ givenName: '길동', familyName: '홍' }),
+    );
+  });
+
+  it('sends null names when Apple omits them and none are stored', async () => {
+    jest.mocked(signInAsync).mockResolvedValue({ ...appleCredential, fullName: null } as never);
+    authPost.mockResolvedValue({
+      data: { accessToken: 'access-token', refreshToken: 'refresh-token' },
+    });
+
+    await signInWithApple();
+
+    expect(authPost).toHaveBeenCalledWith(
+      '/api/oauth/apple/mobile',
+      expect.objectContaining({ givenName: null, familyName: null }),
+    );
+  });
+
+  it('keeps the stored name when the Giut server rejects the login', async () => {
+    jest.mocked(signInAsync).mockResolvedValue(appleCredential as never);
+    authPost.mockRejectedValue(httpError(502));
+
+    await expect(signInWithApple()).rejects.toMatchObject({ kind: 'server' });
+    expect(savePendingAppleName).toHaveBeenCalled();
+    expect(clearPendingAppleName).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [401, 'unauthorized'],
+    [409, 'conflict'],
+    [400, 'server'],
+    [undefined, 'network'],
+  ])('classifies a Giut server %s response as %s', async (status, kind) => {
+    jest.mocked(signInAsync).mockResolvedValue(appleCredential as never);
+    authPost.mockRejectedValue(httpError(status));
+
+    await expect(signInWithApple()).rejects.toMatchObject({ kind });
+    expect(saveAuthTokens).not.toHaveBeenCalled();
+  });
+
+  it('classifies a cancelled Apple login', async () => {
+    jest
+      .mocked(signInAsync)
+      .mockRejectedValue(Object.assign(new Error('canceled'), { code: 'ERR_REQUEST_CANCELED' }));
+
+    await expect(signInWithApple()).rejects.toMatchObject({ kind: 'cancelled' });
+    expect(authPost).not.toHaveBeenCalled();
+  });
+
+  it('classifies another Apple login failure', async () => {
+    jest.mocked(signInAsync).mockRejectedValue(new Error('ERR_REQUEST_FAILED'));
+
+    await expect(signInWithApple()).rejects.toMatchObject({ kind: 'sdk' });
+    expect(authPost).not.toHaveBeenCalled();
+  });
+
+  it('rejects an Apple credential without an identity token', async () => {
+    jest
+      .mocked(signInAsync)
+      .mockResolvedValue({ ...appleCredential, identityToken: null } as never);
+
+    await expect(signInWithApple()).rejects.toMatchObject({ kind: 'sdk' });
+    expect(authPost).not.toHaveBeenCalled();
+  });
+
+  it('is unavailable outside iOS', async () => {
+    const originalOS = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+
+    try {
+      await expect(isAppleSignInAvailable()).resolves.toBe(false);
+      expect(isAvailableAsync).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
+    }
+  });
+
+  it('checks the device on iOS', async () => {
+    const originalOS = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+    jest.mocked(isAvailableAsync).mockResolvedValue(true);
+
+    try {
+      await expect(isAppleSignInAvailable()).resolves.toBe(true);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
+    }
   });
 });
 

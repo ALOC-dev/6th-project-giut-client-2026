@@ -18,9 +18,10 @@ const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
 type Props = {
   open: boolean;
   isKakaoLoading?: boolean;
+  isAppleLoading?: boolean;
   onClose: () => void;
   onKakao: () => void;
-  onApple: () => void;
+  onApple?: () => void;
   onTerms?: () => void;
   onPrivacy?: () => void;
   bottomInset?: number;
@@ -29,6 +30,7 @@ type Props = {
 export default function LoginSheet({
   open,
   isKakaoLoading = false,
+  isAppleLoading = false,
   onClose,
   onKakao,
   onApple,
@@ -145,14 +147,25 @@ export default function LoginSheet({
               <KakaoLoginArt />
             )}
           </Pressable>
-          <Pressable
-            onPress={onApple}
-            accessibilityRole="button"
-            accessibilityLabel="Apple로 로그인"
-            style={[styles.authButton, styles.appleButton]}
-          >
-            <Image source={APPLE_BUTTON} style={styles.appleArtwork} resizeMode="contain" />
-          </Pressable>
+          {onApple && (
+            <Pressable
+              onPress={onApple}
+              disabled={isAppleLoading}
+              accessibilityRole="button"
+              accessibilityLabel="Apple로 로그인"
+              accessibilityState={{ busy: isAppleLoading, disabled: isAppleLoading }}
+              style={[styles.authButton, styles.appleButton]}
+            >
+              {isAppleLoading ? (
+                <View style={styles.loadingContent}>
+                  <ActivityIndicator color={color.surface} />
+                  <Text style={[styles.loadingText, styles.appleLoadingText]}>로그인 중...</Text>
+                </View>
+              ) : (
+                <Image source={APPLE_BUTTON} style={styles.appleArtwork} resizeMode="contain" />
+              )}
+            </Pressable>
+          )}
         </View>
 
         <Text style={styles.legal}>
