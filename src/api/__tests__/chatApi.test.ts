@@ -6,6 +6,7 @@ import {
   leaveChatRoom,
   markChatRoomRead,
   sendChatMessage,
+  syncChatMessages,
 } from '../chatApi';
 import { apiClient } from '../client';
 
@@ -34,6 +35,19 @@ describe('chatApi', () => {
 
     expect(client.get).toHaveBeenCalledWith('/api/chat-rooms/5/messages', {
       params: { beforeMessageId: 71, afterMessageId: undefined, size: 30 },
+    });
+    expect(page.messages).toEqual([]);
+  });
+
+  it('동기화 조회 시 커서와 기본 크기를 보낸다', async () => {
+    client.get.mockResolvedValue({
+      data: { chatRoomId: 5, messages: null, hasNext: false, syncCursor: 0 },
+    });
+
+    const page = await syncChatMessages(5, 0);
+
+    expect(client.get).toHaveBeenCalledWith('/api/chat-rooms/5/messages/sync', {
+      params: { afterMessageId: 0, size: 30 },
     });
     expect(page.messages).toEqual([]);
   });

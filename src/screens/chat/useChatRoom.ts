@@ -21,11 +21,12 @@ import {
   type ChatMessage,
 } from './chatModel';
 import { getChatPartner, UNKNOWN_PARTNER_NAME, type ChatPartner } from './chatPartner';
+import { fetchChatSyncPage, type ChatSyncMode } from './chatSync';
 import type { ChatLoadStatus } from './useChatRooms';
 
 const POLL_INTERVAL_MS = 5000;
 const CONNECTED_POLL_INTERVAL_MS = 30_000;
-const MAX_CATCH_UP_PAGES = 5;
+const MAX_SYNC_PAGES_PER_RUN = 10;
 
 const latestMessageId = (messages: ChatMessage[]) =>
   messages.reduce<number | undefined>(
@@ -49,7 +50,10 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
   const myUserIdRef = useRef<number | null>(null);
   const olderCursorRef = useRef<number | null>(null);
   const loadingOlderRef = useRef(false);
-  const pollingRef = useRef(false);
+  const syncCursorRef = useRef(0);
+  const syncModeRef = useRef<ChatSyncMode>({ legacy: false });
+  const syncingRef = useRef(false);
+  const syncAgainRef = useRef(false);
   const lastReadRef = useRef<number | undefined>(undefined);
   const mountedRef = useRef(true);
   const initialPartnerRef = useRef(initialPartner);
@@ -93,6 +97,10 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
         myUserIdRef.current = me.profile?.userId ?? null;
         messagesRef.current = [];
         applyPage(page);
+        syncCursorRef.current = page.messages.reduce(
+          (latest, message) => Math.max(latest, message.messageId),
+          0,
+        );
         olderCursorRef.current = page.nextCursor;
         setHasOlder(page.hasNext && page.nextCursor !== null);
         setStatus('ready');
@@ -127,26 +135,39 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
   }, [chatRoomId]);
 
   const catchUp = useCallback(async () => {
-    if (pollingRef.current || status !== 'ready') return;
-    pollingRef.current = true;
+    if (status !== 'ready') return;
+    if (syncingRef.current) {
+      syncAgainRef.current = true;
+      return;
+    }
+    syncingRef.current = true;
     try {
-      for (let page = 0; page < MAX_CATCH_UP_PAGES; page += 1) {
-        const after = latestMessageId(messagesRef.current);
-        const result = await fetchChatMessages(
-          chatRoomId,
-          after === undefined ? {} : { afterMessageId: after },
-        );
-        if (!mountedRef.current) return;
-        applyPage(result);
-        if (after === undefined || !result.hasNext || result.messages.length === 0) break;
-      }
+      do {
+        syncAgainRef.current = false;
+        for (let page = 0; page < MAX_SYNC_PAGES_PER_RUN; page += 1) {
+          const result = await fetchChatSyncPage(
+            chatRoomId,
+            syncCursorRef.current,
+            syncModeRef.current,
+          );
+          if (!mountedRef.current) return;
+          update((current) =>
+            mergeChatMessages(
+              current,
+              result.messages.map((dto) => toChatMessage(dto, myUserIdRef.current)),
+            ),
+          );
+          syncCursorRef.current = result.cursor;
+          if (!result.hasNext) break;
+        }
+      } while (syncAgainRef.current && mountedRef.current);
       markRead();
     } catch {
       return;
     } finally {
-      pollingRef.current = false;
+      syncingRef.current = false;
     }
-  }, [applyPage, chatRoomId, markRead, status]);
+  }, [chatRoomId, markRead, status, update]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) =>

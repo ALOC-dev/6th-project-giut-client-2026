@@ -41,6 +41,13 @@ export type ChatMessageQuery = {
 
 export const CHAT_MESSAGE_PAGE_SIZE = 30;
 
+export type ChatMessageSyncPage = {
+  chatRoomId: number;
+  messages: ChatMessageResponse[];
+  hasNext: boolean;
+  syncCursor: number | null;
+};
+
 export async function fetchChatRooms() {
   const { data } = await apiClient.get<{ chatRooms: ChatRoomResponse[] | null }>('/api/chat-rooms');
   return data.chatRooms ?? [];
@@ -66,6 +73,18 @@ export async function fetchChatMessages(chatRoomId: number, query: ChatMessageQu
       size: query.size ?? CHAT_MESSAGE_PAGE_SIZE,
     },
   });
+  return { ...data, messages: data.messages ?? [] };
+}
+
+export async function syncChatMessages(
+  chatRoomId: number,
+  afterMessageId: number,
+  size = CHAT_MESSAGE_PAGE_SIZE,
+) {
+  const { data } = await apiClient.get<ChatMessageSyncPage>(
+    `/api/chat-rooms/${chatRoomId}/messages/sync`,
+    { params: { afterMessageId, size } },
+  );
   return { ...data, messages: data.messages ?? [] };
 }
 
