@@ -38,8 +38,9 @@ export type OnboardingStage = '처음부터' | '둘러보기' | '로그인 시�
 type Props = {
   stage?: OnboardingStage;
   isKakaoLoading?: boolean;
+  isAppleLoading?: boolean;
   onKakao: () => void;
-  onApple: () => void;
+  onApple?: () => void;
   onTerms?: () => void;
   onPrivacy?: () => void;
   topInset?: number;
@@ -88,6 +89,7 @@ function OnboardingContent({
   canSkipIntro,
   rememberIntro,
   isKakaoLoading = false,
+  isAppleLoading = false,
   onKakao,
   onApple,
   onTerms,
@@ -349,6 +351,7 @@ function OnboardingContent({
       <LoginSheet
         open={sheet}
         isKakaoLoading={isKakaoLoading}
+        isAppleLoading={isAppleLoading}
         onClose={handleCloseSheet}
         onKakao={onKakao}
         onApple={onApple}

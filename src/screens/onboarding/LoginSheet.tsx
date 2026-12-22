@@ -1,26 +1,18 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
 import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  BackHandler,
-  Image,
-  Pressable,
-  Text,
-  View,
-} from 'react-native';
-import { color, layout } from '@/theme';
+import { ActivityIndicator, Animated, BackHandler, Pressable, Text, View } from 'react-native';
+import { color, layout, radius } from '@/theme';
 import { EASE, useReducedMotion } from './motion';
 import { CloseX, KakaoLoginArt } from '@/components/icons';
 import { loginSheetStyles as styles } from './LoginSheet.styles';
 
-const APPLE_BUTTON = require('../../../assets/images/apple-login-ko-2x.png');
-
 type Props = {
   open: boolean;
   isKakaoLoading?: boolean;
+  isAppleLoading?: boolean;
   onClose: () => void;
   onKakao: () => void;
-  onApple: () => void;
+  onApple?: () => void;
   onTerms?: () => void;
   onPrivacy?: () => void;
   bottomInset?: number;
@@ -29,6 +21,7 @@ type Props = {
 export default function LoginSheet({
   open,
   isKakaoLoading = false,
+  isAppleLoading = false,
   onClose,
   onKakao,
   onApple,
@@ -145,14 +138,29 @@ export default function LoginSheet({
               <KakaoLoginArt />
             )}
           </Pressable>
-          <Pressable
-            onPress={onApple}
-            accessibilityRole="button"
-            accessibilityLabel="Apple로 로그인"
-            style={[styles.authButton, styles.appleButton]}
-          >
-            <Image source={APPLE_BUTTON} style={styles.appleArtwork} resizeMode="contain" />
-          </Pressable>
+          {onApple && (
+            <View style={styles.appleButtonWrap}>
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                cornerRadius={radius.control}
+                onPress={onApple}
+                accessibilityState={{ busy: isAppleLoading, disabled: isAppleLoading }}
+                style={styles.appleButton}
+              />
+              {isAppleLoading && (
+                <View
+                  accessible
+                  accessibilityLabel="Apple 로그인 중"
+                  accessibilityState={{ busy: true }}
+                  style={styles.appleLoading}
+                >
+                  <ActivityIndicator color={color.surface} />
+                  <Text style={styles.appleLoadingText}>로그인 중...</Text>
+                </View>
+              )}
+            </View>
+          )}
         </View>
 
         <Text style={styles.legal}>
