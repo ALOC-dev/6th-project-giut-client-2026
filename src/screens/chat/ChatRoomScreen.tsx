@@ -403,9 +403,7 @@ export default function ChatRoomScreen({
           onSend={send}
           empty={empty}
           accent={accent}
-          placeholder={
-            scenario === '문의' ? '팀장에게 궁금한 점을 물어보세요' : '답장을 입력하세요'
-          }
+          placeholder={scenario === '문의' ? '메시지를 입력하세요' : '답장을 입력하세요'}
           bottomInset={bottomInset}
         />
       </KeyboardStickyView>

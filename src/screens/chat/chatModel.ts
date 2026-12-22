@@ -79,19 +79,26 @@ export function toMessagePreview(dto: ChatMessageResponse | undefined) {
   return dto.content;
 }
 
-export function mergeChatMessages(current: ChatMessage[], incoming: ChatMessage[]) {
-  const byKey = new Map<string, ChatMessage>();
-  const keyOf = (message: ChatMessage) =>
-    message.clientMessageId ? `c:${message.clientMessageId}` : `m:${message.id}`;
+const isSameChatMessage = (a: ChatMessage, b: ChatMessage) =>
+  (a.messageId !== undefined && a.messageId === b.messageId) ||
+  (!!a.clientMessageId && a.clientMessageId === b.clientMessageId);
 
-  for (const message of current) byKey.set(keyOf(message), message);
+export function mergeChatMessages(current: ChatMessage[], incoming: ChatMessage[]) {
+  let merged = [...current];
+
   for (const message of incoming) {
-    const key = keyOf(message);
-    const existing = byKey.get(key);
-    byKey.set(key, existing ? { ...message, id: existing.id } : message);
+    const matches = merged.filter((existing) => isSameChatMessage(existing, message));
+    if (matches.length === 0) {
+      merged.push(message);
+      continue;
+    }
+    const kept = matches.find((existing) => existing.messageId === undefined) ?? matches[0];
+    merged = merged
+      .filter((existing) => existing === kept || !matches.includes(existing))
+      .map((existing) => (existing === kept ? { ...message, id: kept.id } : existing));
   }
 
-  return [...byKey.values()].sort(compareChatMessages);
+  return merged.sort(compareChatMessages);
 }
 
 export function compareChatMessages(a: ChatMessage, b: ChatMessage) {

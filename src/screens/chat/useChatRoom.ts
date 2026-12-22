@@ -44,7 +44,7 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadKey, setLoadKey] = useState(0);
   const [socketConnected, setSocketConnected] = useState(false);
-  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
+  const [appActive, setAppActive] = useState(AppState.currentState !== 'background');
   const messagesRef = useRef<ChatMessage[]>([]);
   const myUserIdRef = useRef<number | null>(null);
   const olderCursorRef = useRef<number | null>(null);
@@ -150,7 +150,7 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) =>
-      setAppActive(next === 'active'),
+      setAppActive(next !== 'background'),
     );
     return () => subscription.remove();
   }, []);

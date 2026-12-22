@@ -83,6 +83,16 @@ describe('mergeChatMessages', () => {
     expect(merged.map((message) => message.id)).toEqual(['2', '3', 'client-1']);
   });
 
+  it('clientMessageId가 한쪽에만 있어도 같은 메시지로 합친다', () => {
+    const fromSocket = toChatMessage(dto({ messageId: 9, clientMessageId: null }), 12);
+    const fromResponse = toChatMessage(dto({ messageId: 9 }), 12);
+
+    const merged = mergeChatMessages(mergeChatMessages([pending], [fromSocket]), [fromResponse]);
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ id: 'client-1', messageId: 9 });
+  });
+
   it('같은 메시지가 다시 오면 중복으로 넣지 않는다', () => {
     const first = toChatMessage(dto({ messageId: 3, clientMessageId: null }), 12);
 
