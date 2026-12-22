@@ -1,3 +1,4 @@
+export { getMyProfile, updateMyProfile } from './profileApi';
 export type {
   ActivityCategory,
   ActivityHistory,
