@@ -1,7 +1,8 @@
+import type { ActivityStatus } from '@/api/profile';
 import { color } from '@/theme';
 
 // 프로필 수정 API의 activityStatus 값
-export type ActivityStatus = 'LOOKING_FOR_TEAM' | 'OPEN_TO_OFFERS' | 'RESTING';
+export type { ActivityStatus };
 
 type ActivityStatusOption = {
   key: ActivityStatus;

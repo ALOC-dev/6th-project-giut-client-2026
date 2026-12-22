@@ -32,7 +32,7 @@ import { ProfilePhotoField } from './ProfilePhotoField';
 import {
   toUpdateProfileRequest,
   type ProfileForm,
-  type UpdateProfileRequest,
+  type UpdateMyProfileRequest,
 } from './profileRequest';
 import { RoleField } from './RoleField';
 import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection } from './roles';
@@ -51,7 +51,7 @@ type ProfileEditScreenProps = {
   profile: Profile;
   onClose: () => void;
   // 저장 요청만 해요. 성공하면 화면이 알아서 닫혀요
-  onSave: (request: UpdateProfileRequest) => Promise<void>;
+  onSave: (request: UpdateMyProfileRequest) => Promise<void>;
 };
 
 const SAVE_FAILED_TITLE = '저장하지 못했어요';

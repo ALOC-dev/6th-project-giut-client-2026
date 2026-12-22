@@ -9,7 +9,6 @@ import {
 import { StyleSheet, View } from 'react-native';
 
 import { Card, Press, Text } from '@/components/ui';
-import type { PortfolioLink } from '@/screens/mypage';
 import { color, radius, space } from '@/theme';
 import { openExternalUrl } from '@/utils/link';
 
@@ -24,6 +23,14 @@ const SITE_ICON: Record<SiteKind, Icon> = {
   etc: LinkSimpleIcon,
 };
 
+// 서버가 링크 주소만 줘서, 제목은 사이트 종류로 보여줘요
+const SITE_LABEL: Record<SiteKind, string> = {
+  code: '코드 저장소',
+  video: '영상',
+  document: '문서',
+  etc: '링크',
+};
+
 const SITE_HOSTS: { kind: SiteKind; hosts: string[] }[] = [
   { kind: 'code', hosts: ['github.com', 'gitlab.com'] },
   { kind: 'video', hosts: ['youtube.com', 'youtu.be', 'vimeo.com'] },
@@ -34,7 +41,7 @@ const SITE_HOSTS: { kind: SiteKind; hosts: string[] }[] = [
 ];
 
 type PortfolioLinkSectionProps = {
-  links: PortfolioLink[];
+  links: string[];
 };
 
 export function PortfolioLinkSection({ links }: PortfolioLinkSectionProps) {
@@ -43,22 +50,25 @@ export function PortfolioLinkSection({ links }: PortfolioLinkSectionProps) {
   return (
     <DetailSection title="링크">
       <Card corner="2xl" elevation="raised" padding={0} style={S.card}>
-        {links.map((link, index) => (
-          <LinkRow key={index} link={link} divided={index > 0} />
+        {links.map((url, index) => (
+          <LinkRow key={index} url={url} divided={index > 0} />
         ))}
       </Card>
     </DetailSection>
   );
 }
 
-function LinkRow({ link, divided }: { link: PortfolioLink; divided: boolean }) {
-  const SiteIcon = SITE_ICON[getSiteKind(link.url)];
+function LinkRow({ url, divided }: { url: string; divided: boolean }) {
+  const siteKind = getSiteKind(url);
+  const SiteIcon = SITE_ICON[siteKind];
+  const label = SITE_LABEL[siteKind];
+  const displayUrl = getDisplayUrl(url);
 
   return (
     <Press
-      onPress={() => openExternalUrl(link.url)}
+      onPress={() => openExternalUrl(url)}
       accessibilityRole="link"
-      accessibilityLabel={link.title}
+      accessibilityLabel={`${label}, ${displayUrl}`}
       style={[S.row, divided && S.divider]}
     >
       <View style={S.iconBox}>
@@ -67,10 +77,10 @@ function LinkRow({ link, divided }: { link: PortfolioLink; divided: boolean }) {
 
       <View style={S.texts}>
         <Text variant="label" numberOfLines={1}>
-          {link.title}
+          {label}
         </Text>
         <Text variant="caption" color="textMuted" numberOfLines={1}>
-          {getDisplayUrl(link.url)}
+          {displayUrl}
         </Text>
       </View>
 

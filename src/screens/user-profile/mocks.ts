@@ -47,7 +47,7 @@ const PORTFOLIOS: Record<string, PortfolioItem[]> = {
         { id: 211, type: 'SKILL', name: 'Figma' },
         { id: 212, type: 'SKILL', name: 'Protopie' },
       ],
-      links: [{ title: '피그마 시안', url: 'https://www.figma.com/example' }],
+      links: ['https://www.figma.com/example'],
       showcaseOrder: 1,
       representative: true,
     },
