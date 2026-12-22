@@ -33,7 +33,8 @@ export const ACTIVITY_STATUS_OPTIONS: ActivityStatusOption[] = [
   },
 ];
 
-// 활동 상태 코드 → 화면에 보여줄 이름
-export function getActivityStatusLabel(status: ActivityStatus) {
-  return ACTIVITY_STATUS_OPTIONS.find((it) => it.key === status)?.label ?? '';
+// 활동 상태 코드 → 화면에 보여줄 이름과 점 색 (편집 화면 목록과 같은 값)
+// 모르는 코드면 첫 번째(팀 찾는 중)로 보여줘요
+export function getActivityStatusOption(status: ActivityStatus) {
+  return ACTIVITY_STATUS_OPTIONS.find((it) => it.key === status) ?? ACTIVITY_STATUS_OPTIONS[0];
 }

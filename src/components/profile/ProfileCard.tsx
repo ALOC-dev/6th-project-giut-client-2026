@@ -5,7 +5,7 @@ import { Image, View } from 'react-native';
 import { PersonSilhouetteIcon } from '@/components/icons';
 import { Card, ExpandableText, Text } from '@/components/ui';
 import { getPrimaryRoleKey, getRoleKey, type Profile } from '@/screens/mypage';
-import { getActivityStatusLabel } from '@/screens/profile-edit/activityStatus';
+import { getActivityStatusOption } from '@/screens/profile-edit/activityStatus';
 import { formatApiGrade } from '@/screens/profile-edit/grades';
 import { color, role, space } from '@/theme';
 
@@ -32,7 +32,7 @@ export function ProfileCard({
     collaborationCount !== undefined && `협업 ${collaborationCount}`,
   ].filter(Boolean);
 
-  const lookingForTeam = profile.activityStatus === 'LOOKING_FOR_TEAM';
+  const activityStatus = getActivityStatusOption(profile.activityStatus);
   const skills = profile.tags.filter(({ type }) => type === 'SKILL');
 
   return (
@@ -46,14 +46,9 @@ export function ProfileCard({
               {profile.nickname}
             </Text>
             <View style={S.status}>
-              <View
-                style={[
-                  S.statusDot,
-                  { backgroundColor: lookingForTeam ? color.success : color.textFaint },
-                ]}
-              />
-              <Text variant="meta" color={lookingForTeam ? 'rolePlanText' : 'textMuted'}>
-                {getActivityStatusLabel(profile.activityStatus)}
+              <View style={[S.statusDot, { backgroundColor: activityStatus.dotColor }]} />
+              <Text variant="meta" color={activityStatus.dotColor}>
+                {activityStatus.label}
               </Text>
             </View>
           </View>
