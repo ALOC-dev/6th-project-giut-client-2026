@@ -37,6 +37,8 @@ export const CONTEST_STATUSES = ['UPCOMING', 'OPEN', 'CLOSED'] as const;
 
 export type ContestStatus = (typeof CONTEST_STATUSES)[number];
 
+export type ParticipationFilter = 'TEAM' | 'INDIVIDUAL';
+
 export type Contest = {
   id: string;
   org: string;
@@ -54,6 +56,7 @@ export type Contest = {
 
 export type ContestFilter = {
   activityType: ActivityType | null;
+  participationType: ParticipationFilter | null;
   category: Category | null;
   from: string | null;
   to: string | null;
@@ -61,6 +64,7 @@ export type ContestFilter = {
 
 export const EMPTY_FILTER: ContestFilter = {
   activityType: null,
+  participationType: null,
   category: null,
   from: null,
   to: null,
@@ -119,7 +123,11 @@ export const CATEGORY_OPTIONS: Category[] = (Object.keys(CATEGORY_LABEL) as Cate
 );
 
 export function countFilters(filter: ContestFilter): number {
-  return (filter.category ? 1 : 0) + (filter.from && filter.to ? 1 : 0);
+  return (
+    (filter.participationType ? 1 : 0) +
+    (filter.category ? 1 : 0) +
+    (filter.from && filter.to ? 1 : 0)
+  );
 }
 
 export function parseDay(iso: string): Date {
