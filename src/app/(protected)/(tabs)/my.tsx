@@ -17,10 +17,12 @@ function openPortfolio(item: PortfolioItem) {
 }
 
 export default function MyPageRoute() {
-  const { data: myProfile, isPending, isError, refetch } = useMyProfile();
+  const { data: myProfile, isError, refetch } = useMyProfile();
 
-  if (isPending) return <LoadingView accessibilityLabel="내 프로필 불러오는 중" />;
-  if (isError) {
+  // 데이터가 있으면 다시 불러오다 실패해도 있던 화면을 그대로 보여줘요
+  // 처음 불러올 때만 로딩 / 실패 화면을 보여줘요
+  if (!myProfile) {
+    if (!isError) return <LoadingView accessibilityLabel="내 프로필 불러오는 중" />;
     return (
       <ErrorView
         title="프로필을 불러오지 못했어요"
