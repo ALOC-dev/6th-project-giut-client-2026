@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { ProfileCard } from '@/components/profile/ProfileCard';
 import { FolderTabBar } from '@/components/tabs/FolderTabBar';
-import { Text } from '@/components/ui';
+import { Text, Toast, useToast } from '@/components/ui';
 import {
   ActivityHistorySection,
   PortfolioSection,
@@ -29,7 +29,7 @@ type UserProfileScreenProps = {
   detail: PublicProfileDetail;
   onPressMore: () => void;
   onPressPropose: () => void;
-  onPressMessage: () => void;
+  onPressMessage: () => Promise<void>;
   onPressPortfolio: (item: PortfolioItem) => void;
 };
 
@@ -41,6 +41,22 @@ export function UserProfileScreen({
   onPressPortfolio,
 }: UserProfileScreenProps) {
   const { profile } = detail;
+  const toast = useToast();
+  const [messageLoading, setMessageLoading] = useState(false);
+  const messagePending = useRef(false);
+  const handlePressMessage = async () => {
+    if (messagePending.current) return;
+    messagePending.current = true;
+    setMessageLoading(true);
+    try {
+      await onPressMessage();
+    } catch {
+      toast.show('채팅방을 열지 못했어요');
+    } finally {
+      messagePending.current = false;
+      setMessageLoading(false);
+    }
+  };
 
   // TODO: API 연결 전까지 화면 안에서만 추천 상태를 기억해요
   const [recommended, setRecommended] = useState(detail.recommended);
@@ -81,7 +97,11 @@ export function UserProfileScreen({
             recommendationCount={recommendationCount}
             collaborationCount={detail.collaborationCount}
             actions={
-              <UserProfileActions onPressPropose={onPressPropose} onPressMessage={onPressMessage} />
+              <UserProfileActions
+                onPressPropose={onPressPropose}
+                onPressMessage={handlePressMessage}
+                messageLoading={messageLoading}
+              />
             }
           />
         </View>
@@ -111,6 +131,8 @@ export function UserProfileScreen({
           </View>
         </View>
       </ScrollView>
+
+      <Toast {...toast.props} />
     </View>
   );
 }

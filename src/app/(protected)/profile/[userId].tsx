@@ -1,5 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { createPersonalChatRoom } from '@/api/chatApi';
+import { toChatField } from '@/screens/chat';
+import { getPrimaryRoleKey } from '@/screens/mypage';
+
 import {
   getPublicProfile,
   UserProfileNotFoundScreen,
@@ -22,8 +26,18 @@ export default function UserProfileRoute() {
       onPressMore={() => {}}
       // TODO: 팀 제안 화면이 생기면 이동
       onPressPropose={() => {}}
-      // TODO: 채팅 화면이 생기면 이 사람과의 대화로 이동
-      onPressMessage={() => {}}
+      onPressMessage={async () => {
+        const room = await createPersonalChatRoom(Number(userId));
+        router.push({
+          pathname: '/chat/[id]',
+          params: {
+            id: String(room.chatRoomId),
+            name: detail.nickname,
+            field: toChatField(getPrimaryRoleKey(detail.profile)),
+            offer: 'false',
+          },
+        });
+      }}
       onPressPortfolio={(item) =>
         router.push({ pathname: '/portfolio/[id]', params: { id: String(item.id), userId } })
       }
