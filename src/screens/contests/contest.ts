@@ -71,8 +71,8 @@ export const EMPTY_FILTER: ContestFilter = {
 };
 
 export const ACTIVITY_LABEL: Record<ActivityType, string> = {
-  CONTEST: '공모전',
-  COMPETITION: '경진대회',
+  COMPETITION: '공모전',
+  CONTEST: '경진대회',
   HACKATHON: '해커톤',
   SUPPORTERS: '서포터즈',
   VOLUNTEERING: '봉사활동',
@@ -102,8 +102,8 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 
 export const ACTIVITY_TABS: ActivityType[] = [
-  'CONTEST',
   'COMPETITION',
+  'CONTEST',
   'HACKATHON',
   'SUPPORTERS',
   'VOLUNTEERING',

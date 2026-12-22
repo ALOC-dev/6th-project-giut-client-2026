@@ -32,8 +32,8 @@ export type HomeCategory = {
 };
 
 export const HOME_CATEGORIES: HomeCategory[] = [
-  { label: '공모전', Icon: TrophyIcon, activityType: 'CONTEST' },
-  { label: '경진대회', Icon: RankingIcon, activityType: 'COMPETITION' },
+  { label: '공모전', Icon: TrophyIcon, activityType: 'COMPETITION' },
+  { label: '경진대회', Icon: RankingIcon, activityType: 'CONTEST' },
   { label: '해커톤', Icon: CodeIcon, activityType: 'HACKATHON' },
   { label: '서포터즈', Icon: MegaphoneIcon, activityType: 'SUPPORTERS' },
   { label: '봉사', Icon: HeartIcon, activityType: 'VOLUNTEERING' },
