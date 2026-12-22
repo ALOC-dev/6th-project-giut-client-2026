@@ -1,4 +1,5 @@
 export { getMyProfile, updateMyProfile } from './profileApi';
+export { profileKeys, useMyProfile, useUpdateMyProfile } from './profileQueries';
 export type {
   ActivityCategory,
   ActivityHistory,

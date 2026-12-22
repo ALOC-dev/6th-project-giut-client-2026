@@ -1,0 +1,125 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { getMyProfile, updateMyProfile } from '../profileApi';
+import { profileKeys, useMyProfile, useUpdateMyProfile } from '../profileQueries';
+import type { MyProfile, UpdateMyProfileRequest } from '../types';
+
+jest.mock('../profileApi', () => ({
+  getMyProfile: jest.fn(),
+  updateMyProfile: jest.fn(),
+}));
+
+const mockedGetMyProfile = getMyProfile as jest.Mock;
+const mockedUpdateMyProfile = updateMyProfile as jest.Mock;
+
+const summary: MyProfile['summary'] = {
+  portfolioCount: 0,
+  showcaseCount: 0,
+  myTeamCount: 0,
+  scrapCount: 0,
+  competitionScrapCount: 0,
+  teamScrapCount: 0,
+  receivedProposalCount: 0,
+  receivedRecommendationCount: 0,
+  collaborationCount: 0,
+};
+
+const emptyProfile: MyProfile = {
+  profileCompleted: false,
+  universityVerified: true,
+  profile: null,
+  summary,
+};
+
+const updatedProfile: MyProfile = { ...emptyProfile, summary: { ...summary, portfolioCount: 1 } };
+
+const request: UpdateMyProfileRequest = {
+  primaryRoles: ['DEVELOPMENT'],
+  roles: [],
+  activityStatus: 'RESTING',
+  grade: 2,
+  profileImageUrl: null,
+  bio: '',
+  searchable: true,
+  skillTagIds: [],
+  interestTagIds: [],
+};
+
+const queryClients: QueryClient[] = [];
+
+function createWrapper() {
+  // 테스트에서는 실패해도 다시 시도하지 않아요
+  // gcTime을 Infinity로 두면 캐시 정리 타이머가 생기지 않아서 Jest가 기다리지 않고 끝나요
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+  queryClients.push(queryClient);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return { queryClient, wrapper };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+afterEach(() => {
+  queryClients.splice(0).forEach((queryClient) => queryClient.clear());
+});
+
+describe('useMyProfile', () => {
+  it('loads my profile', async () => {
+    mockedGetMyProfile.mockResolvedValue(emptyProfile);
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useMyProfile(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(emptyProfile);
+  });
+
+  it('reports a failed request', async () => {
+    mockedGetMyProfile.mockRejectedValue(new Error('network'));
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useMyProfile(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe('useUpdateMyProfile', () => {
+  it('stores the updated profile without fetching again', async () => {
+    mockedUpdateMyProfile.mockResolvedValue(updatedProfile);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+
+    const { result } = await renderHook(() => useUpdateMyProfile(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(request);
+    });
+
+    expect(mockedUpdateMyProfile).toHaveBeenCalledWith(request, expect.anything());
+    expect(queryClient.getQueryData(profileKeys.me())).toEqual(updatedProfile);
+    expect(mockedGetMyProfile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the stored profile when saving fails', async () => {
+    mockedUpdateMyProfile.mockRejectedValue(new Error('server'));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+
+    const { result } = await renderHook(() => useUpdateMyProfile(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync(request)).rejects.toThrow('server');
+    });
+
+    expect(queryClient.getQueryData(profileKeys.me())).toEqual(emptyProfile);
+  });
+});
