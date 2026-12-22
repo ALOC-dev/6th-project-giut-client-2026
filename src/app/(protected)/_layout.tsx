@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { setAuthExpiredHandler } from '@/api/client';
+import { clearQueryCache } from '@/api/queryClient';
 import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
 import { color, layout, radius, space, text } from '@/theme';
 
@@ -29,7 +30,10 @@ export default function ProtectedLayout() {
   const [authRetryKey, setAuthRetryKey] = useState(0);
 
   useEffect(() => {
-    setAuthExpiredHandler(() => router.replace('/onboarding'));
+    setAuthExpiredHandler(() => {
+      clearQueryCache();
+      router.replace('/onboarding');
+    });
     return () => setAuthExpiredHandler(null);
   }, []);
 

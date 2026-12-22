@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { clearQueryCache } from '@/api/queryClient';
 import { KakaoSignInError, signInWithKakao } from '@/auth';
 import { OnboardingScreen } from '@/screens/onboarding';
 import { hasCompletedStudentVerification } from '@/screens/student-verify';
@@ -34,6 +35,8 @@ export default function OnboardingRoute() {
       }
 
       await signInWithKakao();
+      // 이전에 로그인했던 사람의 데이터가 남아 있지 않게 비워요
+      clearQueryCache();
       // TODO: 실제 로그인 응답의 학생 인증 상태를 우선 사용하도록 교체한다.
       router.replace(await getPostLoginRoute());
     } catch (error) {
