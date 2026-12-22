@@ -1,8 +1,16 @@
 import { router } from 'expo-router';
 
+import { useMyPortfolioItems } from '@/api/portfolio';
 import { useMyProfile } from '@/api/profile';
 import { ErrorView, LoadingView } from '@/components/ui';
-import { MOCK_SCRAPS, MyPageScreen, type PortfolioItem, type Scrap } from '@/screens/mypage';
+import {
+  getShowcaseItems,
+  MOCK_SCRAPS,
+  MyPageScreen,
+  type PortfolioItem,
+  type PortfolioSectionStatus,
+  type Scrap,
+} from '@/screens/mypage';
 
 function openScrap(scrap: Scrap) {
   if (scrap.kind === 'post') {
@@ -18,6 +26,17 @@ function openPortfolio(item: PortfolioItem) {
 
 export default function MyPageRoute() {
   const { data: myProfile, isError, refetch } = useMyProfile();
+  // 훅은 return보다 먼저 불러야 해서 프로필 확인 전에 불러요
+  const portfolio = useMyPortfolioItems();
+
+  // 프로필과 같은 규칙: 데이터가 있으면 다시 불러오다 실패해도 있던 목록을 보여줘요
+  const portfolioStatus: PortfolioSectionStatus = portfolio.data
+    ? 'ready'
+    : portfolio.isError
+      ? 'error'
+      : 'loading';
+  // 마이페이지에는 공개로 설정한 항목만 공개 순서대로
+  const showcaseItems = getShowcaseItems(portfolio.data ?? []);
 
   // 데이터가 있으면 다시 불러오다 실패해도 있던 화면을 그대로 보여줘요
   // 처음 불러올 때만 로딩 / 실패 화면을 보여줘요
@@ -37,6 +56,9 @@ export default function MyPageRoute() {
       // 프로필이 생기거나 없어지면 탭과 스크롤 위치를 초기화해요
       key={myProfile.profile?.userId ?? 'empty'}
       myProfile={myProfile}
+      portfolioItems={showcaseItems}
+      portfolioStatus={portfolioStatus}
+      onRetryPortfolio={() => void portfolio.refetch()}
       // TODO: 스크랩 목록 API 연결 (이번 범위 밖)
       scraps={MOCK_SCRAPS}
       // TODO: 메뉴 화면이 생기면 이동
