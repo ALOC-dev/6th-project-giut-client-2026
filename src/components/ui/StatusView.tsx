@@ -2,16 +2,23 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { color, layout, radius, space, text } from '@/theme';
 
-// 서버 데이터를 불러오는 중이거나 실패했을 때 화면 전체에 보여주는 상태 화면
+// 서버 데이터를 불러오는 중이거나 실패했을 때 보여주는 상태 화면
 // 모양은 로그인 상태 확인 화면((protected)/_layout.tsx)과 같아요
+// - screen: 화면 전체를 채워요 (기본)
+// - section: 화면 안의 한 구역에 들어가요. 구역의 빈 상태와 같은 높이 간격을 써요
+export type StatusViewVariant = 'screen' | 'section';
 
 export type LoadingViewProps = {
   accessibilityLabel?: string; // 스크린리더가 읽는 문구
+  variant?: StatusViewVariant;
 };
 
-export function LoadingView({ accessibilityLabel = '불러오는 중' }: LoadingViewProps) {
+export function LoadingView({
+  accessibilityLabel = '불러오는 중',
+  variant = 'screen',
+}: LoadingViewProps) {
   return (
-    <View style={S.screen}>
+    <View style={S[variant]}>
       <View accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel}>
         <ActivityIndicator color={color.brand} />
       </View>
@@ -24,6 +31,7 @@ export type ErrorViewProps = {
   body?: string;
   onRetry: () => void;
   retryAccessibilityLabel?: string; // 스크린리더가 읽는 버튼 이름
+  variant?: StatusViewVariant;
 };
 
 export function ErrorView({
@@ -31,9 +39,10 @@ export function ErrorView({
   body = '잠시 후 다시 시도해 주세요.',
   onRetry,
   retryAccessibilityLabel = '다시 불러오기',
+  variant = 'screen',
 }: ErrorViewProps) {
   return (
-    <View style={S.screen}>
+    <View style={S[variant]}>
       <View style={S.error} accessibilityRole="alert">
         <Text style={S.title}>{title}</Text>
         <Text style={S.body}>{body}</Text>
@@ -56,6 +65,10 @@ const S = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: color.surface,
+  },
+  section: {
+    paddingVertical: space[8],
+    alignItems: 'center',
   },
   error: {
     alignItems: 'center',

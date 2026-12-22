@@ -12,6 +12,22 @@ describe('LoadingView', () => {
   });
 });
 
+describe('section variant', () => {
+  it('renders the same content inside a section', async () => {
+    const onRetry = jest.fn();
+    const { getByLabelText, getByRole } = await render(
+      <>
+        <LoadingView variant="section" accessibilityLabel="구역 불러오는 중" />
+        <ErrorView variant="section" onRetry={onRetry} />
+      </>,
+    );
+
+    expect(getByLabelText('구역 불러오는 중')).toBeTruthy();
+    await fireEvent.press(getByRole('button', { name: '다시 불러오기' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('ErrorView', () => {
   it('shows the default copy', async () => {
     const { getByText } = await render(<ErrorView onRetry={jest.fn()} />);

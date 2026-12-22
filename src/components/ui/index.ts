@@ -11,7 +11,13 @@ export { AppHeader, type AppHeaderProps } from './AppHeader';
 export { BellButton, type BellButtonProps } from './BellButton';
 export { SearchButton, type SearchButtonProps } from './SearchButton';
 export { RangeCalendar, type RangeCalendarProps } from './RangeCalendar';
-export { ErrorView, LoadingView, type ErrorViewProps, type LoadingViewProps } from './StatusView';
+export {
+  ErrorView,
+  LoadingView,
+  type ErrorViewProps,
+  type LoadingViewProps,
+  type StatusViewVariant,
+} from './StatusView';
 export {
   BottomNavigation,
   type BottomNavigationIcon,
