@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { MOCK_MY_PROFILE } from '@/screens/mypage';
+import { useMyProfile } from '@/api/profile';
+import { ErrorView, LoadingView } from '@/components/ui';
 import { PortfolioDetailScreen, PortfolioNotFoundScreen } from '@/screens/portfolio-detail';
 import { getPublicProfile } from '@/screens/user-profile';
 
@@ -12,10 +13,26 @@ export default function PortfolioDetailRoute() {
   const id = first(params.id);
   const userId = first(params.userId);
 
-  // TODO: API 연결 시 포트폴리오 목록에서 찾기, 로딩 / 실패 화면 추가
+  // 훅은 조건 안에서 부를 수 없어서 다른 사람의 포트폴리오일 때도 불러요
+  // 마이페이지에서 들어오면 이미 불러온 데이터라 다시 요청하지 않아요
+  const { data: myProfile, isError, refetch } = useMyProfile();
+
+  // 내 포트폴리오인데 아직 데이터가 없을 때만 로딩 / 실패 화면
+  if (!userId && !myProfile) {
+    if (!isError) return <LoadingView accessibilityLabel="포트폴리오 불러오는 중" />;
+    return (
+      <ErrorView
+        title="포트폴리오를 불러오지 못했어요"
+        onRetry={() => void refetch()}
+        retryAccessibilityLabel="포트폴리오 다시 불러오기"
+      />
+    );
+  }
+
+  // TODO: 다른 사람의 포트폴리오는 공개 프로필 API 연결 시 교체
   const items = userId
     ? (getPublicProfile(userId)?.profile.portfolioItems ?? [])
-    : (MOCK_MY_PROFILE.profile?.portfolioItems ?? []);
+    : (myProfile?.profile?.portfolioItems ?? []);
   const item = items.find((it) => String(it.id) === id);
   if (!item) return <PortfolioNotFoundScreen />;
 
