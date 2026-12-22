@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as Haptics from 'expo-haptics';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import {
+  ActivityIndicator,
   Animated,
   Easing,
   FlatList,
@@ -12,8 +13,11 @@ import {
   TextInput,
   View,
   type ListRenderItem,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import {
+  AlertCircleIcon,
   BellIcon,
   BellOffIcon,
   CheckIcon,
@@ -40,20 +44,35 @@ import {
 import { ChatAvatar } from './ChatAvatar';
 import { ChatConfirmDialog, ChatMenuDivider, ChatMenuRow, ChatSwitch } from './ChatMenu';
 import { bake, useEnter, useReducedMotion, useTween } from './motion';
-import { DAY_LABEL, OFFER_CARD, fmtClock, seedMessages } from './mocks';
-import type { ChatField, ChatMessage } from './mocks';
+import {
+  chatDayKey,
+  formatChatClock,
+  formatChatDay,
+  isSameChatMinute,
+  type ChatField,
+  type ChatMessage,
+} from './chatModel';
+import { OFFER_CARD } from './mocks';
+import type { ChatLoadStatus } from './useChatRooms';
 
 type Props = {
   partner?: string;
   partnerField?: ChatField;
   scenario?: '문의' | '제안';
   accent?: string;
-  initialMessages?: ChatMessage[];
+  messages: ChatMessage[];
+  status?: ChatLoadStatus;
+  hasOlder?: boolean;
+  loadingOlder?: boolean;
+  onLoadOlder?: () => void;
+  onReload?: () => void;
   onBack?: () => void;
   onCopy?: (text: string) => void | Promise<unknown>;
   onSend?: (text: string) => void;
-  onDelete?: (id: number) => void;
-  onLeave?: () => void;
+  onRetrySend?: (id: string) => void;
+  onDiscard?: (id: string) => void;
+  onDelete?: (id: string) => Promise<void>;
+  onLeave?: () => Promise<void>;
   onMuteChange?: (muted: boolean) => void;
   onAccept?: () => void;
   onDecline?: () => void;
@@ -61,22 +80,33 @@ type Props = {
   bottomInset?: number;
 };
 
-type SheetKind = null | 'more' | 'msg';
+type SheetKind = null | 'more' | 'msg' | 'failed';
 type ConfirmKind = null | 'leave' | 'del';
-type MessageRow = { m: ChatMessage; first: boolean; last: boolean };
+type MessageRow =
+  | { type: 'day'; key: string; label: string }
+  | { type: 'msg'; key: string; m: ChatMessage; first: boolean; last: boolean };
 
-const READ_RECEIPT_DELAY_MS = 1800;
 const CHAT_MESSAGE_MAX_LENGTH = 2000;
+const LOAD_OLDER_THRESHOLD = 240;
+const NEAR_BOTTOM_THRESHOLD = 120;
+const MAINTAIN_VISIBLE_CONTENT_POSITION = { minIndexForVisible: 0 };
 
 export default function ChatRoomScreen({
-  partner = '박준호',
+  partner = '',
   partnerField = '기획',
   scenario = '문의',
   accent = C.brand,
-  initialMessages,
+  messages,
+  status = 'ready',
+  hasOlder = false,
+  loadingOlder = false,
+  onLoadOlder,
+  onReload,
   onBack,
   onCopy,
   onSend,
+  onRetrySend,
+  onDiscard,
   onDelete,
   onLeave,
   onMuteChange,
@@ -85,18 +115,14 @@ export default function ChatRoomScreen({
   topInset = 0,
   bottomInset = 0,
 }: Props) {
-  const [msgs, setMsgs] = useState<ChatMessage[]>(
-    () => initialMessages ?? seedMessages(scenario, partner),
-  );
-  const nextId = useRef(Math.max(0, ...msgs.map((message) => message.id)) + 1);
-  const [fresh, setFresh] = useState(-1);
-  const [swapped, setSwapped] = useState(-1);
+  const [fresh, setFresh] = useState('');
+  const [swapped, setSwapped] = useState('');
   const [draft, setDraft] = useState('');
   const [offer, setOffer] = useState<'pending' | 'accepted' | 'declined'>('pending');
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [confirm, setConfirm] = useState<ConfirmKind>(null);
   const pendingConfirm = useRef<ConfirmKind>(null);
-  const [target, setTarget] = useState(-1);
+  const [target, setTarget] = useState('');
   const [muted, setMuted] = useState(false);
   const [composerHeight, setComposerHeight] = useState(0);
   const toast = useToast();
@@ -106,66 +132,80 @@ export default function ChatRoomScreen({
   }, [setConfirm]);
   const scroll = useRef<FlatList<MessageRow>>(null);
   const shouldScrollToEnd = useRef(true);
+  const nearBottom = useRef(true);
+  const lastMessageId = useRef<string | undefined>(undefined);
   const mountedRef = useRef(true);
-  const readT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(
     () => () => {
       mountedRef.current = false;
-      clearTimeout(readT.current);
     },
     [],
   );
 
-  const push = useCallback((items: Partial<ChatMessage>[]) => {
-    const d = new Date();
-    const currentMinute = d.getHours() * 60 + d.getMinutes();
-    const drafts = items.map((item) => ({
-      id: nextId.current++,
-      kind: 'text' as const,
-      who: 'me' as const,
-      ...item,
-    }));
-
-    shouldScrollToEnd.current = true;
-    setMsgs((current) => {
-      const lastMinute = current.reduce((latest, message) => Math.max(latest, message.min), 0);
-      const min = Math.max(currentMinute, lastMinute);
-      const added = drafts.map((item) => ({ min, ...item }) as ChatMessage);
-      return [...current, ...added];
-    });
-    setFresh(drafts[drafts.length - 1].id);
-  }, []);
+  useEffect(() => {
+    const latest = messages[messages.length - 1];
+    const previous = lastMessageId.current;
+    lastMessageId.current = latest?.id;
+    if (!latest || latest.id === previous) return;
+    if (previous === undefined) {
+      shouldScrollToEnd.current = true;
+      return;
+    }
+    if (latest.who === 'me' || nearBottom.current) shouldScrollToEnd.current = true;
+    setFresh(latest.id);
+  }, [messages]);
 
   const send = () => {
     const text = draft.trim();
-    if (!text) return;
-    push([{ who: 'me', text, unread: 1 }]);
+    if (!text || status !== 'ready') return;
     setDraft('');
     onSend?.(text);
-    clearTimeout(readT.current);
-    readT.current = setTimeout(
-      () => setMsgs((cur) => cur.map((m) => (m.who === 'me' ? { ...m, unread: 0 } : m))),
-      READ_RECEIPT_DELAY_MS,
-    );
   };
 
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+      nearBottom.current =
+        contentSize.height - contentOffset.y - layoutMeasurement.height < NEAR_BOTTOM_THRESHOLD;
+      if (contentOffset.y < LOAD_OLDER_THRESHOLD && hasOlder && !loadingOlder) onLoadOlder?.();
+    },
+    [hasOlder, loadingOlder, onLoadOlder],
+  );
+
   const rows = useMemo(() => {
-    const sorted = [...msgs].sort((a, b) => a.min - b.min || a.id - b.id);
-    return sorted.map((m, i) => {
-      const prev = sorted[i - 1],
-        next = sorted[i + 1];
-      const same = (a?: ChatMessage) => !!a && a.who === m.who && a.min === m.min;
-      return { m, first: !same(prev), last: !same(next) };
+    const result: MessageRow[] = [];
+    messages.forEach((m, i) => {
+      const prev = messages[i - 1],
+        next = messages[i + 1];
+      const day = chatDayKey(m.at);
+      if (!prev || chatDayKey(prev.at) !== day) {
+        result.push({ type: 'day', key: `day:${day}`, label: formatChatDay(m.at) });
+      }
+      const same = (a?: ChatMessage) =>
+        !!a &&
+        a.who === m.who &&
+        isSameChatMinute(a.at, m.at) &&
+        a.sendState === undefined &&
+        m.sendState === undefined;
+      result.push({ type: 'msg', key: m.id, m, first: !same(prev), last: !same(next) });
     });
-  }, [msgs]);
+    return result;
+  }, [messages]);
 
-  const empty = draft.trim() === '';
-  const targetMsg = msgs.find((m) => m.id === target);
+  const empty = draft.trim() === '' || status !== 'ready';
+  const targetMsg = messages.find((m) => m.id === target);
 
-  const openMsgMenu = useCallback((id: number) => {
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const openMsgMenu = useCallback((id: string) => {
+    const message = messagesRef.current.find((m) => m.id === id);
+    if (!message || message.sendState === 'sending') return;
     Keyboard.dismiss();
     setTarget(id);
-    setSheet('msg');
+    setSheet(message.sendState === 'failed' ? 'failed' : 'msg');
     if (Platform.OS === 'android') {
       void Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press);
       return;
@@ -175,43 +215,34 @@ export default function ChatRoomScreen({
 
   const handleAccept = useCallback(() => {
     setOffer('accepted');
-    push([
-      {
-        who: 'sys',
-        text: `${OFFER_CARD.team} 팀에 합류했어요. 팀 채팅방에 초대됐어요.`,
-      },
-    ]);
     onAccept?.();
-  }, [onAccept, push]);
+  }, [onAccept]);
 
   const handleDecline = useCallback(() => {
     setOffer('declined');
-    push([
-      {
-        who: 'sys',
-        text: '제안을 거절했어요. 대화는 계속 이어갈 수 있어요.',
-      },
-    ]);
     onDecline?.();
-  }, [onDecline, push]);
+  }, [onDecline]);
 
   const renderMessage = useCallback<ListRenderItem<MessageRow>>(
-    ({ item }) => (
-      <ChatMessageRow
-        message={item.m}
-        first={item.first}
-        last={item.last}
-        isFresh={item.m.id === fresh}
-        partner={partner}
-        partnerField={partnerField}
-        accent={accent}
-        offer={offer}
-        swapped={item.m.id === swapped}
-        onAccept={handleAccept}
-        onDecline={handleDecline}
-        onOpenMenu={openMsgMenu}
-      />
-    ),
+    ({ item }) =>
+      item.type === 'day' ? (
+        <DayLabel label={item.label} />
+      ) : (
+        <ChatMessageRow
+          message={item.m}
+          first={item.first}
+          last={item.last}
+          isFresh={item.m.id === fresh}
+          partner={partner}
+          partnerField={partnerField}
+          accent={accent}
+          offer={offer}
+          swapped={item.m.id === swapped}
+          onAccept={handleAccept}
+          onDecline={handleDecline}
+          onOpenMenu={openMsgMenu}
+        />
+      ),
     [
       accent,
       fresh,
@@ -287,41 +318,79 @@ export default function ChatRoomScreen({
         </Pressable>
       </View>
 
-      <FlatList
-        ref={scroll}
-        data={rows}
-        keyExtractor={(row) => String(row.m.id)}
-        style={{ flex: 1, backgroundColor: C.surfaceMuted }}
-        contentContainerStyle={{
-          paddingTop: space[2],
-          paddingHorizontal: space[4],
-          paddingBottom: space[4],
-        }}
-        onContentSizeChange={() => {
-          if (!shouldScrollToEnd.current) return;
-          scroll.current?.scrollToEnd({ animated: false });
-          shouldScrollToEnd.current = false;
-        }}
-        keyboardDismissMode="interactive"
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View style={{ alignItems: 'center', paddingTop: space[4], paddingBottom: space[1.5] }}>
-            <View
-              style={{
-                backgroundColor: C.line,
-                borderRadius: radius.full,
-                paddingVertical: space[1],
-                paddingHorizontal: space[3],
-              }}
-            >
-              <Text style={[text.meta, { color: C.textSecondary, fontWeight: '600' }]}>
-                {DAY_LABEL}
+      {status === 'ready' ? (
+        <FlatList
+          ref={scroll}
+          data={rows}
+          keyExtractor={(row) => row.key}
+          style={{ flex: 1, backgroundColor: C.surfaceMuted }}
+          contentContainerStyle={{
+            paddingTop: space[2],
+            paddingHorizontal: space[4],
+            paddingBottom: space[4],
+          }}
+          maintainVisibleContentPosition={MAINTAIN_VISIBLE_CONTENT_POSITION}
+          onScroll={handleScroll}
+          scrollEventThrottle={100}
+          onContentSizeChange={() => {
+            if (!shouldScrollToEnd.current) return;
+            scroll.current?.scrollToEnd({ animated: false });
+            shouldScrollToEnd.current = false;
+          }}
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            loadingOlder ? (
+              <View style={{ alignItems: 'center', paddingVertical: space[3] }}>
+                <ActivityIndicator color={C.textMuted} />
+              </View>
+            ) : undefined
+          }
+          ListEmptyComponent={
+            <View style={{ alignItems: 'center', paddingTop: space[8] }}>
+              <Text style={[text.body, { color: C.textMuted, fontWeight: '400' }]}>
+                첫 메시지를 보내 대화를 시작해 보세요
               </Text>
             </View>
-          </View>
-        }
-        renderItem={renderMessage}
-      />
+          }
+          renderItem={renderMessage}
+        />
+      ) : (
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: C.surfaceMuted,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: space[8],
+            gap: space[3],
+          }}
+        >
+          {status === 'loading' ? (
+            <ActivityIndicator color={C.textMuted} accessibilityLabel="메시지를 불러오는 중" />
+          ) : (
+            <>
+              <Text style={[text.body, { color: C.textSecondary, fontWeight: '400' }]}>
+                메시지를 불러오지 못했어요
+              </Text>
+              <Pressable
+                onPress={onReload}
+                accessibilityRole="button"
+                style={{
+                  height: layout.minimumTouchTargetSize,
+                  paddingHorizontal: space[4.5],
+                  borderRadius: radius.control,
+                  backgroundColor: C.brandTint,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={[text.bodyStrong, { color: C.brandStrong }]}>다시 시도</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      )}
 
       <KeyboardStickyView
         offset={{ opened: Math.max(bottomInset - 6, 0) }}
@@ -417,6 +486,31 @@ export default function ChatRoomScreen({
         />
       </BottomSheet>
 
+      <BottomSheet
+        visible={sheet === 'failed'}
+        onClose={() => setSheet(null)}
+        onDismiss={handleSheetDismiss}
+        accessibilityLabel="전송 실패 메시지 메뉴"
+      >
+        <ChatMenuRow
+          icon={<SendIcon color={C.ink} />}
+          label="다시 보내기"
+          onPress={() => {
+            setSheet(null);
+            onRetrySend?.(target);
+          }}
+        />
+        <ChatMenuRow
+          icon={<TrashIcon />}
+          label="삭제하기"
+          danger
+          onPress={() => {
+            setSheet(null);
+            onDiscard?.(target);
+          }}
+        />
+      </BottomSheet>
+
       <ChatConfirmDialog
         visible={confirm === 'leave' || confirm === 'del'}
         title={confirm === 'del' ? '메시지를 삭제할까요?' : '채팅방을 나갈까요?'}
@@ -429,15 +523,21 @@ export default function ChatRoomScreen({
         onCancel={() => setConfirm(null)}
         onOk={() => {
           if (confirm === 'del') {
-            setMsgs((cur) => cur.map((m) => (m.id === target ? { ...m, deleted: true } : m)));
-            setSwapped(target);
-            setFresh(-1);
+            const id = target;
+            setSwapped(id);
+            setFresh('');
             setConfirm(null);
-            onDelete?.(target);
+            onDelete?.(id).catch(() => {
+              if (!mountedRef.current) return;
+              setSwapped('');
+              toast.show('메시지를 삭제하지 못했어요');
+            });
             return;
           }
           setConfirm(null);
-          onLeave?.();
+          onLeave?.().catch(() => {
+            if (mountedRef.current) toast.show('채팅방을 나가지 못했어요');
+          });
         }}
       />
     </View>
@@ -456,7 +556,7 @@ type ChatMessageRowProps = {
   swapped: boolean;
   onAccept: () => void;
   onDecline: () => void;
-  onOpenMenu: (id: number) => void;
+  onOpenMenu: (id: string) => void;
 };
 
 const ChatMessageRow = React.memo(function ChatMessageRow({
@@ -519,7 +619,9 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             </Text>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[1.5] }}>
-            {message.kind === 'offer' ? (
+            {message.deleted ? (
+              <DeletedBubble first={first} swap={false} mine={false} />
+            ) : message.kind === 'offer' ? (
               <OfferCard
                 accent={accent}
                 first={first}
@@ -552,7 +654,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                   { color: C.textMuted, fontWeight: '400', paddingBottom: space[0.5] },
                 ]}
               >
-                {fmtClock(message.min)}
+                {formatChatClock(message.at)}
               </Text>
             )}
           </View>
@@ -573,20 +675,30 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
       }}
     >
       <View style={{ alignItems: 'flex-end', gap: space[0.5], paddingBottom: space[0.5] }}>
-        {!!message.unread && <Text style={[text.badge, { color: accent }]}>1</Text>}
-        {last && (
-          <Text style={[text.badge, { color: C.textMuted, fontWeight: '400' }]}>
-            {fmtClock(message.min)}
-          </Text>
+        {message.sendState === 'failed' ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+            <AlertCircleIcon size={14} />
+            <Text style={[text.badge, { color: C.danger, fontWeight: '600' }]}>전송 실패</Text>
+          </View>
+        ) : message.sendState === 'sending' ? (
+          <Text style={[text.badge, { color: C.textMuted, fontWeight: '400' }]}>전송 중</Text>
+        ) : (
+          last && (
+            <Text style={[text.badge, { color: C.textMuted, fontWeight: '400' }]}>
+              {formatChatClock(message.at)}
+            </Text>
+          )
         )}
       </View>
       {message.deleted ? (
-        <DeletedBubble first={first} swap={swapped} />
+        <DeletedBubble first={first} swap={swapped} mine />
       ) : (
         <MyBubble
           text={message.text ?? ''}
           accent={accent}
           first={first}
+          pending={message.sendState === 'sending'}
+          onPress={message.sendState === 'failed' ? () => onOpenMenu(message.id) : undefined}
           onLongPress={() => onOpenMenu(message.id)}
         />
       )}
@@ -654,11 +766,15 @@ function MyBubble({
   text: message,
   accent,
   first,
+  pending,
+  onPress,
   onLongPress,
 }: {
   text: string;
   accent: string;
   first: boolean;
+  pending: boolean;
+  onPress?: () => void;
   onLongPress: () => void;
 }) {
   const [p] = useState(() => new Animated.Value(0));
@@ -671,6 +787,7 @@ function MyBubble({
     }).start();
   return (
     <Pressable
+      onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={450}
       onPressIn={() => to(1)}
@@ -682,7 +799,7 @@ function MyBubble({
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === 'openMenu') onLongPress();
       }}
-      style={{ maxWidth: layout.chatMessageMaxWidth }}
+      style={{ maxWidth: layout.chatMessageMaxWidth, opacity: pending ? 0.6 : 1 }}
     >
       <Animated.View
         style={[
@@ -714,12 +831,29 @@ function MyBubble({
   );
 }
 
-function DeletedBubble({ first, swap }: { first: boolean; swap: boolean }) {
+function DayLabel({ label }: { label: string }) {
+  return (
+    <View style={{ alignItems: 'center', paddingTop: space[4], paddingBottom: space[1.5] }}>
+      <View
+        style={{
+          backgroundColor: C.line,
+          borderRadius: radius.full,
+          paddingVertical: space[1],
+          paddingHorizontal: space[3],
+        }}
+      >
+        <Text style={[text.meta, { color: C.textSecondary, fontWeight: '600' }]}>{label}</Text>
+      </View>
+    </View>
+  );
+}
+
+function DeletedBubble({ first, swap, mine }: { first: boolean; swap: boolean; mine: boolean }) {
   const v = useEnter(duration.d3, easing.out, 0, swap);
   return (
     <Animated.View
       style={[
-        bubbleR(true, first),
+        bubbleR(mine, first),
         {
           flexDirection: 'row',
           alignItems: 'center',

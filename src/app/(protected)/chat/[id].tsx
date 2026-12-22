@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChatRoomScreen, isChatField } from '@/screens/chat';
+import { ChatRoomScreen, DEFAULT_CHAT_FIELD, isChatField, useChatRoom } from '@/screens/chat';
 import { color, space } from '@/theme';
 
 type ChatRoomParams = {
@@ -16,13 +16,21 @@ const firstParam = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
 export default function ChatRoomRoute() {
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<ChatRoomParams>();
-  const id = firstParam(params.id);
+  const id = firstParam(params.id) ?? '';
+
+  return <ChatRoomContent key={id} id={id} params={params} />;
+}
+
+function ChatRoomContent({ id, params }: { id: string; params: ChatRoomParams }) {
+  const insets = useSafeAreaInsets();
   const name = firstParam(params.name);
   const fieldParam = firstParam(params.field);
   const offer = firstParam(params.offer);
-  const field = isChatField(fieldParam) ? fieldParam : '기획';
+  const room = useChatRoom(
+    Number(id),
+    name ? { name, field: isChatField(fieldParam) ? fieldParam : DEFAULT_CHAT_FIELD } : undefined,
+  );
   const handleBack = () => {
     if (router.canGoBack()) {
       router.back();
@@ -30,6 +38,10 @@ export default function ChatRoomRoute() {
     }
 
     router.replace('/chat');
+  };
+  const handleLeave = async () => {
+    await room.leave();
+    router.dismissTo('/chat');
   };
 
   return (
@@ -42,14 +54,23 @@ export default function ChatRoomRoute() {
         }}
       />
       <ChatRoomScreen
-        key={id}
-        partner={name}
-        partnerField={field}
+        partner={room.partner?.name ?? ''}
+        partnerField={room.partner?.field ?? DEFAULT_CHAT_FIELD}
         scenario={offer === 'true' ? '제안' : '문의'}
+        messages={room.messages}
+        status={room.status}
+        hasOlder={room.hasOlder}
+        loadingOlder={room.loadingOlder}
+        onLoadOlder={room.loadOlder}
+        onReload={room.reload}
+        onSend={room.send}
+        onRetrySend={room.retrySend}
+        onDiscard={room.discard}
+        onDelete={room.deleteMessage}
         topInset={insets.top}
         bottomInset={Math.max(insets.bottom, space[3])}
         onBack={handleBack}
-        onLeave={() => router.dismissTo('/chat')}
+        onLeave={handleLeave}
         onCopy={(text) => Clipboard.setStringAsync(text)}
       />
     </>

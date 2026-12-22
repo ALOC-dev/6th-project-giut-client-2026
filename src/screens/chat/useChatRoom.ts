@@ -1,0 +1,285 @@
+import * as Crypto from 'expo-crypto';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+
+import {
+  deleteChatMessage,
+  fetchChatMessages,
+  fetchChatRoom,
+  leaveChatRoom,
+  markChatRoomRead,
+  sendChatMessage,
+  type ChatMessagePage,
+} from '@/api/chatApi';
+import { fetchMyProfile } from '@/api/profileApi';
+
+import {
+  DEFAULT_CHAT_FIELD,
+  mergeChatMessages,
+  toChatMessage,
+  type ChatMessage,
+} from './chatModel';
+import { getChatPartner, UNKNOWN_PARTNER_NAME, type ChatPartner } from './chatPartner';
+import type { ChatLoadStatus } from './useChatRooms';
+
+const POLL_INTERVAL_MS = 5000;
+const MAX_CATCH_UP_PAGES = 5;
+
+const latestMessageId = (messages: ChatMessage[]) =>
+  messages.reduce<number | undefined>(
+    (latest, message) =>
+      message.messageId !== undefined && (latest === undefined || message.messageId > latest)
+        ? message.messageId
+        : latest,
+    undefined,
+  );
+
+export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [status, setStatus] = useState<ChatLoadStatus>('loading');
+  const [partner, setPartner] = useState<ChatPartner | undefined>(initialPartner);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
+  const messagesRef = useRef<ChatMessage[]>([]);
+  const myUserIdRef = useRef<number | null>(null);
+  const olderCursorRef = useRef<number | null>(null);
+  const loadingOlderRef = useRef(false);
+  const pollingRef = useRef(false);
+  const lastReadRef = useRef<number | undefined>(undefined);
+  const mountedRef = useRef(true);
+  const initialPartnerRef = useRef(initialPartner);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const update = useCallback((updater: (current: ChatMessage[]) => ChatMessage[]) => {
+    messagesRef.current = updater(messagesRef.current);
+    setMessages(messagesRef.current);
+  }, []);
+
+  const applyPage = useCallback(
+    (page: ChatMessagePage) => {
+      const incoming = page.messages.map((dto) => toChatMessage(dto, myUserIdRef.current));
+      update((current) => mergeChatMessages(current, incoming));
+    },
+    [update],
+  );
+
+  const markRead = useCallback(() => {
+    const latest = latestMessageId(messagesRef.current);
+    if (latest === undefined || (lastReadRef.current ?? -1) >= latest) return;
+    lastReadRef.current = latest;
+    markChatRoomRead(chatRoomId, latest).catch(() => {
+      if (lastReadRef.current === latest) lastReadRef.current = undefined;
+    });
+  }, [chatRoomId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const [me, page] = await Promise.all([fetchMyProfile(), fetchChatMessages(chatRoomId)]);
+        if (cancelled) return;
+        myUserIdRef.current = me.profile?.userId ?? null;
+        messagesRef.current = [];
+        applyPage(page);
+        olderCursorRef.current = page.nextCursor;
+        setHasOlder(page.hasNext && page.nextCursor !== null);
+        setStatus('ready');
+        markRead();
+      } catch {
+        if (!cancelled) setStatus('error');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyPage, chatRoomId, loadKey, markRead]);
+
+  useEffect(() => {
+    if (initialPartnerRef.current) return;
+    let cancelled = false;
+
+    fetchChatRoom(chatRoomId)
+      .then((room) => (room.targetUserId != null ? getChatPartner(room.targetUserId) : null))
+      .then((found) => {
+        if (!cancelled)
+          setPartner(found ?? { name: UNKNOWN_PARTNER_NAME, field: DEFAULT_CHAT_FIELD });
+      })
+      .catch(() => {
+        if (!cancelled) setPartner({ name: UNKNOWN_PARTNER_NAME, field: DEFAULT_CHAT_FIELD });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [chatRoomId]);
+
+  const catchUp = useCallback(async () => {
+    if (pollingRef.current || status !== 'ready') return;
+    pollingRef.current = true;
+    try {
+      for (let page = 0; page < MAX_CATCH_UP_PAGES; page += 1) {
+        const after = latestMessageId(messagesRef.current);
+        const result = await fetchChatMessages(
+          chatRoomId,
+          after === undefined ? {} : { afterMessageId: after },
+        );
+        if (!mountedRef.current) return;
+        applyPage(result);
+        if (after === undefined || !result.hasNext || result.messages.length === 0) break;
+      }
+      markRead();
+    } catch {
+      return;
+    } finally {
+      pollingRef.current = false;
+    }
+  }, [applyPage, chatRoomId, markRead, status]);
+
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void catchUp();
+    }, POLL_INTERVAL_MS);
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') void catchUp();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [catchUp, status]);
+
+  const loadOlder = useCallback(async () => {
+    const cursor = olderCursorRef.current;
+    if (loadingOlderRef.current || cursor === null || status !== 'ready') return;
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    try {
+      const page = await fetchChatMessages(chatRoomId, { beforeMessageId: cursor });
+      if (!mountedRef.current) return;
+      applyPage(page);
+      olderCursorRef.current = page.nextCursor;
+      setHasOlder(page.hasNext && page.nextCursor !== null);
+    } catch {
+      return;
+    } finally {
+      loadingOlderRef.current = false;
+      if (mountedRef.current) setLoadingOlder(false);
+    }
+  }, [applyPage, chatRoomId, status]);
+
+  const deliver = useCallback(
+    async (clientMessageId: string, content: string) => {
+      try {
+        const sent = await sendChatMessage(chatRoomId, { clientMessageId, content });
+        if (!mountedRef.current) return;
+        update((current) => mergeChatMessages(current, [toChatMessage(sent, myUserIdRef.current)]));
+        markRead();
+      } catch {
+        if (!mountedRef.current) return;
+        update((current) =>
+          current.map((message) =>
+            message.clientMessageId === clientMessageId && message.messageId === undefined
+              ? { ...message, sendState: 'failed' }
+              : message,
+          ),
+        );
+      }
+    },
+    [chatRoomId, markRead, update],
+  );
+
+  const send = useCallback(
+    (content: string) => {
+      const clientMessageId = Crypto.randomUUID();
+      update((current) => [
+        ...current,
+        {
+          id: clientMessageId,
+          clientMessageId,
+          who: 'me',
+          kind: 'text',
+          at: Date.now(),
+          text: content,
+          sendState: 'sending',
+        },
+      ]);
+      void deliver(clientMessageId, content);
+    },
+    [deliver, update],
+  );
+
+  const retrySend = useCallback(
+    (id: string) => {
+      const target = messagesRef.current.find((message) => message.id === id);
+      if (!target?.clientMessageId || target.sendState !== 'failed') return;
+      const clientMessageId = target.clientMessageId;
+      update((current) =>
+        current.map((message) =>
+          message.id === id ? { ...message, sendState: 'sending', at: Date.now() } : message,
+        ),
+      );
+      void deliver(clientMessageId, target.text ?? '');
+    },
+    [deliver, update],
+  );
+
+  const discard = useCallback(
+    (id: string) => {
+      update((current) =>
+        current.filter((message) => message.id !== id || message.sendState !== 'failed'),
+      );
+    },
+    [update],
+  );
+
+  const deleteMessage = useCallback(
+    async (id: string) => {
+      const target = messagesRef.current.find((message) => message.id === id);
+      if (target?.messageId === undefined) throw new Error('삭제할 수 없는 메시지예요.');
+      const setDeleted = (deleted: boolean) =>
+        update((current) =>
+          current.map((message) => (message.id === id ? { ...message, deleted } : message)),
+        );
+
+      setDeleted(true);
+      try {
+        await deleteChatMessage(chatRoomId, target.messageId);
+      } catch (error) {
+        if (mountedRef.current) setDeleted(false);
+        throw error;
+      }
+    },
+    [chatRoomId, update],
+  );
+
+  const leave = useCallback(() => leaveChatRoom(chatRoomId), [chatRoomId]);
+  const reload = useCallback(() => {
+    setStatus('loading');
+    setLoadKey((key) => key + 1);
+  }, []);
+
+  return {
+    messages,
+    status,
+    partner,
+    hasOlder,
+    loadingOlder,
+    loadOlder,
+    send,
+    retrySend,
+    discard,
+    deleteMessage,
+    leave,
+    reload,
+  };
+}

@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { role } from '@/theme';
-import type { ChatField } from './mocks';
+import type { ChatField } from './chatModel';
 
 type ChatAvatarProps = {
   size: number;
