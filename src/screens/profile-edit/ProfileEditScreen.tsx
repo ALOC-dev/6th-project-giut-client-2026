@@ -19,7 +19,6 @@ import { MOCK_DEPARTMENTS } from '@/screens/giuthub';
 import type { Profile } from '@/screens/mypage';
 import { color, shadow, space } from '@/theme';
 
-import { toActivityStatus } from './activityStatus';
 import { ActivityStatusField } from './ActivityStatusField';
 import { groupByCollege } from './colleges';
 import { confirmLeave } from './confirmLeave';
@@ -73,9 +72,7 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
   const [department, setDepartment] = useState(profile.departmentName);
   // 서버 학년 값은 화면 값과 규칙이 달라서 바꿔서 써요 (서버 5 = 졸업)
   const [grade, setGrade] = useState(() => fromApiGrade(profile.grade));
-  const [activityStatus, setActivityStatus] = useState(() =>
-    toActivityStatus(profile.activityStatusName),
-  );
+  const [activityStatus, setActivityStatus] = useState(profile.activityStatus);
   const [roleSelection, setRoleSelection] = useState(() => toRoleSelection(profile));
   const [skills, setSkills] = useState(() =>
     profile.tags.filter(({ type }) => type === 'SKILL').slice(0, MAX_SKILLS),

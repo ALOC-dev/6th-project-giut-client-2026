@@ -5,13 +5,13 @@ import { Image, View } from 'react-native';
 import { PersonSilhouetteIcon } from '@/components/icons';
 import { Card, ExpandableText, Text } from '@/components/ui';
 import { getPrimaryRoleKey, getRoleKey, type Profile } from '@/screens/mypage';
+import { getActivityStatusLabel } from '@/screens/profile-edit/activityStatus';
 import { formatApiGrade } from '@/screens/profile-edit/grades';
 import { color, role, space } from '@/theme';
 
 import { S } from './ProfileCard.styles';
 
 const BIO_MAX_LINES = 3;
-const LOOKING_FOR_TEAM = '팀 찾는 중';
 
 type ProfileCardProps = {
   profile: Profile;
@@ -32,7 +32,7 @@ export function ProfileCard({
     collaborationCount !== undefined && `협업 ${collaborationCount}`,
   ].filter(Boolean);
 
-  const lookingForTeam = profile.activityStatusName === LOOKING_FOR_TEAM;
+  const lookingForTeam = profile.activityStatus === 'LOOKING_FOR_TEAM';
   const skills = profile.tags.filter(({ type }) => type === 'SKILL');
 
   return (
@@ -53,7 +53,7 @@ export function ProfileCard({
                 ]}
               />
               <Text variant="meta" color={lookingForTeam ? 'rolePlanText' : 'textMuted'}>
-                {profile.activityStatusName}
+                {getActivityStatusLabel(profile.activityStatus)}
               </Text>
             </View>
           </View>

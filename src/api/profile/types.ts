@@ -54,7 +54,7 @@ export type Profile = {
   departmentName: string;
   grade: number; // 서버 값 1~5 (5 = 졸업). 화면에 쓸 때는 profile-edit/grades.ts 함수를 거쳐요
   primaryRoles: CodeName[]; // 큰 역할 (개발, 디자인 등)
-  activityStatusName: string; // 조회에는 이름만 와요. 수정 요청에는 ActivityStatus 코드로 보내요
+  activityStatus: ActivityStatus; // 화면에 보여줄 이름은 profile-edit/activityStatus.ts에서 찾아요
   profileImageUrl: string | null;
   bio: string | null; // 최대 200자
   searchable: boolean;

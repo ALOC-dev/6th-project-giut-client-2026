@@ -11,7 +11,7 @@ type ActivityStatusOption = {
   dotColor: string;
 };
 
-// TODO: 이름과 설명은 임시. 서버가 내려주는 activityStatusName과 기획 문구가 정해지면 맞추기
+// TODO: 이름과 설명은 임시. 기획 문구가 정해지면 맞추기
 export const ACTIVITY_STATUS_OPTIONS: ActivityStatusOption[] = [
   {
     key: 'LOOKING_FOR_TEAM',
@@ -33,7 +33,7 @@ export const ACTIVITY_STATUS_OPTIONS: ActivityStatusOption[] = [
   },
 ];
 
-// 조회 응답에는 이름만 있어서 이름으로 찾아요. 모르는 이름이면 팀 찾는 중
-export function toActivityStatus(name: string): ActivityStatus {
-  return ACTIVITY_STATUS_OPTIONS.find((it) => it.label === name)?.key ?? 'LOOKING_FOR_TEAM';
+// 활동 상태 코드 → 화면에 보여줄 이름
+export function getActivityStatusLabel(status: ActivityStatus) {
+  return ACTIVITY_STATUS_OPTIONS.find((it) => it.key === status)?.label ?? '';
 }

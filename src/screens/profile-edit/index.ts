@@ -8,6 +8,6 @@ export { SkillField } from './SkillField';
 export { MAX_SKILLS, MOCK_SKILL_OPTIONS } from './skills';
 export { CountedTextArea } from './CountedTextArea';
 export { ActivityStatusField } from './ActivityStatusField';
-export type { ActivityStatus } from './activityStatus';
+export { getActivityStatusLabel, type ActivityStatus } from './activityStatus';
 export { ProfilePhotoField } from './ProfilePhotoField';
 export { GRADE_SEGMENTS } from './grades';

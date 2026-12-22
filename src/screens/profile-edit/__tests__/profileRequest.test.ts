@@ -8,7 +8,7 @@ const original: Profile = {
   departmentName: '컴퓨터과학부',
   grade: 3,
   primaryRoles: [{ code: 'DEVELOPMENT', name: '개발' }],
-  activityStatusName: '팀 찾는 중',
+  activityStatus: 'LOOKING_FOR_TEAM',
   profileImageUrl: 'https://example.com/me.png',
   bio: '원래 자기소개',
   searchable: true,
