@@ -15,7 +15,7 @@ export function shouldRetryQuery(failureCount: number, error: unknown) {
 }
 
 // 앱 전체가 함께 쓰는 서버 데이터 저장소
-// 화면 밖(세션 만료 처리 등)에서도 비울 수 있게 하나만 만들어 내보내요
+// 화면 밖(로그인 직후 처리 등)에서도 비울 수 있게 하나만 만들어 내보내요
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

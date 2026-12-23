@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { setAuthExpiredHandler } from '@/api/client';
-import { clearQueryCache } from '@/api/queryClient';
 import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
 import { color, layout, radius, space, text } from '@/theme';
 
@@ -30,8 +29,9 @@ export default function ProtectedLayout() {
   const [authRetryKey, setAuthRetryKey] = useState(0);
 
   useEffect(() => {
+    // 캐시는 여기서 비우지 않아요. 아직 화면에 남아 있는 useMyProfile 등이
+    // 빈 캐시를 보고 토큰 없이 다시 요청할 수 있어서, 다음 로그인 직후(finishLogin)에 비워요
     setAuthExpiredHandler(() => {
-      clearQueryCache();
       router.replace('/onboarding');
     });
     return () => setAuthExpiredHandler(null);
