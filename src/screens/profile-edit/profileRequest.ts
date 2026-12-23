@@ -5,10 +5,8 @@ import { fromRoleSelection, type RoleSelection } from './roles';
 
 export type { UpdateMyProfileRequest };
 
-// 편집 화면에서 고치는 값
+// 편집 화면에서 고치는 값 (이름과 학과는 바꿀 수 없어서 없어요)
 export type ProfileForm = {
-  name: string;
-  department: string;
   grade: number; // 화면 값 (5 = 5학년+, 6 = 졸업)
   activityStatus: ActivityStatus;
   roleSelection: RoleSelection;
@@ -21,7 +19,6 @@ const tagIdsOf = (profile: Profile, type: ProfileTag['type']) =>
 
 // 수정 API는 보낸 값으로 통째로 덮어써요
 // 그래서 화면에 없는 값(관심 분야, 공개 여부, 사진)은 처음 값을 그대로 보내요
-// TODO: 이름과 학과는 수정 API에 없어서 화면에서 고쳐도 보내지 않아요. 백엔드가 지원하면 맞추기
 // TODO: 백엔드가 부분 수정(PATCH)을 지원하면 화면에서 고친 값만 보내기
 export function toUpdateProfileRequest(
   original: Profile,

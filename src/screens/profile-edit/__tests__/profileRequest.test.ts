@@ -32,8 +32,6 @@ const original: Profile = {
 };
 
 const form: ProfileForm = {
-  name: '  새 이름 ',
-  department: '통계학과',
   grade: 4,
   activityStatus: 'RESTING',
   roleSelection: { primaryKeys: ['design'], roles: ['UI_UX_DESIGNER'] },
