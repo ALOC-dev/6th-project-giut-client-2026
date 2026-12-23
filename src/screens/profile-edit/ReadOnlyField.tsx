@@ -20,7 +20,7 @@ export function ReadOnlyField({ value, label }: ReadOnlyFieldProps) {
   );
 }
 
-// 다른 입력 칸(CountedInput, DepartmentField)과 같은 크기와 테두리
+// 다른 입력 칸(CountedTextArea 등)과 같은 테두리, 한 줄 칸 높이 52
 const S = StyleSheet.create({
   box: {
     minHeight: 52,
