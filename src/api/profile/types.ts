@@ -1,6 +1,7 @@
-// 내 프로필 API 타입. 서버 Swagger 스키마 기준
+// 프로필 API 타입. 서버 Swagger 스키마 기준
 // - 조회: GET /api/userprofile/me/profile → MyProfile
 // - 수정: PUT /api/userprofile/me/profile (UpdateMyProfileRequest) → MyProfile
+// - 선택지: 세부 역할, 기술 스택 (파일 맨 아래)
 // 응답 스펙에 null 여부가 없어서, 등록 요청에서 필수가 아닌 값은 null일 수 있다고 봐요
 
 export type CodeName = {
@@ -95,4 +96,40 @@ export type UpdateMyProfileRequest = {
   searchable: boolean;
   skillTagIds: number[]; // 최대 10개
   interestTagIds: number[]; // 최대 3개
+};
+
+// ── 프로필 선택지 ──
+
+// 큰 역할 코드
+export type PrimaryRoleCode = 'DEVELOPMENT' | 'DESIGN' | 'PLANNING' | 'MARKETING';
+
+// 세부 역할 조회 응답 (GET /api/profile/roles?primaryRole=)
+// 큰 역할 하나에 대한 목록이라 큰 역할마다 따로 불러요
+export type ProfileRoleList = {
+  primaryRole: PrimaryRoleCode;
+  primaryRoleName: string; // 예: '개발'
+  roles: CodeName[]; // 예: { code: 'BACKEND_DEVELOPER', name: '백엔드 개발자' }
+};
+
+// 선택지로 받는 태그. 프로필에 붙은 태그(ProfileTag)에 관련 세부 역할이 더 있어요
+export type ProfileTagOption = ProfileTag & {
+  relatedRoles: CodeName[];
+};
+
+// 태그 조회 응답 (GET /api/profile/tags?type=)
+export type ProfileTagList = {
+  type: ProfileTagType;
+  tags: ProfileTagOption[];
+};
+
+// 직접 입력한 기술 스택 추가 요청 (POST /api/profile/tags/skills)
+export type CreateSkillTagRequest = {
+  name: string; // 서버는 최대 80자, 앱에서는 20자로 막아요
+  relatedRoleCodes: string[]; // 세부 역할 코드 (최대 3개)
+};
+
+// 같은 이름이 이미 있으면 created가 false이고 기존 태그가 와요
+export type CreateSkillTagResponse = {
+  created: boolean;
+  skill: ProfileTagOption;
 };
