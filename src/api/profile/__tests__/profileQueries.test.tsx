@@ -110,6 +110,33 @@ describe('useUpdateMyProfile', () => {
     expect(mockedGetMyProfile).not.toHaveBeenCalled();
   });
 
+  it('does not let an older fetch overwrite the saved profile', async () => {
+    // 저장 전에 출발한 조회가 저장보다 늦게 도착하는 상황
+    let resolveOldFetch: (profile: MyProfile) => void = () => {};
+    mockedGetMyProfile.mockImplementation(
+      () => new Promise<MyProfile>((resolve) => (resolveOldFetch = resolve)),
+    );
+    mockedUpdateMyProfile.mockResolvedValue(updatedProfile);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+
+    const oldFetch = queryClient
+      .fetchQuery({ queryKey: profileKeys.me(), queryFn: getMyProfile })
+      .catch(() => {});
+    const { result } = await renderHook(() => useUpdateMyProfile(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(request);
+    });
+
+    // 늦게 도착한 옛 프로필
+    await act(async () => {
+      resolveOldFetch(emptyProfile);
+      await oldFetch;
+    });
+
+    expect(queryClient.getQueryData(profileKeys.me())).toEqual(updatedProfile);
+  });
+
   it('keeps the stored profile when saving fails', async () => {
     mockedUpdateMyProfile.mockRejectedValue(new Error('server'));
     const { queryClient, wrapper } = createWrapper();

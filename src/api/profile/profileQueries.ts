@@ -23,7 +23,9 @@ export function useUpdateMyProfile() {
 
   return useMutation({
     mutationFn: updateMyProfile,
-    onSuccess: (myProfile) => {
+    onSuccess: async (myProfile) => {
+      // 저장 전에 출발한 조회가 늦게 도착해서 옛 프로필로 덮어쓰지 않게 먼저 취소해요
+      await queryClient.cancelQueries({ queryKey: profileKeys.me() });
       queryClient.setQueryData(profileKeys.me(), myProfile);
     },
   });
