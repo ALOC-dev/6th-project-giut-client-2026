@@ -3,6 +3,7 @@ export { createSkillTag, getProfileRoles, getSkillTags } from './profileOptionsA
 export {
   profileOptionKeys,
   profileRolesQueryOptions,
+  useAllProfileRoles,
   useCreateSkillTag,
   useProfileRoles,
   useSkillTags,

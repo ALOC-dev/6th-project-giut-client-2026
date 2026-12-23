@@ -5,11 +5,12 @@ import type { ReactNode } from 'react';
 import { createSkillTag, getProfileRoles, getSkillTags } from '../profileOptionsApi';
 import {
   profileOptionKeys,
+  useAllProfileRoles,
   useCreateSkillTag,
   useProfileRoles,
   useSkillTags,
 } from '../profileOptionsQueries';
-import type { ProfileRoleList, ProfileTagOption } from '../types';
+import type { PrimaryRoleCode, ProfileRoleList, ProfileTagOption } from '../types';
 
 jest.mock('../profileOptionsApi', () => ({
   createSkillTag: jest.fn(),
@@ -74,6 +75,54 @@ describe('useProfileRoles', () => {
     expect(queryClient.getQueryData(profileOptionKeys.roles('DEVELOPMENT'))).toEqual(
       developmentRoles,
     );
+  });
+});
+
+// 큰 역할 코드마다 세부 역할 하나씩 있는 가짜 응답
+function roleListOf(primaryRole: PrimaryRoleCode): ProfileRoleList {
+  return {
+    primaryRole,
+    primaryRoleName: primaryRole,
+    roles: [{ code: `${primaryRole}_ROLE`, name: `${primaryRole} 세부 역할` }],
+  };
+}
+
+describe('useAllProfileRoles', () => {
+  it('loads the detail roles of all four primary roles', async () => {
+    mockedGetProfileRoles.mockImplementation(async (code: PrimaryRoleCode) => roleListOf(code));
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useAllProfileRoles(), { wrapper });
+
+    await waitFor(() =>
+      expect(result.current.data).toEqual({
+        DEVELOPMENT: roleListOf('DEVELOPMENT').roles,
+        DESIGN: roleListOf('DESIGN').roles,
+        PLANNING: roleListOf('PLANNING').roles,
+        MARKETING: roleListOf('MARKETING').roles,
+      }),
+    );
+    expect(mockedGetProfileRoles).toHaveBeenCalledTimes(4);
+  });
+
+  it('has no data when one of them fails, and retries only the failed one', async () => {
+    mockedGetProfileRoles.mockImplementation(async (code: PrimaryRoleCode) => {
+      if (code === 'DESIGN') throw new Error('server');
+      return roleListOf(code);
+    });
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useAllProfileRoles(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+
+    mockedGetProfileRoles.mockClear();
+    mockedGetProfileRoles.mockImplementation(async (code: PrimaryRoleCode) => roleListOf(code));
+    await act(async () => result.current.refetch());
+
+    await waitFor(() => expect(result.current.data?.DESIGN).toEqual(roleListOf('DESIGN').roles));
+    expect(mockedGetProfileRoles).toHaveBeenCalledTimes(1);
+    expect(mockedGetProfileRoles).toHaveBeenCalledWith('DESIGN');
   });
 });
 

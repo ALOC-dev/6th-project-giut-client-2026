@@ -34,7 +34,7 @@ import {
   type UpdateMyProfileRequest,
 } from './profileRequest';
 import { RoleField } from './RoleField';
-import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection } from './roles';
+import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection, type RoleOptions } from './roles';
 import { SkillField } from './SkillField';
 import { MAX_SKILLS, MOCK_SKILL_OPTIONS } from './skills';
 
@@ -48,6 +48,7 @@ const COLLEGES = groupByCollege(MOCK_DEPARTMENTS);
 
 type ProfileEditScreenProps = {
   profile: Profile;
+  roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
   onClose: () => void;
   // 저장 요청만 해요. 성공하면 화면이 알아서 닫혀요
   onSave: (request: UpdateMyProfileRequest) => Promise<void>;
@@ -65,7 +66,12 @@ function alertSaveFailed() {
   Alert.alert(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE);
 }
 
-export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScreenProps) {
+export function ProfileEditScreen({
+  profile,
+  roleOptions,
+  onClose,
+  onSave,
+}: ProfileEditScreenProps) {
   const insets = useSafeAreaInsets();
 
   const [name, setName] = useState(profile.nickname);
@@ -229,7 +235,12 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
           </FormField>
 
           <FormField label="내 역할" hint={`세부 역할 최대 ${MAX_DETAIL_ROLES}개 선택 가능`}>
-            <RoleField value={roleSelection} onChange={setRoleSelection} onReveal={revealBottom} />
+            <RoleField
+              options={roleOptions}
+              value={roleSelection}
+              onChange={setRoleSelection}
+              onReveal={revealBottom}
+            />
           </FormField>
 
           <FormField label="기술 스택" hint={`${skills.length}/${MAX_SKILLS}개 선택`}>

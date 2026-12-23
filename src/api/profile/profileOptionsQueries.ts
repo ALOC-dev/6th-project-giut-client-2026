@@ -1,11 +1,19 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { createSkillTag, getProfileRoles, getSkillTags } from './profileOptionsApi';
-import type { PrimaryRoleCode, ProfileTagOption } from './types';
+import type { CodeName, PrimaryRoleCode, ProfileTagOption } from './types';
 
 // 선택지는 거의 바뀌지 않아서 한 번 받으면 1시간 동안 다시 받지 않아요
 // gcTime도 같이 늘려야 화면을 닫았다 열어도 저장소에 남아 있어요 (기본값 5분)
 const OPTIONS_CACHE_TIME = 60 * 60 * 1000;
+
+const PRIMARY_ROLE_CODES: PrimaryRoleCode[] = ['DEVELOPMENT', 'DESIGN', 'PLANNING', 'MARKETING'];
 
 // 저장소에서 선택지 데이터를 찾는 이름표
 export const profileOptionKeys = {
@@ -29,6 +37,33 @@ export function profileRolesQueryOptions(primaryRole: PrimaryRoleCode) {
 // 큰 역할 하나의 세부 역할 목록
 export function useProfileRoles(primaryRole: PrimaryRoleCode) {
   return useQuery(profileRolesQueryOptions(primaryRole));
+}
+
+// 큰 역할 4개의 세부 역할을 한꺼번에 받아요 (큰 역할마다 요청 하나씩, 동시에 보내요)
+// data: 4개가 모두 도착하면 큰 역할 코드별 세부 역할 목록, 하나라도 없으면 undefined
+// refetch: 아직 못 받은 큰 역할만 다시 요청해요
+export function useAllProfileRoles() {
+  return useQueries({
+    queries: PRIMARY_ROLE_CODES.map(profileRolesQueryOptions),
+    combine: (results) => {
+      const isReady = results.every(({ data }) => data);
+      const data = isReady
+        ? (Object.fromEntries(
+            PRIMARY_ROLE_CODES.map((code, index) => [code, results[index].data?.roles ?? []]),
+          ) as Record<PrimaryRoleCode, CodeName[]>)
+        : undefined;
+
+      return {
+        data,
+        isError: results.some(({ isError }) => isError),
+        refetch: () => {
+          results.forEach((result) => {
+            if (!result.data) void result.refetch();
+          });
+        },
+      };
+    },
+  });
 }
 
 // 고를 수 있는 기술 스택 목록
