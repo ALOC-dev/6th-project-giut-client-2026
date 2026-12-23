@@ -1,5 +1,11 @@
 export { getMyProfile, updateMyProfile } from './profileApi';
 export { createSkillTag, getProfileRoles, getSkillTags } from './profileOptionsApi';
+export {
+  profileOptionKeys,
+  profileRolesQueryOptions,
+  useProfileRoles,
+  useSkillTags,
+} from './profileOptionsQueries';
 export { profileKeys, useMyProfile, useUpdateMyProfile } from './profileQueries';
 export type {
   ActivityCategory,
