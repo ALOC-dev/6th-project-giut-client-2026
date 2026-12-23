@@ -33,8 +33,14 @@ export const ACTIVITY_STATUS_OPTIONS: ActivityStatusOption[] = [
   },
 ];
 
+// 활동 상태를 아직 고르지 않았을 때(값이 없거나 모르는 코드) 보여줄 표시
+export const UNSET_ACTIVITY_STATUS = {
+  label: '프로필 작성 중',
+  dotColor: color.textMuted,
+};
+
 // 활동 상태 코드 → 화면에 보여줄 이름과 점 색 (편집 화면 목록과 같은 값)
-// 모르는 코드면 첫 번째(팀 찾는 중)로 보여줘요
-export function getActivityStatusOption(status: ActivityStatus) {
-  return ACTIVITY_STATUS_OPTIONS.find((it) => it.key === status) ?? ACTIVITY_STATUS_OPTIONS[0];
+// 고르지 않았거나 모르는 코드면 회색 '프로필 작성 중'으로 보여줘요
+export function getActivityStatusOption(status: ActivityStatus | null | undefined) {
+  return ACTIVITY_STATUS_OPTIONS.find((it) => it.key === status) ?? UNSET_ACTIVITY_STATUS;
 }
