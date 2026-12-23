@@ -1,44 +1,65 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
-import { HubScreen, MOCK_PEOPLE, type Person } from '@/screens/giuthub';
+import { useDepartmentNames, usePublicProfiles } from '@/api/profile';
+import {
+  EMPTY_HUB_FILTER,
+  HubScreen,
+  toHubQuery,
+  toPerson,
+  type HubFilter,
+  type Person,
+} from '@/screens/giuthub';
+
+const NO_DEPARTMENTS: string[] = [];
 
 function openProfile(person: Person) {
   router.push({ pathname: '/profile/[userId]', params: { userId: person.id } });
 }
 
 export default function GiutHubScreen() {
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [filter, setFilter] = useState<HubFilter>(EMPTY_HUB_FILTER);
   const [refreshing, setRefreshing] = useState(false);
-  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const query = useMemo(() => toHubQuery(filter), [filter]);
+  const profiles = usePublicProfiles(query);
+  const departments = useDepartmentNames();
+  const { fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = profiles;
 
-  useEffect(() => {
-    const timer = setTimeout(() => setInitialLoading(false), 2600);
-    return () => clearTimeout(timer);
-  }, []);
+  const people = useMemo(() => {
+    const seen = new Set<string>();
+    return (profiles.data?.pages ?? [])
+      .flatMap((page) => page.profiles.map(toPerson))
+      .filter((person) => {
+        if (seen.has(person.id)) return false;
+        seen.add(person.id);
+        return true;
+      });
+  }, [profiles.data]);
 
-  useEffect(
-    () => () => {
-      if (refreshTimer.current) clearTimeout(refreshTimer.current);
-    },
-    [],
-  );
-
-  const handleRefresh = () => {
-    if (refreshTimer.current) clearTimeout(refreshTimer.current);
-
+  const handleRefresh = useCallback(() => {
     setRefreshing(true);
-    refreshTimer.current = setTimeout(() => {
-      setRefreshing(false);
-      refreshTimer.current = null;
-    }, 1000);
-  };
+    void refetch().finally(() => setRefreshing(false));
+  }, [refetch]);
+
+  const handleRetry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+
+  const handleLoadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   return (
     <HubScreen
-      people={initialLoading ? [] : MOCK_PEOPLE}
-      loading={initialLoading || refreshing}
-      onRefresh={initialLoading ? undefined : handleRefresh}
+      people={people}
+      departments={departments.data ?? NO_DEPARTMENTS}
+      loading={profiles.isPending || refreshing}
+      loadingMore={isFetchingNextPage}
+      error={profiles.isError}
+      onRefresh={profiles.isPending ? undefined : handleRefresh}
+      onRetry={handleRetry}
+      onLoadMore={handleLoadMore}
+      onFilterChange={setFilter}
       onPressPerson={openProfile}
       onRegisterProfile={() => router.push('/my')}
     />

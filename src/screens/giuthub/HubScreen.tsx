@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Platform,
@@ -27,20 +28,25 @@ import { HubEmpty } from './HubEmpty';
 import { HubLoading } from './HubLoading';
 import { CardEnter, PersonCard } from './PersonCard';
 import { PullIndicator, PullRefreshGuide, usePullToRefresh } from './PullToRefresh';
-import { MOCK_DEPARTMENT_NAMES } from './mocks';
 import {
   EMPTY_HUB_FILTER,
   countHubFilters,
-  matchesHubFilter,
+  matchesHubQuery,
   type HubFilter,
   type Person,
 } from './types';
 
 type HubScreenProps = {
   people: Person[];
+  departments: string[];
   loading?: boolean;
+  loadingMore?: boolean;
+  error?: boolean;
   onPressPerson?: (person: Person) => void;
   onRefresh?: () => void;
+  onRetry?: () => void;
+  onLoadMore?: () => void;
+  onFilterChange?: (filter: HubFilter) => void;
   onRegisterProfile?: () => void;
 };
 
@@ -51,9 +57,15 @@ const REFRESH_ACCESSIBILITY_ACTIONS: readonly AccessibilityActionInfo[] = [
 
 export function HubScreen({
   people,
+  departments,
   loading = false,
+  loadingMore = false,
+  error = false,
   onPressPerson,
   onRefresh,
+  onRetry,
+  onLoadMore,
+  onFilterChange,
   onRegisterProfile,
 }: HubScreenProps) {
   const insets = useSafeAreaInsets();
@@ -80,8 +92,8 @@ export function HubScreen({
   } = usePullToRefresh({ onRefresh, onRefreshStart: handlePullRefreshStart });
 
   const filteredPeople = useMemo(
-    () => people.filter((person) => matchesHubFilter(person, filter)),
-    [filter, people],
+    () => people.filter((person) => matchesHubQuery(person, filter.query)),
+    [filter.query, people],
   );
   const filterCount = countHubFilters(filter);
   const refreshAvailable = Boolean(onRefresh);
@@ -174,9 +186,18 @@ export function HubScreen({
             </>
           }
           renderItem={renderPerson}
+          onEndReached={onLoadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator color={color.brand} style={styles.footer} />
+            ) : undefined
+          }
           ListEmptyComponent={
             loading ? (
               <HubLoading />
+            ) : error ? (
+              <HubEmpty kind="error" onRetry={onRetry} />
             ) : (
               <HubEmpty
                 kind={filterCount > 0 || filter.query.trim().length > 0 ? 'filter' : 'none'}
@@ -200,9 +221,12 @@ export function HubScreen({
       <HubFilterSheet
         visible={filterVisible}
         value={filter}
-        departments={MOCK_DEPARTMENT_NAMES}
+        departments={departments}
         onClose={() => setFilterVisible(false)}
-        onApply={setFilter}
+        onApply={(next) => {
+          setFilter(next);
+          onFilterChange?.(next);
+        }}
       />
     </View>
   );

@@ -42,10 +42,6 @@ export const MOCK_DEPARTMENTS = [
   { code: 'ADVANCED_CONVERGENCE', name: '첨단융합학부' },
 ] as const;
 
-export const MOCK_DEPARTMENT_NAMES = MOCK_DEPARTMENTS.map((department) => department.name).sort(
-  (left, right) => left.localeCompare(right, 'ko'),
-);
-
 export const MOCK_PEOPLE: Person[] = [
   {
     id: '1',
@@ -78,7 +74,7 @@ export const MOCK_PEOPLE: Person[] = [
     role: '기획',
     positions: ['서비스 기획', '프로젝트 매니저', '사업 기획'],
     grade: '3학년',
-    status: '둘러보는 중',
+    status: '제안 받는 중',
   },
   {
     id: '4',
@@ -89,7 +85,7 @@ export const MOCK_PEOPLE: Person[] = [
     role: '개발',
     positions: ['프론트엔드 개발자'],
     grade: '4학년',
-    status: '팀 있음',
+    status: null,
   },
   {
     id: '5',
@@ -122,7 +118,7 @@ export const MOCK_PEOPLE: Person[] = [
     role: '디자인',
     positions: ['UI/UX 디자이너', '서비스 기획'],
     grade: '4학년',
-    status: '둘러보는 중',
+    status: '제안 받는 중',
   },
   {
     id: '8',

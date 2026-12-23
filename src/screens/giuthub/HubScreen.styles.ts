@@ -24,6 +24,9 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: space[6],
   },
+  footer: {
+    paddingVertical: space[4],
+  },
   header: {
     position: 'absolute',
     top: 0,

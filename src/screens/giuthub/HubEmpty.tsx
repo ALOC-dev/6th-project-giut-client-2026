@@ -18,11 +18,24 @@ const transformOrigin = (x: number, y: number) =>
   `${(OFFSET_X + x * SCALE).toFixed(2)}px ${(OFFSET_Y + y * SCALE).toFixed(2)}px`;
 
 type HubEmptyProps = {
-  kind: 'filter' | 'none';
+  kind: 'filter' | 'none' | 'error';
   onRegister?: () => void;
+  onRetry?: () => void;
 };
 
-export function HubEmpty({ kind, onRegister }: HubEmptyProps) {
+const TITLE: Record<HubEmptyProps['kind'], string> = {
+  none: '아직 둘러볼 사람이 없어요',
+  filter: '조건에 맞는 사람이 없어요',
+  error: '사람들을 불러오지 못했어요',
+};
+
+const DESCRIPTION: Record<HubEmptyProps['kind'], string> = {
+  none: '첫 번째로 프로필을 올리고\n함께할 팀원 제안을 받아보세요.',
+  filter: '검색어나 필터 조건을 바꿔보세요.',
+  error: '잠시 후 다시 시도해 주세요.',
+};
+
+export function HubEmpty({ kind, onRegister, onRetry }: HubEmptyProps) {
   const { reduced } = useMotion();
   const [fade] = useState(() => new Animated.Value(reduced ? 1 : 0));
   const empty = kind === 'none';
@@ -46,18 +59,12 @@ export function HubEmpty({ kind, onRegister }: HubEmptyProps) {
       <SearchingFigure />
 
       <Text variant="titleMd" style={styles.title}>
-        {empty ? '아직 둘러볼 사람이 없어요' : '조건에 맞는 사람이 없어요'}
+        {TITLE[kind]}
       </Text>
 
-      {empty ? (
-        <Text variant="body" color="textSecondary" style={styles.description}>
-          {'첫 번째로 프로필을 올리고\n함께할 팀원 제안을 받아보세요.'}
-        </Text>
-      ) : (
-        <Text variant="body" color="textSecondary" style={styles.description}>
-          검색어나 필터 조건을 바꿔보세요.
-        </Text>
-      )}
+      <Text variant="body" color="textSecondary" style={styles.description}>
+        {DESCRIPTION[kind]}
+      </Text>
 
       {empty && onRegister ? (
         <Press
@@ -68,6 +75,19 @@ export function HubEmpty({ kind, onRegister }: HubEmptyProps) {
         >
           <Text variant="label" color="surface">
             내 프로필 등록하기
+          </Text>
+        </Press>
+      ) : null}
+
+      {kind === 'error' && onRetry ? (
+        <Press
+          onPress={onRetry}
+          accessibilityRole="button"
+          accessibilityLabel="다시 불러오기"
+          style={styles.registerButton}
+        >
+          <Text variant="label" color="surface">
+            다시 시도
           </Text>
         </Press>
       ) : null}
