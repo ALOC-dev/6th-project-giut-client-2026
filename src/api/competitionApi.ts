@@ -1,4 +1,5 @@
 import type { ActivityType, Category, Contest, ContestStatus } from '@/screens/contests/contest';
+import type { ContestDetailView } from '@/screens/contests/contestDetail';
 
 import { apiClient } from './client';
 
@@ -32,6 +33,22 @@ type PublicCompetitionResponse = {
   scrapCount: number;
   scrapped: boolean;
   teamCount: number;
+};
+
+type CompetitionUrlType = 'RECRUITMENT' | 'OFFICIAL' | 'SOURCE_ORIGINAL';
+
+type CompetitionUrlResponse = {
+  id: number;
+  type: CompetitionUrlType;
+  url: string;
+  primary: boolean;
+};
+
+type PublicCompetitionDetailResponse = PublicCompetitionResponse & {
+  targetParticipants: string | null;
+  summary: string | null;
+  prizeInfo: string | null;
+  urls: CompetitionUrlResponse[] | null;
 };
 
 type PublicCompetitionListResponse = {
@@ -76,6 +93,52 @@ export function toContest(response: PublicCompetitionResponse): Contest {
     activityFrom: toDate(response.applicationStartAt),
     activityTo: toDate(response.applicationEndAt),
   };
+}
+
+const URL_PRIORITY: CompetitionUrlType[] = ['RECRUITMENT', 'OFFICIAL', 'SOURCE_ORIGINAL'];
+
+const pickSourceUrl = (urls: CompetitionUrlResponse[] | null) => {
+  const candidates = (urls ?? []).filter((item) => item.url);
+  const primary = candidates.find((item) => item.primary);
+  if (primary) return primary.url;
+  for (const type of URL_PRIORITY) {
+    const found = candidates.find((item) => item.type === type);
+    if (found) return found.url;
+  }
+  return '';
+};
+
+const toHostName = (url: string) =>
+  url.match(/^https?:\/\/([^/?#:]+)/i)?.[1]?.replace(/^www\./i, '') ?? '';
+
+export type CompetitionDetail = {
+  contest: ContestDetailView;
+  scrapped: boolean;
+};
+
+export function toContestDetail(response: PublicCompetitionDetailResponse): CompetitionDetail {
+  const sourceUrl = pickSourceUrl(response.urls);
+  const contest = toContest(response);
+  return {
+    contest: {
+      ...contest,
+      applyFrom: contest.activityFrom ?? undefined,
+      targets: response.targetParticipants?.trim() ? [response.targetParticipants.trim()] : [],
+      benefit: response.prizeInfo?.trim() ?? '',
+      sourceUrl,
+      sourceName: toHostName(sourceUrl),
+      description: response.summary?.trim() ?? '',
+    },
+    scrapped: response.scrapped,
+  };
+}
+
+export async function getCompetitionDetail(competitionId: string, signal?: AbortSignal) {
+  const response = await apiClient.get<PublicCompetitionDetailResponse>(
+    `/api/competitions/${competitionId}`,
+    { signal },
+  );
+  return toContestDetail(response.data);
 }
 
 type CompetitionScrapResponse = {

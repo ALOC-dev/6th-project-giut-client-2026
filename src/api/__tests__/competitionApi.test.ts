@@ -1,9 +1,11 @@
 import { apiClient } from '../client';
 import {
   COMPETITION_PAGE_SIZE,
+  getCompetitionDetail,
   getCompetitions,
   setCompetitionScrap,
   toContest,
+  toContestDetail,
 } from '../competitionApi';
 
 jest.mock('../client', () => ({
@@ -135,6 +137,81 @@ describe('competition API', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/api/competitions', {
       params: { page: 0, size: COMPETITION_PAGE_SIZE, from: '2026-12-01', to: '2027-01-31' },
       signal: undefined,
+    });
+  });
+
+  describe('competition detail', () => {
+    const detail = {
+      ...competition,
+      scrapped: true,
+      targetParticipants: ' 전국 대학생 ',
+      summary: '공공 데이터 활용 아이디어 공모전',
+      prizeInfo: '대상 300만 원',
+      urls: [
+        { id: 1, type: 'OFFICIAL' as const, url: 'https://official.example.com', primary: false },
+        {
+          id: 2,
+          type: 'RECRUITMENT' as const,
+          url: 'https://www.recruit.example.com/apply?id=1',
+          primary: true,
+        },
+      ],
+    };
+
+    it('maps the detail response to the detail screen model', () => {
+      expect(toContestDetail(detail)).toEqual({
+        contest: {
+          ...toContest(detail),
+          applyFrom: '2026-09-15',
+          targets: ['전국 대학생'],
+          benefit: '대상 300만 원',
+          sourceUrl: 'https://www.recruit.example.com/apply?id=1',
+          sourceName: 'recruit.example.com',
+          description: '공공 데이터 활용 아이디어 공모전',
+        },
+        scrapped: true,
+      });
+    });
+
+    it('falls back by url type when no url is primary', () => {
+      const { contest } = toContestDetail({
+        ...detail,
+        urls: [
+          { id: 3, type: 'SOURCE_ORIGINAL', url: 'https://source.example.com', primary: false },
+          { id: 1, type: 'OFFICIAL', url: 'https://official.example.com', primary: false },
+        ],
+      });
+
+      expect(contest.sourceUrl).toBe('https://official.example.com');
+    });
+
+    it('leaves optional details empty when the server omits them', () => {
+      const { contest } = toContestDetail({
+        ...detail,
+        applicationStartAt: null,
+        targetParticipants: null,
+        summary: null,
+        prizeInfo: null,
+        urls: null,
+      });
+
+      expect(contest).toMatchObject({
+        applyFrom: undefined,
+        targets: [],
+        benefit: '',
+        sourceUrl: '',
+        sourceName: '',
+        description: '',
+      });
+      expect(contest.participationType).toBeUndefined();
+    });
+
+    it('requests the detail by id', async () => {
+      const signal = new AbortController().signal;
+      jest.mocked(apiClient.get).mockResolvedValue({ data: detail });
+
+      await expect(getCompetitionDetail('31', signal)).resolves.toEqual(toContestDetail(detail));
+      expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/31', { signal });
     });
   });
 });
