@@ -5,6 +5,13 @@ import type { ProfileTag } from '@/screens/mypage/myProfile';
 import { MAX_SKILLS, MOCK_SKILL_OPTIONS, SkillField } from '@/screens/profile-edit';
 import { space } from '@/theme';
 
+// 임시: 서버에 만들지 않고 화면에서만 쓰는 태그 (id는 음수라 서버 태그와 겹치지 않아요)
+const createTemporarySkill = async (name: string): Promise<ProfileTag> => ({
+  id: -Date.now(),
+  type: 'SKILL',
+  name,
+});
+
 type StepSkillProps = {
   value: ProfileTag[];
   onChange: (skills: ProfileTag[]) => void;
@@ -26,8 +33,13 @@ export function StepSkill({ value, onChange }: StepSkillProps) {
           {value.length}/{MAX_SKILLS}개 선택
         </Text>
       </View>
-      {/* TODO: API 연결 시 GET /api/profile/tags?type=SKILL로 교체 */}
-      <SkillField options={MOCK_SKILL_OPTIONS} value={value} onChange={onChange} />
+      {/* TODO: 프로필 생성 API 연결 시 useSkillTags, useCreateSkillTag로 교체 */}
+      <SkillField
+        options={MOCK_SKILL_OPTIONS}
+        value={value}
+        onChange={onChange}
+        onCreate={createTemporarySkill}
+      />
     </ScrollView>
   );
 }
