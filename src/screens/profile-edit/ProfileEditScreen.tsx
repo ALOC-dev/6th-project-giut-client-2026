@@ -15,16 +15,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press, SegmentedControl, Text } from '@/components/ui';
-import { MOCK_DEPARTMENTS } from '@/screens/giuthub';
 import type { Profile, ProfileTag } from '@/screens/mypage';
 import { color, shadow, space } from '@/theme';
 
 import { ActivityStatusField } from './ActivityStatusField';
-import { groupByCollege } from './colleges';
 import { confirmLeave } from './confirmLeave';
-import { CountedInput } from './CountedInput';
 import { CountedTextArea } from './CountedTextArea';
-import { DepartmentField } from './DepartmentField';
 import { FormField } from './FormField';
 import { fromApiGrade, GRADE_SEGMENTS } from './grades';
 import { ProfilePhotoField } from './ProfilePhotoField';
@@ -33,18 +29,15 @@ import {
   type ProfileForm,
   type UpdateMyProfileRequest,
 } from './profileRequest';
+import { ReadOnlyField } from './ReadOnlyField';
 import { RoleField } from './RoleField';
 import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection, type RoleOptions } from './roles';
 import { SkillField } from './SkillField';
 import { MAX_SKILLS } from './skills';
 
-const MAX_NAME_LENGTH = 10;
 const MAX_BIO_LENGTH = 200; // API 최대 길이 (시안은 300)
 // 세부 역할 상자를 보여줄 때 화면 아래와 띄울 간격
 const REVEAL_MARGIN = space[6];
-
-// TODO: API 연결 시 GET /api/departments로 교체
-const COLLEGES = groupByCollege(MOCK_DEPARTMENTS);
 
 type ProfileEditScreenProps = {
   profile: Profile;
@@ -82,8 +75,6 @@ export function ProfileEditScreen({
 }: ProfileEditScreenProps) {
   const insets = useSafeAreaInsets();
 
-  const [name, setName] = useState(profile.nickname);
-  const [department, setDepartment] = useState(profile.departmentName);
   // 서버 학년 값은 화면 값과 규칙이 달라서 바꿔서 써요 (서버 5 = 졸업)
   const [grade, setGrade] = useState(() => fromApiGrade(profile.grade));
   const [activityStatus, setActivityStatus] = useState(profile.activityStatus);
@@ -94,8 +85,6 @@ export function ProfileEditScreen({
   const [bio, setBio] = useState(profile.bio ?? '');
 
   const form: ProfileForm = {
-    name,
-    department,
     grade,
     activityStatus,
     roleSelection,
@@ -105,7 +94,6 @@ export function ProfileEditScreen({
   // 처음 값과 비교해서 바뀐 게 있을 때만 저장할 수 있어요
   const [initialForm] = useState(form);
   const isChanged = JSON.stringify(form) !== JSON.stringify(initialForm);
-  const isValid = name.trim().length > 0 && department.length > 0;
 
   const [saving, setSaving] = useState(false);
   // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
@@ -219,18 +207,13 @@ export function ProfileEditScreen({
             onPressEdit={() => {}}
           />
 
+          {/* 이름과 학과는 프로필을 만들 때 정하면 바꿀 수 없어요 */}
           <FormField label="이름">
-            <CountedInput
-              value={name}
-              onChangeText={setName}
-              maxLength={MAX_NAME_LENGTH}
-              label="이름"
-              placeholder="이름을 입력해 주세요"
-            />
+            <ReadOnlyField value={profile.nickname} label="이름" />
           </FormField>
 
           <FormField label="학과">
-            <DepartmentField value={department} colleges={COLLEGES} onChange={setDepartment} />
+            <ReadOnlyField value={profile.departmentName} label="학과" />
             <SegmentedControl
               segments={GRADE_SEGMENTS}
               value={String(grade)}
@@ -289,11 +272,11 @@ export function ProfileEditScreen({
       >
         <Button
           label="저장하기"
-          disabled={!isChanged || !isValid}
+          disabled={!isChanged}
           loading={saving}
           onPress={handleSave}
           // 파란 그림자는 버튼이 파란색일 때만 (꺼진 회색 버튼에는 없음)
-          style={isChanged && isValid && S.saveButton}
+          style={isChanged && S.saveButton}
         />
       </View>
     </View>
