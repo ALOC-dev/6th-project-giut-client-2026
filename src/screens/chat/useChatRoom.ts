@@ -12,7 +12,7 @@ import {
   type ChatMessagePage,
 } from '@/api/chatApi';
 import { subscribeToChatRoom } from '@/api/chatSocket';
-import { fetchMyProfile } from '@/api/profileApi';
+import { getMyProfile } from '@/api/profile';
 
 import {
   DEFAULT_CHAT_FIELD,
@@ -92,7 +92,7 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
 
     (async () => {
       try {
-        const [me, page] = await Promise.all([fetchMyProfile(), fetchChatMessages(chatRoomId)]);
+        const [me, page] = await Promise.all([getMyProfile(), fetchChatMessages(chatRoomId)]);
         if (cancelled) return;
         myUserIdRef.current = me.profile?.userId ?? null;
         messagesRef.current = [];

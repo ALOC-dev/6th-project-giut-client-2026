@@ -1,0 +1,21 @@
+import { isAxiosError } from 'axios';
+
+// 서버 에러 응답 모양 (Swagger의 ResultDto)
+// 예: { code: 400, message: '요청 값 또는 형식 오류', success: false }
+export type ApiErrorBody = {
+  code: number;
+  message: string;
+  success: false;
+};
+
+// 서버가 보낸 에러 메시지를 꺼내요
+// 네트워크 끊김처럼 서버 응답이 없거나 메시지가 없으면 null이라서, 화면에서 기본 문구를 써요
+export function getApiErrorMessage(error: unknown): string | null {
+  if (!isAxiosError(error)) return null;
+
+  const body: unknown = error.response?.data;
+  if (typeof body !== 'object' || body === null || !('message' in body)) return null;
+
+  const { message } = body;
+  return typeof message === 'string' && message.trim() ? message : null;
+}
