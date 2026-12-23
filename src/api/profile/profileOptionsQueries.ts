@@ -1,7 +1,7 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { getProfileRoles, getSkillTags } from './profileOptionsApi';
-import type { PrimaryRoleCode } from './types';
+import { createSkillTag, getProfileRoles, getSkillTags } from './profileOptionsApi';
+import type { PrimaryRoleCode, ProfileTagOption } from './types';
 
 // 선택지는 거의 바뀌지 않아서 한 번 받으면 1시간 동안 다시 받지 않아요
 // gcTime도 같이 늘려야 화면을 닫았다 열어도 저장소에 남아 있어요 (기본값 5분)
@@ -39,5 +39,31 @@ export function useSkillTags() {
     queryFn: getSkillTags,
     staleTime: OPTIONS_CACHE_TIME,
     gcTime: OPTIONS_CACHE_TIME,
+  });
+}
+
+// 직접 입력한 기술 스택 추가
+// 성공하면 서버가 돌려준 태그를 기술 스택 목록 저장소에 바로 넣어서, 다시 받지 않아도 목록에 보여요
+export function useCreateSkillTag() {
+  const queryClient = useQueryClient();
+  const queryKey = profileOptionKeys.skills();
+
+  return useMutation({
+    mutationFn: createSkillTag,
+    onSuccess: async ({ skill }) => {
+      // 추가 전에 출발한 조회가 늦게 도착해서 새 태그가 빠진 목록으로 덮어쓰지 않게 먼저 취소해요
+      await queryClient.cancelQueries({ queryKey });
+
+      const tags = queryClient.getQueryData<ProfileTagOption[]>(queryKey);
+      // 아직 목록을 못 받았으면 새로 받아요 (새 태그도 들어 있어요)
+      if (!tags) {
+        void queryClient.invalidateQueries({ queryKey });
+        return;
+      }
+      // 같은 이름이 이미 있으면 서버가 기존 태그를 돌려줘서, 목록에 없을 때만 넣어요
+      if (!tags.some(({ id }) => id === skill.id)) {
+        queryClient.setQueryData(queryKey, [...tags, skill]);
+      }
+    },
   });
 }

@@ -1,18 +1,25 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { getProfileRoles, getSkillTags } from '../profileOptionsApi';
-import { profileOptionKeys, useProfileRoles, useSkillTags } from '../profileOptionsQueries';
+import { createSkillTag, getProfileRoles, getSkillTags } from '../profileOptionsApi';
+import {
+  profileOptionKeys,
+  useCreateSkillTag,
+  useProfileRoles,
+  useSkillTags,
+} from '../profileOptionsQueries';
 import type { ProfileRoleList, ProfileTagOption } from '../types';
 
 jest.mock('../profileOptionsApi', () => ({
+  createSkillTag: jest.fn(),
   getProfileRoles: jest.fn(),
   getSkillTags: jest.fn(),
 }));
 
 const mockedGetProfileRoles = getProfileRoles as jest.Mock;
 const mockedGetSkillTags = getSkillTags as jest.Mock;
+const mockedCreateSkillTag = createSkillTag as jest.Mock;
 
 const developmentRoles: ProfileRoleList = {
   primaryRole: 'DEVELOPMENT',
@@ -24,6 +31,13 @@ const react: ProfileTagOption = {
   id: 3,
   type: 'SKILL',
   name: 'React',
+  relatedRoles: [],
+};
+
+const docker: ProfileTagOption = {
+  id: 20,
+  type: 'SKILL',
+  name: 'Docker',
   relatedRoles: [],
 };
 
@@ -85,6 +99,81 @@ describe('useSkillTags', () => {
     const second = await renderHook(() => useSkillTags(), { wrapper });
     expect(second.result.current.data).toEqual([react]);
     expect(second.result.current.isFetching).toBe(false);
+    expect(mockedGetSkillTags).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useCreateSkillTag', () => {
+  it('adds the created tag to the stored skill list', async () => {
+    mockedCreateSkillTag.mockResolvedValue({ created: true, skill: docker });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileOptionKeys.skills(), [react]);
+
+    const { result } = await renderHook(() => useCreateSkillTag(), { wrapper });
+    await act(() => result.current.mutateAsync({ name: 'Docker', relatedRoleCodes: [] }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(queryClient.getQueryData(profileOptionKeys.skills())).toEqual([react, docker]);
+    expect(mockedGetSkillTags).not.toHaveBeenCalled();
+  });
+
+  it('does not add the same tag twice when it already exists', async () => {
+    mockedCreateSkillTag.mockResolvedValue({ created: false, skill: react });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileOptionKeys.skills(), [react]);
+
+    const { result } = await renderHook(() => useCreateSkillTag(), { wrapper });
+    await act(() => result.current.mutateAsync({ name: 'react', relatedRoleCodes: [] }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(queryClient.getQueryData(profileOptionKeys.skills())).toEqual([react]);
+  });
+
+  it('does not let an older fetch overwrite the list with the new tag', async () => {
+    // 추가 전에 출발한 조회가 추가보다 늦게 도착하는 상황
+    let resolveOldFetch: (tags: ProfileTagOption[]) => void = () => {};
+    mockedGetSkillTags.mockImplementation(
+      () => new Promise<ProfileTagOption[]>((resolve) => (resolveOldFetch = resolve)),
+    );
+    mockedCreateSkillTag.mockResolvedValue({ created: true, skill: docker });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileOptionKeys.skills(), [react]);
+
+    const oldFetch = queryClient
+      .fetchQuery({ queryKey: profileOptionKeys.skills(), queryFn: getSkillTags })
+      .catch(() => {});
+    const { result } = await renderHook(() => useCreateSkillTag(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ name: 'Docker', relatedRoleCodes: [] });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    // 늦게 도착한, 새 태그가 빠진 목록
+    await act(async () => {
+      resolveOldFetch([react]);
+      await oldFetch;
+    });
+
+    expect(queryClient.getQueryData(profileOptionKeys.skills())).toEqual([react, docker]);
+  });
+
+  it('fetches the list when it has not been loaded yet', async () => {
+    mockedCreateSkillTag.mockResolvedValue({ created: true, skill: docker });
+    mockedGetSkillTags.mockResolvedValue([react, docker]);
+    const { queryClient, wrapper } = createWrapper();
+
+    const { result } = await renderHook(
+      () => ({ tags: useSkillTags(), create: useCreateSkillTag() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.tags.isFetching).toBe(false));
+    queryClient.removeQueries({ queryKey: profileOptionKeys.skills() });
+    mockedGetSkillTags.mockClear();
+
+    await act(() => result.current.create.mutateAsync({ name: 'Docker', relatedRoleCodes: [] }));
+    await waitFor(() => expect(result.current.create.isSuccess).toBe(true));
+
+    await waitFor(() => expect(result.current.tags.data).toEqual([react, docker]));
     expect(mockedGetSkillTags).toHaveBeenCalledTimes(1);
   });
 });
