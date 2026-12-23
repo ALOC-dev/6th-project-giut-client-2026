@@ -76,12 +76,18 @@ export const loginSheetStyles = StyleSheet.create({
     ...text.label,
     color: color.ink,
   },
-  appleButton: { backgroundColor: color.onboardingPhoneFrame },
-  appleArtwork: {
-    height: layout.socialLoginButtonHeight,
-    width: 375,
-    maxWidth: '100%',
+  appleButtonWrap: { height: layout.socialLoginButtonHeight },
+  appleButton: { width: '100%', height: layout.socialLoginButtonHeight },
+  appleLoading: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    borderRadius: radius.control,
+    backgroundColor: color.authApple,
   },
+  appleLoadingText: { ...text.label, color: color.surface },
   legal: {
     ...text.sheetLegal,
     color: color.textMuted,

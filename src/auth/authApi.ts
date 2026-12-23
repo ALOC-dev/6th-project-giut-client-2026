@@ -1,8 +1,17 @@
 import { login } from '@react-native-seoul/kakao-login';
 import { create, isAxiosError } from 'axios';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
+import { Platform } from 'react-native';
 
 import { API_BASE_URL } from '@/api/config';
 
+import {
+  clearPendingAppleName,
+  getPendingAppleName,
+  savePendingAppleName,
+  type AppleName,
+} from './applePendingName';
 import {
   AuthSessionChangedError,
   clearAuthTokens,
@@ -22,6 +31,9 @@ export type AuthSessionRestoreResult =
   | 'server-unavailable'
   | 'storage-unavailable';
 export type KakaoSignInErrorKind = 'cancelled' | 'sdk' | 'server' | 'response' | 'storage';
+export type AppleSignInErrorKind =
+  'cancelled' | 'sdk' | 'network' | 'unauthorized' | 'conflict' | 'server' | 'response' | 'storage';
+type TokenExchangeErrorKind = Extract<KakaoSignInErrorKind, 'server' | 'response' | 'storage'>;
 
 class AuthResponseError extends Error {
   constructor(message: string) {
@@ -34,6 +46,13 @@ export class KakaoSignInError extends Error {
   constructor(public readonly kind: KakaoSignInErrorKind) {
     super(`Kakao sign-in failed: ${kind}`);
     this.name = 'KakaoSignInError';
+  }
+}
+
+export class AppleSignInError extends Error {
+  constructor(public readonly kind: AppleSignInErrorKind) {
+    super(`Apple sign-in failed: ${kind}`);
+    this.name = 'AppleSignInError';
   }
 }
 
@@ -90,6 +109,34 @@ export function parseAccessToken(payload: unknown) {
   return accessToken;
 }
 
+async function exchangeForAuthTokens(
+  path: string,
+  body: Record<string, unknown>,
+  toError: (kind: TokenExchangeErrorKind, cause?: unknown) => Error,
+) {
+  let response;
+  try {
+    response = await authClient.post(path, body);
+  } catch (error) {
+    throw toError('server', error);
+  }
+
+  let tokens: AuthTokens;
+  try {
+    tokens = parseAuthTokens(response.data);
+  } catch {
+    throw toError('response');
+  }
+
+  try {
+    await saveAuthTokens(tokens);
+  } catch {
+    throw toError('storage');
+  }
+
+  return tokens;
+}
+
 export async function signInWithKakao() {
   let kakaoAccessToken: string;
 
@@ -100,26 +147,83 @@ export async function signInWithKakao() {
     throw new KakaoSignInError(isKakaoLoginCancellation(error) ? 'cancelled' : 'sdk');
   }
 
-  let response;
+  return exchangeForAuthTokens(
+    '/api/oauth/kakao/mobile',
+    { kakaoAccessToken },
+    (kind) => new KakaoSignInError(kind),
+  );
+}
+
+function isAppleLoginCancellation(error: unknown) {
+  return isRecord(error) && error.code === 'ERR_REQUEST_CANCELED';
+}
+
+export async function isAppleSignInAvailable() {
+  if (Platform.OS !== 'ios') return false;
+
   try {
-    response = await authClient.post('/api/oauth/kakao/mobile', { kakaoAccessToken });
+    return await AppleAuthentication.isAvailableAsync();
   } catch {
-    throw new KakaoSignInError('server');
+    return false;
+  }
+}
+
+function toAppleSignInError(kind: TokenExchangeErrorKind, cause?: unknown) {
+  if (kind !== 'server' || !isAxiosError(cause)) return new AppleSignInError(kind);
+
+  const status = cause.response?.status;
+  if (status === undefined) return new AppleSignInError('network');
+  if (status === 401) return new AppleSignInError('unauthorized');
+  if (status === 409) return new AppleSignInError('conflict');
+  return new AppleSignInError('server');
+}
+
+async function resolveAppleName(credential: AppleAuthentication.AppleAuthenticationCredential) {
+  const name: AppleName = {
+    givenName: credential.fullName?.givenName ?? null,
+    familyName: credential.fullName?.familyName ?? null,
+  };
+
+  if (name.givenName || name.familyName) {
+    await savePendingAppleName(credential.user, name);
+    return name;
   }
 
-  let tokens: AuthTokens;
-  try {
-    tokens = parseAuthTokens(response.data);
-  } catch {
-    throw new KakaoSignInError('response');
-  }
+  return (await getPendingAppleName(credential.user)) ?? name;
+}
+
+export async function signInWithApple() {
+  const nonce = Crypto.randomUUID();
+  let credential: AppleAuthentication.AppleAuthenticationCredential;
 
   try {
-    await saveAuthTokens(tokens);
-  } catch {
-    throw new KakaoSignInError('storage');
+    const hashedNonce = (
+      await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce)
+    ).toLowerCase();
+    credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+      nonce: hashedNonce,
+    });
+  } catch (error) {
+    throw new AppleSignInError(isAppleLoginCancellation(error) ? 'cancelled' : 'sdk');
   }
 
+  const { identityToken, authorizationCode } = credential;
+  if (!identityToken || !authorizationCode) {
+    throw new AppleSignInError('sdk');
+  }
+
+  const name = await resolveAppleName(credential);
+  const tokens = await exchangeForAuthTokens(
+    '/api/oauth/apple/mobile',
+    { identityToken, authorizationCode, nonce, ...name },
+    toAppleSignInError,
+  );
+
+  await clearPendingAppleName();
   return tokens;
 }
 
