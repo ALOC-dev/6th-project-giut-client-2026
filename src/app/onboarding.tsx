@@ -26,6 +26,14 @@ async function getPostLoginRoute(): Promise<'/' | '/student-verify'> {
   }
 }
 
+// 로그인에 성공한 뒤 공통으로 하는 일 (카카오, Apple 모두)
+async function finishLogin() {
+  // 이전에 로그인했던 사람의 데이터가 남아 있지 않게 비워요
+  clearQueryCache();
+  // TODO: 실제 로그인 응답의 학생 인증 상태를 우선 사용하도록 교체한다.
+  router.replace(await getPostLoginRoute());
+}
+
 const APPLE_SIGN_IN_ERROR_COPY: Record<
   Exclude<AppleSignInErrorKind, 'cancelled'>,
   [title: string, message: string]
@@ -68,10 +76,7 @@ export default function OnboardingRoute() {
       }
 
       await signInWithKakao();
-      // 이전에 로그인했던 사람의 데이터가 남아 있지 않게 비워요
-      clearQueryCache();
-      // TODO: 실제 로그인 응답의 학생 인증 상태를 우선 사용하도록 교체한다.
-      router.replace(await getPostLoginRoute());
+      await finishLogin();
     } catch (error) {
       if (error instanceof KakaoSignInError) {
         if (error.kind === 'cancelled') return;
@@ -115,7 +120,7 @@ export default function OnboardingRoute() {
 
     try {
       await signInWithApple();
-      router.replace(await getPostLoginRoute());
+      await finishLogin();
     } catch (error) {
       if (error instanceof AppleSignInError) {
         if (error.kind === 'cancelled') return;
