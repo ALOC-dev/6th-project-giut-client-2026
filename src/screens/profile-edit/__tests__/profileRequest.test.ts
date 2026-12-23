@@ -1,4 +1,4 @@
-import type { Profile } from '@/screens/mypage/myProfile';
+import type { Profile } from '@/api/profile';
 
 import { toUpdateProfileRequest, type ProfileForm } from '../profileRequest';
 
@@ -8,7 +8,7 @@ const original: Profile = {
   departmentName: '컴퓨터과학부',
   grade: 3,
   primaryRoles: [{ code: 'DEVELOPMENT', name: '개발' }],
-  activityStatusName: '팀 찾는 중',
+  activityStatus: 'LOOKING_FOR_TEAM',
   profileImageUrl: 'https://example.com/me.png',
   bio: '원래 자기소개',
   searchable: true,
@@ -16,7 +16,6 @@ const original: Profile = {
   tags: [
     { id: 1, type: 'SKILL', name: 'Python' },
     { id: 41, type: 'INTEREST', name: '관심 분야' },
-    { id: 46, type: 'EXPERIENCE', name: '활동 경험' },
   ],
   portfolioItems: [],
   activityHistories: [
@@ -46,8 +45,6 @@ describe('toUpdateProfileRequest', () => {
   it('uses the edited values from the form', () => {
     const request = toUpdateProfileRequest(original, form);
 
-    expect(request.nickname).toBe('새 이름');
-    expect(request.department).toBe('통계학과');
     expect(request.grade).toBe(4);
     expect(request.activityStatus).toBe('RESTING');
     expect(request.primaryRoles).toEqual(['DESIGN']);
@@ -60,17 +57,25 @@ describe('toUpdateProfileRequest', () => {
     const request = toUpdateProfileRequest(original, form);
 
     expect(request.interestTagIds).toEqual([41]);
-    expect(request.experienceTagIds).toEqual([46]);
     expect(request.searchable).toBe(true);
     expect(request.profileImageUrl).toBe('https://example.com/me.png');
-    expect(request.activityHistories).toEqual([
-      {
-        category: 'AWARD',
-        title: '데이터 공모전 우수상',
-        organization: '서울특별시',
-        startMonth: '2025-03',
-        endMonth: '2025-06',
-      },
-    ]);
+  });
+
+  it('sends only the fields that the update API accepts', () => {
+    const request = toUpdateProfileRequest(original, form);
+
+    expect(Object.keys(request).sort()).toEqual(
+      [
+        'activityStatus',
+        'bio',
+        'grade',
+        'interestTagIds',
+        'primaryRoles',
+        'profileImageUrl',
+        'roles',
+        'searchable',
+        'skillTagIds',
+      ].sort(),
+    );
   });
 });

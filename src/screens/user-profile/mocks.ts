@@ -1,3 +1,4 @@
+import type { ActivityStatus } from '@/api/profile';
 import { MOCK_PEOPLE, type Person } from '@/screens/giuthub';
 import {
   ROLE_CATALOG,
@@ -13,6 +14,13 @@ const PRIMARY_ROLE: Record<Person['role'], CodeName> = {
   디자인: { code: 'DESIGN', name: '디자인' },
   기획: { code: 'PLANNING', name: '기획' },
   마케팅: { code: 'MARKETING', name: '마케팅' },
+};
+
+// 기웃허브 목데이터의 상태 이름 → 활동 상태 코드
+const ACTIVITY_STATUS: Record<Person['status'], ActivityStatus> = {
+  '팀 찾는 중': 'LOOKING_FOR_TEAM',
+  '둘러보는 중': 'OPEN_TO_OFFERS',
+  '팀 있음': 'RESTING',
 };
 
 const GRADE: Record<Person['grade'], number> = {
@@ -47,7 +55,7 @@ const PORTFOLIOS: Record<string, PortfolioItem[]> = {
         { id: 211, type: 'SKILL', name: 'Figma' },
         { id: 212, type: 'SKILL', name: 'Protopie' },
       ],
-      links: [{ title: '피그마 시안', url: 'https://www.figma.com/example' }],
+      links: ['https://www.figma.com/example'],
       showcaseOrder: 1,
       representative: true,
     },
@@ -119,7 +127,7 @@ function toPublicProfile(person: Person): PublicProfileDetail {
       departmentName: person.dept,
       grade: GRADE[person.grade],
       primaryRoles: [PRIMARY_ROLE[person.role]],
-      activityStatusName: person.status,
+      activityStatus: ACTIVITY_STATUS[person.status],
       profileImageUrl: null,
       bio: person.bio,
       searchable: true,
