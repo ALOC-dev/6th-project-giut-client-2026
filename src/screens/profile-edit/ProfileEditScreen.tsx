@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press, SegmentedControl, Text } from '@/components/ui';
 import { MOCK_DEPARTMENTS } from '@/screens/giuthub';
-import type { Profile } from '@/screens/mypage';
+import type { Profile, ProfileTag } from '@/screens/mypage';
 import { color, shadow, space } from '@/theme';
 
 import { ActivityStatusField } from './ActivityStatusField';
@@ -34,9 +34,9 @@ import {
   type UpdateMyProfileRequest,
 } from './profileRequest';
 import { RoleField } from './RoleField';
-import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection } from './roles';
+import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection, type RoleOptions } from './roles';
 import { SkillField } from './SkillField';
-import { MAX_SKILLS, MOCK_SKILL_OPTIONS } from './skills';
+import { MAX_SKILLS } from './skills';
 
 const MAX_NAME_LENGTH = 10;
 const MAX_BIO_LENGTH = 200; // API 최대 길이 (시안은 300)
@@ -48,24 +48,38 @@ const COLLEGES = groupByCollege(MOCK_DEPARTMENTS);
 
 type ProfileEditScreenProps = {
   profile: Profile;
+  roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
+  skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
+  // 직접 입력한 기술 스택을 서버에 만들고 받은 태그를 돌려줘요
+  // relatedRoleCodes: 지금 고른 세부 역할 코드 (서버가 1개 이상을 요구해요)
+  onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
   onClose: () => void;
   // 저장 요청만 해요. 성공하면 화면이 알아서 닫혀요
   onSave: (request: UpdateMyProfileRequest) => Promise<void>;
 };
 
-const SAVE_FAILED_TITLE = '저장하지 못했어요';
-const SAVE_FAILED_MESSAGE = '잠시 후 다시 시도해 주세요';
-
 // 웹에서는 Alert가 뜨지 않아서 브라우저 알림 창을 써요
-function alertSaveFailed() {
+function showAlert(title: string, message: string) {
   if (Platform.OS === 'web') {
-    window.alert(`${SAVE_FAILED_TITLE}\n${SAVE_FAILED_MESSAGE}`);
+    window.alert(`${title}\n${message}`);
     return;
   }
-  Alert.alert(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE);
+  Alert.alert(title, message);
 }
 
-export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScreenProps) {
+const alertSaveFailed = () => showAlert('저장하지 못했어요', '잠시 후 다시 시도해 주세요');
+
+const alertNeedDetailRole = () =>
+  showAlert('세부 역할을 먼저 골라 주세요', '직접 입력한 기술은 고른 세부 역할과 함께 등록돼요');
+
+export function ProfileEditScreen({
+  profile,
+  roleOptions,
+  skillOptions,
+  onCreateSkill,
+  onClose,
+  onSave,
+}: ProfileEditScreenProps) {
   const insets = useSafeAreaInsets();
 
   const [name, setName] = useState(profile.nickname);
@@ -229,11 +243,28 @@ export function ProfileEditScreen({ profile, onClose, onSave }: ProfileEditScree
           </FormField>
 
           <FormField label="내 역할" hint={`세부 역할 최대 ${MAX_DETAIL_ROLES}개 선택 가능`}>
-            <RoleField value={roleSelection} onChange={setRoleSelection} onReveal={revealBottom} />
+            <RoleField
+              options={roleOptions}
+              value={roleSelection}
+              onChange={setRoleSelection}
+              onReveal={revealBottom}
+            />
           </FormField>
 
           <FormField label="기술 스택" hint={`${skills.length}/${MAX_SKILLS}개 선택`}>
-            <SkillField options={MOCK_SKILL_OPTIONS} value={skills} onChange={setSkills} />
+            <SkillField
+              options={skillOptions}
+              value={skills}
+              onChange={setSkills}
+              onCreate={async (skillName) => {
+                // 서버가 연결할 세부 역할을 1개 이상 요구해요
+                if (roleSelection.roles.length === 0) {
+                  alertNeedDetailRole();
+                  return null;
+                }
+                return onCreateSkill(skillName, roleSelection.roles);
+              }}
+            />
           </FormField>
 
           <FormField label="자기소개">

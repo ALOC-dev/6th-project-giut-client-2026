@@ -14,7 +14,9 @@ import { ROLE_LABEL, type RoleKey } from '@/screens/teams';
 import { color, role, useMotion } from '@/theme';
 
 import { S } from './RoleField.styles';
-import { getDetailRoles, MAX_DETAIL_ROLES, ROLE_KEYS, type RoleSelection } from './roles';
+import type { CodeName } from '@/api/profile';
+
+import { MAX_DETAIL_ROLES, ROLE_KEYS, type RoleOptions, type RoleSelection } from './roles';
 
 const ROLE_ICON: Record<RoleKey, Icon> = {
   dev: CodeIcon,
@@ -24,6 +26,7 @@ const ROLE_ICON: Record<RoleKey, Icon> = {
 };
 
 type RoleFieldProps = {
+  options: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
   value: RoleSelection;
   onChange: (value: RoleSelection) => void;
   // 새로 열린 세부 역할 상자의 화면상 아래쪽 위치. 가려져 있으면 화면이 스크롤해서 보여줘요
@@ -32,7 +35,7 @@ type RoleFieldProps = {
 
 // 큰 역할을 고르면 그 아래에 세부 역할 칩이 차례로 나타나요
 // 세부 역할은 어느 큰 역할에서든 합쳐서 3개까지 고를 수 있어요
-export function RoleField({ value, onChange, onReveal }: RoleFieldProps) {
+export function RoleField({ options, value, onChange, onReveal }: RoleFieldProps) {
   const { primaryKeys, roles } = value;
   const isFull = roles.length >= MAX_DETAIL_ROLES;
   const openKeys = ROLE_KEYS.filter((key) => primaryKeys.includes(key));
@@ -48,7 +51,7 @@ export function RoleField({ value, onChange, onReveal }: RoleFieldProps) {
   const togglePrimary = (key: RoleKey) => {
     if (primaryKeys.includes(key)) {
       // 큰 역할을 빼면 그 아래 세부 역할도 같이 빠져요
-      const detailCodes = getDetailRoles(key).map(({ code }) => code);
+      const detailCodes = options[key].map(({ code }) => code);
       onChange({
         primaryKeys: primaryKeys.filter((it) => it !== key),
         roles: roles.filter((code) => !detailCodes.includes(code)),
@@ -100,6 +103,7 @@ export function RoleField({ value, onChange, onReveal }: RoleFieldProps) {
         <DetailPanel
           key={key}
           roleKey={key}
+          details={options[key]}
           selectedRoles={roles}
           isFull={isFull}
           onToggle={toggleDetail}
@@ -112,6 +116,7 @@ export function RoleField({ value, onChange, onReveal }: RoleFieldProps) {
 
 type DetailPanelProps = {
   roleKey: RoleKey;
+  details: CodeName[];
   selectedRoles: string[];
   isFull: boolean;
   onToggle: (code: string) => void;
@@ -119,7 +124,14 @@ type DetailPanelProps = {
 };
 
 // 큰 역할 하나의 세부 역할 칩 묶음
-function DetailPanel({ roleKey, selectedRoles, isFull, onToggle, onReveal }: DetailPanelProps) {
+function DetailPanel({
+  roleKey,
+  details,
+  selectedRoles,
+  isFull,
+  onToggle,
+  onReveal,
+}: DetailPanelProps) {
   const { enter, stagger } = useMotion();
   const panelRef = useRef<ComponentRef<typeof View>>(null);
 
@@ -128,7 +140,6 @@ function DetailPanel({ roleKey, selectedRoles, isFull, onToggle, onReveal }: Det
     panelRef.current?.measureInWindow((_x, y, _width, height) => onReveal(y + height));
   };
   const tone = role[roleKey];
-  const details = getDetailRoles(roleKey);
 
   // 처음 열릴 때만 차례로 나타나요. 매번 새로 만들면 다시 그릴 때마다 애니메이션이 반복돼요
   // 웹에서는 위 상자가 움직일 때 칩이 제자리를 못 찾아서 애니메이션을 꺼요
