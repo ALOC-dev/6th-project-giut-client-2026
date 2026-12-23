@@ -172,15 +172,19 @@ export function SkillField({ options, value, onChange, onCreate }: SkillFieldPro
             accessibilityLabel="추가할 기술 이름"
             style={S.addInput}
           />
+          {/* 등록 중에는 취소를 막아요. 취소해도 등록이 끝나면 기술이 골라져서 헷갈려요 */}
           <Press
             onPress={() => {
               setDraft('');
               setAdding(false);
             }}
+            disabled={creating}
             accessibilityRole="button"
+            accessibilityLabel="직접 입력 취소"
+            accessibilityState={{ disabled: creating }}
             style={S.addAction}
           >
-            <Text variant="caption" color="textMuted">
+            <Text variant="caption" color={creating ? 'textDisabled' : 'textMuted'}>
               취소
             </Text>
           </Press>
@@ -188,6 +192,7 @@ export function SkillField({ options, value, onChange, onCreate }: SkillFieldPro
             onPress={() => void handleAdd()}
             disabled={!canAdd}
             accessibilityRole="button"
+            accessibilityLabel="기술 스택 추가"
             accessibilityState={{ disabled: !canAdd, busy: creating }}
             style={S.addAction}
           >

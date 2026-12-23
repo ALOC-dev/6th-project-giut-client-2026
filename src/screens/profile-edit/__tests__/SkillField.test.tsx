@@ -27,7 +27,7 @@ async function renderField(onCreate: (name: string) => Promise<ProfileTag | null
 async function typeAndAdd(screen: Awaited<ReturnType<typeof renderField>>, name: string) {
   await fireEvent.changeText(screen.getByLabelText('추가할 기술 이름'), name);
   await act(async () => {
-    fireEvent.press(screen.getByText('추가'));
+    fireEvent.press(screen.getByLabelText('기술 스택 추가'));
   });
 }
 
@@ -82,5 +82,19 @@ describe('SkillField adding a skill', () => {
     expect(alert).not.toHaveBeenCalled();
     expect(screen.onChange).not.toHaveBeenCalled();
     expect(screen.getByLabelText('추가할 기술 이름').props.value).toBe('Docker');
+  });
+
+  it('disables cancel while the skill is being created', async () => {
+    let resolveCreate: (skill: ProfileTag) => void = () => {};
+    const onCreate = jest.fn(() => new Promise<ProfileTag>((resolve) => (resolveCreate = resolve)));
+    const screen = await renderField(onCreate);
+
+    await typeAndAdd(screen, 'Docker');
+    // 등록 중에 취소를 눌러도 입력 칸이 닫히지 않아요
+    await fireEvent.press(screen.getByLabelText('직접 입력 취소'));
+    expect(screen.getByLabelText('추가할 기술 이름')).toBeTruthy();
+
+    await act(async () => resolveCreate(docker));
+    expect(screen.onChange).toHaveBeenCalledWith([docker]);
   });
 });
