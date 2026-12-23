@@ -24,10 +24,7 @@ import {
   ACTIVITY_TABS,
   EMPTY_FILTER,
   countFilters,
-  daysUntil,
-  overlaps,
   type ActivityType,
-  type Category,
   type Contest,
   type ContestFilter,
 } from './contest';
@@ -138,7 +135,7 @@ export type ContestListScreenProps = {
   onRetryLoadMore?: () => void;
   onRetry?: () => void;
   onActivityTypeChange?: (activityType: ActivityType | null) => void;
-  onCategoryChange?: (category: Category | null) => void;
+  onFilterChange?: (filter: ContestFilter) => void;
   onSortChange?: (sort: CompetitionSort) => void;
 };
 
@@ -161,7 +158,7 @@ export function ContestListScreen({
   onRetryLoadMore,
   onRetry,
   onActivityTypeChange,
-  onCategoryChange,
+  onFilterChange,
   onSortChange,
 }: ContestListScreenProps) {
   const insets = useSafeAreaInsets();
@@ -219,25 +216,14 @@ export function ContestListScreen({
   const list = useMemo(() => {
     // 공모전 데이터나 필터, 정렬이 바뀔 때만 목록 계산
     const out = contests.filter((c) => {
-      if (c.status === 'CLOSED' || (c.deadline && daysUntil(c.deadline) < 0)) return false;
       if (filter.activityType && c.activityType !== filter.activityType) return false;
       if (filter.category && c.category !== filter.category) return false;
-      if (
-        filter.from &&
-        filter.to &&
-        (!c.activityFrom ||
-          !c.activityTo ||
-          !overlaps(c.activityFrom, c.activityTo, filter.from, filter.to))
-      )
-        return false;
       return true;
     });
     return out;
   }, [contests, filter]);
 
   const filterCount = countFilters(filter);
-  const hasLocalFilter = Boolean(filter.from && filter.to);
-  const displayedCount = hasLocalFilter ? list.length : totalCount;
   const sortLabel = SORTS.find((x) => x.key === sort)!.label;
   const renderContest = useCallback(
     ({ item, index }: ListRenderItemInfo<Contest>) => (
@@ -327,7 +313,7 @@ export function ContestListScreen({
         ListHeaderComponent={
           <View style={screenStyles.countRow}>
             <Text variant="body" color="textSecondary">
-              총 <Text variant="bodyStrong">{displayedCount}</Text>건
+              총 <Text variant="bodyStrong">{totalCount}</Text>건
             </Text>
             <View style={screenStyles.controls}>
               <Pressable
@@ -404,7 +390,7 @@ export function ContestListScreen({
         onClose={() => setSheet(false)}
         onApply={(next) => {
           setFilter(next);
-          onCategoryChange?.(next.category);
+          onFilterChange?.(next);
         }}
       />
 

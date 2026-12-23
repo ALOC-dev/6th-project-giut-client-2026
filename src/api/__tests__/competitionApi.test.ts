@@ -21,6 +21,7 @@ const competition = {
   recruitmentStatus: 'OPEN' as const,
   viewCount: 42,
   scrapCount: 8,
+  scrapped: false,
   teamCount: 2,
 };
 
@@ -94,7 +95,7 @@ describe('competition API', () => {
     const signal = new AbortController().signal;
     jest.mocked(apiClient.get).mockResolvedValue({
       data: {
-        competitions: [competition],
+        competitions: [competition, { ...competition, id: 32, scrapped: true }],
         page: 1,
         size: 20,
         totalElements: 21,
@@ -104,7 +105,8 @@ describe('competition API', () => {
     });
 
     await expect(getCompetitions({ page: 1, signal })).resolves.toEqual({
-      contests: [toContest(competition)],
+      contests: [toContest(competition), toContest({ ...competition, id: 32 })],
+      scrappedIds: ['32'],
       page: 1,
       totalElements: 21,
       totalPages: 2,
@@ -113,6 +115,26 @@ describe('competition API', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/api/competitions', {
       params: { page: 1, size: COMPETITION_PAGE_SIZE },
       signal,
+    });
+  });
+
+  it('sends the application period filter to the server', async () => {
+    jest.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        competitions: [],
+        page: 0,
+        size: 20,
+        totalElements: 0,
+        totalPages: 0,
+        hasNext: false,
+      },
+    });
+
+    await getCompetitions({ from: '2026-12-01', to: '2027-01-31' });
+
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions', {
+      params: { page: 0, size: COMPETITION_PAGE_SIZE, from: '2026-12-01', to: '2027-01-31' },
+      signal: undefined,
     });
   });
 });

@@ -1,7 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { getCompetitions, setCompetitionScrap, type CompetitionSort } from '@/api';
+import {
+  getCompetitions,
+  setCompetitionScrap,
+  type CompetitionPage,
+  type CompetitionSort,
+} from '@/api';
 import { useToast } from '@/components/ui';
 import { ContestListScreen } from '@/screens/contests/ContestListScreen';
 import {
@@ -9,6 +14,7 @@ import {
   type ActivityType,
   type Category,
   type Contest,
+  type ContestFilter,
 } from '@/screens/contests/contest';
 
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
@@ -41,6 +47,7 @@ export default function ContestListRoute() {
   const requestActivity = first(params.activity);
   const activityTypeRef = useRef<ActivityType | null>(toActivityType(requestActivity));
   const categoryRef = useRef<Category | null>(null);
+  const periodRef = useRef<{ from: string; to: string } | null>(null);
   const sortRef = useRef<CompetitionSort>('DEADLINE');
   const activityRequest = useMemo(
     () =>
@@ -54,44 +61,73 @@ export default function ContestListRoute() {
     if (requestKey) router.setParams({ activity: undefined, key: undefined });
   }, [requestKey]);
 
-  const loadFirstPage = useCallback(async (refresh = false) => {
-    const requestId = ++requestIdRef.current;
-    abortRef.current?.abort();
-    loadingMoreRef.current = false;
-    setLoadingMore(false);
-    setLoadMoreError(false);
-    const controller = new AbortController();
-    abortRef.current = controller;
+  const currentQuery = useCallback(
+    () => ({
+      activityType: activityTypeRef.current ?? undefined,
+      category: categoryRef.current ?? undefined,
+      from: periodRef.current?.from,
+      to: periodRef.current?.to,
+      sort: sortRef.current,
+    }),
+    [],
+  );
 
-    if (refresh) setRefreshing(true);
-    else setLoading(true);
-    setLoadError(false);
+  const syncBookmarks = useCallback((result: CompetitionPage, replace: boolean) => {
+    const current = bookmarkedRef.current;
+    const pending = scrapQueueRef.current;
+    const next = replace ? new Set([...current].filter((id) => pending.has(id))) : new Set(current);
+    const scrapped = new Set(result.scrappedIds);
 
-    try {
-      const result = await getCompetitions({
-        page: 0,
-        activityType: activityTypeRef.current ?? undefined,
-        category: categoryRef.current ?? undefined,
-        sort: sortRef.current,
-        signal: controller.signal,
-      });
-      if (requestId !== requestIdRef.current) return;
-
-      setContests(result.contests);
-      setTotalCount(result.totalElements);
-      setHasNext(result.hasNext);
-      nextPageRef.current = result.page + 1;
-    } catch {
-      if (requestId === requestIdRef.current && !controller.signal.aborted) {
-        setLoadError(true);
-      }
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setLoading(false);
-        setRefreshing(false);
-      }
+    for (const { id } of result.contests) {
+      const saved = pending.has(id) ? current.has(id) : scrapped.has(id);
+      if (saved) next.add(id);
+      else next.delete(id);
     }
+
+    bookmarkedRef.current = next;
+    setBookmarkedIds([...next]);
   }, []);
+
+  const loadFirstPage = useCallback(
+    async (refresh = false) => {
+      const requestId = ++requestIdRef.current;
+      abortRef.current?.abort();
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+      setLoadMoreError(false);
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      if (refresh) setRefreshing(true);
+      else setLoading(true);
+      setLoadError(false);
+
+      try {
+        const result = await getCompetitions({
+          page: 0,
+          ...currentQuery(),
+          signal: controller.signal,
+        });
+        if (requestId !== requestIdRef.current) return;
+
+        setContests(result.contests);
+        syncBookmarks(result, true);
+        setTotalCount(result.totalElements);
+        setHasNext(result.hasNext);
+        nextPageRef.current = result.page + 1;
+      } catch {
+        if (requestId === requestIdRef.current && !controller.signal.aborted) {
+          setLoadError(true);
+        }
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [currentQuery, syncBookmarks],
+  );
 
   useEffect(() => {
     const requestId = ++requestIdRef.current;
@@ -100,14 +136,13 @@ export default function ContestListRoute() {
 
     void getCompetitions({
       page: 0,
-      activityType: activityTypeRef.current ?? undefined,
-      category: categoryRef.current ?? undefined,
-      sort: sortRef.current,
+      ...currentQuery(),
       signal: controller.signal,
     })
       .then((result) => {
         if (requestId !== requestIdRef.current) return;
         setContests(result.contests);
+        syncBookmarks(result, true);
         setTotalCount(result.totalElements);
         setHasNext(result.hasNext);
         nextPageRef.current = result.page + 1;
@@ -125,7 +160,7 @@ export default function ContestListRoute() {
       requestIdRef.current += 1;
       abortRef.current?.abort();
     };
-  }, []);
+  }, [currentQuery, syncBookmarks]);
 
   const loadNextPage = useCallback(
     async (retry = false) => {
@@ -143,9 +178,7 @@ export default function ContestListRoute() {
       try {
         const result = await getCompetitions({
           page,
-          activityType: activityTypeRef.current ?? undefined,
-          category: categoryRef.current ?? undefined,
-          sort: sortRef.current,
+          ...currentQuery(),
           signal: controller.signal,
         });
         if (requestId !== requestIdRef.current) return;
@@ -154,6 +187,7 @@ export default function ContestListRoute() {
           const ids = new Set(current.map((contest) => contest.id));
           return [...current, ...result.contests.filter((contest) => !ids.has(contest.id))];
         });
+        syncBookmarks(result, false);
         setTotalCount(result.totalElements);
         setHasNext(result.hasNext);
         nextPageRef.current = result.page + 1;
@@ -166,7 +200,7 @@ export default function ContestListRoute() {
         if (requestId === requestIdRef.current) setLoadingMore(false);
       }
     },
-    [hasNext, loadMoreError, loading, refreshing],
+    [currentQuery, hasNext, loadMoreError, loading, refreshing, syncBookmarks],
   );
 
   const changeActivityType = useCallback(
@@ -187,10 +221,17 @@ export default function ContestListRoute() {
     [loadFirstPage],
   );
 
-  const changeCategory = useCallback(
-    (category: Category | null) => {
-      if (categoryRef.current === category) return;
+  const changeFilter = useCallback(
+    ({ category, from, to }: ContestFilter) => {
+      const period = from && to ? { from, to } : null;
+      if (
+        categoryRef.current === category &&
+        periodRef.current?.from === period?.from &&
+        periodRef.current?.to === period?.to
+      )
+        return;
       categoryRef.current = category;
+      periodRef.current = period;
       void loadFirstPage();
     },
     [loadFirstPage],
@@ -259,7 +300,7 @@ export default function ContestListRoute() {
       onRetryLoadMore={() => void loadNextPage(true)}
       onRetry={() => void loadFirstPage()}
       onActivityTypeChange={changeActivityType}
-      onCategoryChange={changeCategory}
+      onFilterChange={changeFilter}
       onSortChange={changeSort}
       onPressHome={openHome}
       onToggleSave={toggleBookmark}

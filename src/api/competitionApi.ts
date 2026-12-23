@@ -14,6 +14,8 @@ export type CompetitionListParams = {
   status?: ContestStatus;
   activityType?: ActivityType;
   sort?: CompetitionSort;
+  from?: string;
+  to?: string;
   signal?: AbortSignal;
 };
 
@@ -28,6 +30,7 @@ type PublicCompetitionResponse = {
   recruitmentStatus: ContestStatus;
   viewCount: number;
   scrapCount: number;
+  scrapped: boolean;
   teamCount: number;
 };
 
@@ -42,6 +45,7 @@ type PublicCompetitionListResponse = {
 
 export type CompetitionPage = {
   contests: Contest[];
+  scrappedIds: string[];
   page: number;
   totalElements: number;
   totalPages: number;
@@ -103,6 +107,9 @@ export async function getCompetitions({
 
   return {
     contests: response.data.competitions.map(toContest),
+    scrappedIds: response.data.competitions
+      .filter((competition) => competition.scrapped)
+      .map((competition) => String(competition.id)),
     page: response.data.page,
     totalElements: response.data.totalElements,
     totalPages: response.data.totalPages,

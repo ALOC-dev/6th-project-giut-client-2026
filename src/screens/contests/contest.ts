@@ -163,7 +163,3 @@ export function ddayLabel(iso: string, today = startOfToday()): string {
   if (days === 1) return '내일 마감';
   return '';
 }
-
-export function overlaps(aFrom: string, aTo: string, bFrom: string, bTo: string): boolean {
-  return parseDay(aFrom) <= parseDay(bTo) && parseDay(aTo) >= parseDay(bFrom);
-}
