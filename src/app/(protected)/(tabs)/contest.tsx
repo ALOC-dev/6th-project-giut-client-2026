@@ -222,14 +222,16 @@ export default function ContestListRoute() {
   );
 
   const changeFilter = useCallback(
-    ({ category, from, to }: ContestFilter) => {
+    ({ activityType, category, from, to }: ContestFilter) => {
       const period = from && to ? { from, to } : null;
       if (
+        activityTypeRef.current === activityType &&
         categoryRef.current === category &&
         periodRef.current?.from === period?.from &&
         periodRef.current?.to === period?.to
       )
         return;
+      activityTypeRef.current = activityType;
       categoryRef.current = category;
       periodRef.current = period;
       void loadFirstPage();

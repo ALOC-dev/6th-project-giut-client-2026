@@ -174,8 +174,8 @@ export function ContestListScreen({
 
   useEffect(() => {
     if (!activityRequest) return;
-    onActivityTypeChange?.(activityRequest.activityType);
-  }, [activityRequest, onActivityTypeChange]);
+    onFilterChange?.({ ...EMPTY_FILTER, activityType: activityRequest.activityType });
+  }, [activityRequest, onFilterChange]);
 
   // 선택된 탭이 화면 밖에 있으면 가운데로 스크롤해요
   const tabsRef = useRef<ScrollViewInstance>(null);
