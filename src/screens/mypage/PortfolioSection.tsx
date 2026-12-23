@@ -1,7 +1,7 @@
 import { CaretRightIcon, ImageIcon } from 'phosphor-react-native';
 import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Card, Press, Text } from '@/components/ui';
+import { Card, ErrorView, LoadingView, Press, Text } from '@/components/ui';
 import { color } from '@/theme';
 import { formatMonthPeriod } from '@/utils/date';
 
@@ -12,12 +12,17 @@ import { SectionHeader } from './SectionHeader';
 const CAPTION_MAX_LINES = 2;
 const HIDDEN_ORDER = Number.MAX_SAFE_INTEGER;
 
+// ready: 목록을 보여줘요 / loading: 불러오는 중 / error: 불러오지 못함
+export type PortfolioSectionStatus = 'ready' | 'loading' | 'error';
+
 type PortfolioSectionProps = {
   items: PortfolioItem[];
   count: number;
   emptyMessage: string;
   onPressEdit?: () => void; // 없으면 편집 버튼 숨김
   onPressItem: (item: PortfolioItem) => void;
+  status?: PortfolioSectionStatus; // 없으면 ready
+  onRetry?: () => void; // error일 때 다시 시도
 };
 
 export function PortfolioSection({
@@ -26,7 +31,28 @@ export function PortfolioSection({
   emptyMessage,
   onPressEdit,
   onPressItem,
+  status = 'ready',
+  onRetry,
 }: PortfolioSectionProps) {
+  if (status !== 'ready') {
+    return (
+      <View style={S.section}>
+        {/* 아직 개수를 모르니 숨겨요 */}
+        <SectionHeader title="포트폴리오" onPressEdit={onPressEdit} />
+        {status === 'loading' ? (
+          <LoadingView variant="section" accessibilityLabel="포트폴리오 불러오는 중" />
+        ) : (
+          <ErrorView
+            variant="section"
+            title="포트폴리오를 불러오지 못했어요"
+            onRetry={() => onRetry?.()}
+            retryAccessibilityLabel="포트폴리오 다시 불러오기"
+          />
+        )}
+      </View>
+    );
+  }
+
   // 공개 순서대로, 숨긴 포트폴리오는 맨 뒤
   const sorted = [...items].sort(
     (a, b) => (a.showcaseOrder ?? HIDDEN_ORDER) - (b.showcaseOrder ?? HIDDEN_ORDER),

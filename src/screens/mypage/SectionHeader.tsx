@@ -7,7 +7,7 @@ const EDIT_BUTTON_HEIGHT = 36;
 
 type SectionHeaderProps = {
   title: string;
-  count: number;
+  count?: number; // 없으면 숨김 (불러오는 중처럼 아직 모를 때)
   onPressEdit?: () => void; // 없으면 편집 버튼 숨김
 };
 
@@ -17,9 +17,11 @@ export function SectionHeader({ title, count, onPressEdit }: SectionHeaderProps)
     <View style={S.wrap}>
       <Text variant="titleLg" accessibilityRole="header">
         {title}
-        <Text variant="titleLg" color="textFaint">
-          {` ${count}`}
-        </Text>
+        {count !== undefined && (
+          <Text variant="titleLg" color="textFaint">
+            {` ${count}`}
+          </Text>
+        )}
       </Text>
       {onPressEdit && (
         <Press

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { useMyProfile } from '@/api/profile';
+import { useMyPortfolioItems } from '@/api/portfolio';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { PortfolioDetailScreen, PortfolioNotFoundScreen } from '@/screens/portfolio-detail';
 import { getPublicProfile } from '@/screens/user-profile';
@@ -8,7 +8,7 @@ import { getPublicProfile } from '@/screens/user-profile';
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
 
 // userId가 있으면 다른 사람의 포트폴리오, 없으면 내 포트폴리오
-// 컴포넌트를 나눠서 내 프로필 조회는 내 포트폴리오일 때만 해요
+// 컴포넌트를 나눠서 내 포트폴리오 목록 조회는 내 포트폴리오일 때만 해요
 export default function PortfolioDetailRoute() {
   const params = useLocalSearchParams<{ id?: string | string[]; userId?: string | string[] }>();
   const id = first(params.id);
@@ -18,11 +18,12 @@ export default function PortfolioDetailRoute() {
 }
 
 function MyPortfolioDetail({ id }: { id?: string }) {
-  // 마이페이지에서 들어오면 이미 불러온 데이터를 바로 보여주고, 뒤에서 한 번 새로 받아와요
-  const { data: myProfile, isError, refetch } = useMyProfile();
+  // 마이페이지와 같은 포트폴리오 목록을 써요
+  // 마이페이지에서 들어오면 이미 불러온 목록을 바로 보여주고, 뒤에서 한 번 새로 받아와요
+  const { data: portfolioItems, isError, refetch } = useMyPortfolioItems();
 
   // 아직 데이터가 없을 때만 로딩 / 실패 화면
-  if (!myProfile) {
+  if (!portfolioItems) {
     if (!isError) return <LoadingView accessibilityLabel="포트폴리오 불러오는 중" />;
     return (
       <ErrorView
@@ -33,7 +34,7 @@ function MyPortfolioDetail({ id }: { id?: string }) {
     );
   }
 
-  const item = myProfile.profile?.portfolioItems.find((it) => String(it.id) === id);
+  const item = portfolioItems.find((it) => String(it.id) === id);
   if (!item) return <PortfolioNotFoundScreen />;
 
   return (

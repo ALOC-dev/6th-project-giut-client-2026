@@ -13,6 +13,7 @@ export type {
   ProfileTag,
   ProfileTagType,
 } from './myProfile';
-export { PortfolioSection } from './PortfolioSection';
+export { PortfolioSection, type PortfolioSectionStatus } from './PortfolioSection';
 export type { PostScrap, Scrap, ScrapKind, TeamScrap } from './scrap';
+export { getShowcaseItems } from './showcase';
 export { useSectionTabs } from './useSectionTabs';

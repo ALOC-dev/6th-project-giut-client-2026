@@ -7,9 +7,9 @@ import { color, radius, space, text } from '@/theme';
 
 import { ActivityHistorySection } from './ActivityHistorySection';
 import { MyPageHeader } from './MyPageHeader';
-import { MyProfileActions } from './MyProfileActions';
 import type { MyProfile, PortfolioItem } from './myProfile';
-import { PortfolioSection } from './PortfolioSection';
+import { MyProfileActions } from './MyProfileActions';
+import { PortfolioSection, type PortfolioSectionStatus } from './PortfolioSection';
 import { ProfileEmptyCard } from './ProfileEmptyCard';
 import type { Scrap } from './scrap';
 import { ScrapSection } from './ScrapSection';
@@ -27,6 +27,9 @@ const TAB_KEYS = TABS.map(({ key }) => key);
 
 type MyPageScreenProps = {
   myProfile: MyProfile;
+  portfolioItems: PortfolioItem[]; // 마이페이지에 보여줄 공개 포트폴리오 (공개 순서대로)
+  portfolioStatus: PortfolioSectionStatus;
+  onRetryPortfolio: () => void;
   scraps: Scrap[];
   onPressMenu: () => void;
   onPressCreateProfile: () => void;
@@ -42,6 +45,9 @@ type MyPageScreenProps = {
 
 export function MyPageScreen({
   myProfile,
+  portfolioItems,
+  portfolioStatus,
+  onRetryPortfolio,
   scraps,
   onPressMenu,
   onPressCreateProfile,
@@ -121,8 +127,12 @@ export function MyPageScreen({
         <View style={S.sections} onLayout={onSectionsLayout}>
           <View onLayout={onSectionLayout('portfolio')}>
             <PortfolioSection
-              items={profile?.portfolioItems ?? []}
-              count={summary.portfolioCount}
+              items={profile ? portfolioItems : []}
+              // 보이는 카드 수와 항상 같게 목록에서 세요
+              count={profile ? portfolioItems.length : 0}
+              // 프로필이 없으면 포트폴리오도 없어서 목록 상태와 상관없이 빈 상태를 보여줘요
+              status={profile ? portfolioStatus : 'ready'}
+              onRetry={onRetryPortfolio}
               emptyMessage={
                 profile
                   ? '아직 등록한 포트폴리오가 없어요'
