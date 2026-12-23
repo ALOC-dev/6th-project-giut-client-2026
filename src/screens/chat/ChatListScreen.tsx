@@ -1,6 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { Animated, Easing, FlatList, Platform, Pressable, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  FlatList,
+  Platform,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+} from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { BellIcon, BellOffIcon, LeaveIcon } from '@/components/icons';
 import { BottomSheet, Toast, useToast } from '@/components/ui';
@@ -8,8 +18,8 @@ import { color, duration, easing, layout, radius, space, text } from '@/theme';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatConfirmDialog, ChatMenuDivider, ChatMenuRow, ChatSwitch } from './ChatMenu';
 import { bake, useEnter, useLoop, useReducedMotion } from './motion';
-import { LIVE_MESSAGE, SAMPLE_ROOMS, fmtListTime } from './mocks';
-import type { ChatRoom } from './mocks';
+import { formatChatListTime, type ChatRoom } from './chatModel';
+import type { ChatLoadStatus } from './useChatRooms';
 
 export type OpenedRoom = {
   id: string;
@@ -19,20 +29,22 @@ export type OpenedRoom = {
 };
 
 type Props = {
-  rooms?: ChatRoom[];
-  empty?: boolean;
-  liveDemo?: boolean;
+  rooms: ChatRoom[];
+  status?: ChatLoadStatus;
+  refreshing?: boolean;
+  onRefresh?: () => Promise<boolean>;
+  onRetry?: () => void;
   onOpen?: (room: OpenedRoom) => void;
   onBrowse?: () => void;
   onMuteChange?: (id: string, muted: boolean) => void;
-  onLeave?: (id: string) => void;
+  onLeave?: (id: string) => Promise<void>;
+  onLeft?: (id: string) => void;
   topInset?: number;
 };
 
 type SheetKind = null | 'menu';
 type ConfirmKind = null | 'leave';
 
-const LIVE_MESSAGE_DELAY_MS = 3000;
 const LEAVE_COLLAPSE_DELAY_MS = 320;
 const MESSAGE_FLASH_DURATION_MS = 1200;
 const EMPTY_BOB_DURATION_MS = 3400;
@@ -40,16 +52,20 @@ const EMPTY_DOT_DURATION_MS = 1200;
 const EMPTY_CONTENT_TOP_OFFSET = 110;
 
 export default function ChatListScreen({
-  rooms: initial = SAMPLE_ROOMS,
-  empty = false,
-  liveDemo = true,
+  rooms,
+  status = 'ready',
+  refreshing = false,
+  onRefresh,
+  onRetry,
   onOpen,
   onBrowse,
   onMuteChange,
   onLeave,
+  onLeft,
   topInset = 0,
 }: Props) {
-  const [rooms, setRooms] = useState<ChatRoom[]>(() => initial.map((r) => ({ ...r })));
+  const [mutedIds, setMutedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const previousAt = useRef<Map<string, number> | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [freshN, setFreshN] = useState(0);
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -65,20 +81,16 @@ export default function ChatListScreen({
   }, [setConfirm]);
 
   useEffect(() => {
-    if (!liveDemo || empty) return;
-    const t = setTimeout(() => {
-      setRooms((rs) =>
-        rs.map((r) =>
-          r.id === LIVE_MESSAGE.id
-            ? { ...r, last: LIVE_MESSAGE.last, t: LIVE_MESSAGE.t, unread: r.unread + 1 }
-            : r,
-        ),
-      );
-      setFresh(LIVE_MESSAGE.id);
-      setFreshN((n) => n + 1);
-    }, LIVE_MESSAGE_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [liveDemo, empty]);
+    const previous = previousAt.current;
+    previousAt.current = new Map(rooms.map((room) => [room.id, room.at]));
+    if (!previous) return;
+    const updated = rooms
+      .filter((room) => room.at > (previous.get(room.id) ?? room.at))
+      .sort((a, b) => b.at - a.at)[0];
+    if (!updated) return;
+    setFresh(updated.id);
+    setFreshN((n) => n + 1);
+  }, [rooms]);
 
   useEffect(
     () => () => {
@@ -87,8 +99,14 @@ export default function ChatListScreen({
     [],
   );
 
-  const list = useMemo(() => (empty ? [] : [...rooms].sort((a, b) => b.t - a.t)), [rooms, empty]);
-  const tgt = rooms.find((r) => r.id === target);
+  const list = useMemo(
+    () =>
+      rooms
+        .map((room) => (mutedIds.has(room.id) ? { ...room, muted: true } : room))
+        .sort((a, b) => b.at - a.at),
+    [rooms, mutedIds],
+  );
+  const tgt = list.find((r) => r.id === target);
 
   const openMenu = (id: string) => {
     setTarget(id);
@@ -102,23 +120,38 @@ export default function ChatListScreen({
   const toggleMute = () => {
     if (!tgt) return;
     const m = !tgt.muted;
-    setRooms((rs) => rs.map((x) => (x.id === tgt.id ? { ...x, muted: m } : x)));
+    setMutedIds((current) => {
+      const next = new Set(current);
+      if (m) next.add(tgt.id);
+      else next.delete(tgt.id);
+      return next;
+    });
     onMuteChange?.(tgt.id, m);
     toast.show(m ? '이 채팅방 알림을 껐어요' : '이 채팅방 알림을 켰어요');
   };
-  const doLeave = () => {
+  const doLeave = async () => {
     if (!target) return;
     const id = target;
     setConfirm(null);
+    try {
+      await onLeave?.(id);
+    } catch {
+      toast.show('채팅방을 나가지 못했어요');
+      return;
+    }
     setLeaving(id);
     toast.show('채팅방을 나갔어요');
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
     leaveTimer.current = setTimeout(() => {
       leaveTimer.current = null;
       setLeaving(null);
-      setRooms((rs) => rs.filter((x) => x.id !== id));
-      onLeave?.(id);
+      onLeft?.(id);
     }, LEAVE_COLLAPSE_DELAY_MS);
+  };
+  const handleRefresh = async () => {
+    if (!onRefresh) return;
+    const ok = await onRefresh();
+    if (!ok) toast.show('채팅 목록을 불러오지 못했어요');
   };
 
   return (
@@ -146,12 +179,7 @@ export default function ChatListScreen({
             fresh={fresh === room.id ? freshN : 0}
             leaving={leaving === room.id}
             onPress={() => {
-              if (room.unread > 0) {
-                setRooms((rs) =>
-                  rs.map((item) => (item.id === room.id ? { ...item, unread: 0 } : item)),
-                );
-                setFresh(null);
-              }
+              if (fresh === room.id) setFresh(null);
               onOpen?.({
                 id: room.id,
                 name: room.name,
@@ -162,7 +190,25 @@ export default function ChatListScreen({
             onLongPress={() => openMenu(room.id)}
           />
         )}
-        ListEmptyComponent={<Empty onBrowse={onBrowse} />}
+        refreshControl={
+          onRefresh && status === 'ready' ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={color.textMuted}
+              colors={[color.brand]}
+            />
+          ) : undefined
+        }
+        ListEmptyComponent={
+          status === 'loading' ? (
+            <ListLoading />
+          ) : status === 'error' ? (
+            <ListError onRetry={onRetry} />
+          ) : (
+            <Empty onBrowse={onBrowse} />
+          )
+        }
       />
 
       <Toast {...toast.props} bottom={space[6]} />
@@ -375,7 +421,7 @@ function RoomRow({
             }}
           >
             <Text style={[text.meta, { color: color.textFaint, fontWeight: '500' }]}>
-              {fmtListTime(r.t)}
+              {formatChatListTime(r.at)}
             </Text>
             {has && (
               <Animated.View
@@ -476,6 +522,52 @@ function Empty({ onBrowse }: { onBrowse?: () => void }) {
         }}
       >
         <Text style={[text.bodyStrong, { color: color.brandStrong }]}>공모전 둘러보기</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function ListLoading() {
+  return (
+    <View style={{ alignItems: 'center', paddingTop: EMPTY_CONTENT_TOP_OFFSET }}>
+      <ActivityIndicator color={color.textMuted} accessibilityLabel="채팅 목록을 불러오는 중" />
+    </View>
+  );
+}
+
+function ListError({ onRetry }: { onRetry?: () => void }) {
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        paddingTop: EMPTY_CONTENT_TOP_OFFSET,
+        paddingHorizontal: space[8],
+      }}
+    >
+      <Text style={[text.titleLg, { color: color.ink }]}>채팅 목록을 불러오지 못했어요</Text>
+      <Text
+        style={[
+          text.body,
+          { color: color.textSecondary, fontWeight: '400', textAlign: 'center' },
+          { marginTop: space[2] },
+        ]}
+      >
+        잠시 후 다시 시도해 주세요.
+      </Text>
+      <Pressable
+        onPress={onRetry}
+        accessibilityRole="button"
+        style={{
+          marginTop: space[5],
+          height: layout.minimumTouchTargetSize,
+          paddingHorizontal: space[4.5],
+          borderRadius: radius.control,
+          backgroundColor: color.brandTint,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text style={[text.bodyStrong, { color: color.brandStrong }]}>다시 시도</Text>
       </Pressable>
     </View>
   );
