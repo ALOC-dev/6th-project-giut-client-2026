@@ -14,7 +14,7 @@ export default function PortfolioDetailRoute() {
   const userId = first(params.userId);
 
   // 훅은 조건 안에서 부를 수 없어서 다른 사람의 포트폴리오일 때도 불러요
-  // 마이페이지에서 들어오면 이미 불러온 데이터라 다시 요청하지 않아요
+  // 마이페이지에서 들어오면 이미 불러온 데이터를 바로 보여주고, 뒤에서 한 번 새로 받아와요
   const { data: myProfile, isError, refetch } = useMyProfile();
 
   // 내 포트폴리오인데 아직 데이터가 없을 때만 로딩 / 실패 화면

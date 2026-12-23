@@ -8,7 +8,9 @@ export const profileKeys = {
   me: () => [...profileKeys.all, 'me'] as const,
 };
 
-// 내 프로필 조회. 저장소에 있으면 그걸 쓰고, 없으면 서버에 요청해요
+// 내 프로필 조회
+// 저장소에 있으면 바로 보여주고, 화면이 열릴 때마다 뒤에서 한 번 새로 받아 최신 값으로 바꿔요
+// (staleTime 기본값 0). 저장소에 없으면 받아올 때까지 로딩 상태예요
 export function useMyProfile() {
   return useQuery({
     queryKey: profileKeys.me(),
@@ -17,7 +19,7 @@ export function useMyProfile() {
 }
 
 // 내 프로필 수정. 성공하면 서버가 돌려준 새 프로필로 저장소를 바로 바꿔요
-// 그래서 같은 데이터를 쓰는 마이페이지, 홈도 다시 요청하지 않고 새 값을 보여줘요
+// 그래서 같은 데이터를 쓰는 마이페이지, 홈도 조회 응답을 기다리지 않고 바로 새 값을 보여줘요
 export function useUpdateMyProfile() {
   const queryClient = useQueryClient();
 
