@@ -1,13 +1,12 @@
 import type { ActivityStatus, Profile, ProfileTag, UpdateMyProfileRequest } from '@/api/profile';
 
-import { toApiGrade } from './grades';
 import { fromRoleSelection, type RoleSelection } from './roles';
 
 export type { UpdateMyProfileRequest };
 
 // 편집 화면에서 고치는 값 (이름과 학과는 바꿀 수 없어서 없어요)
 export type ProfileForm = {
-  grade: number; // 화면 값 (5 = 5학년+, 6 = 졸업)
+  grade: number; // 1~4학년, 5 = 5학년+, 6 = 졸업
   activityStatus: ActivityStatus;
   roleSelection: RoleSelection;
   skills: ProfileTag[];
@@ -28,7 +27,7 @@ export function toUpdateProfileRequest(
 
   return {
     // 화면에서 고친 값
-    grade: toApiGrade(form.grade),
+    grade: form.grade,
     activityStatus: form.activityStatus,
     primaryRoles,
     roles,
