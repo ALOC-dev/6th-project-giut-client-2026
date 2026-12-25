@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { ProfileCard } from '@/components/profile/ProfileCard';
 import { FolderTabBar } from '@/components/tabs/FolderTabBar';
-import { Text, Toast, useToast } from '@/components/ui';
+import { ErrorView, Toast, useToast } from '@/components/ui';
 import {
   ActivityHistorySection,
   PortfolioSection,
@@ -141,9 +141,8 @@ export function UserProfileNotFoundScreen() {
   return (
     <View style={S.screen}>
       <DetailHeader background="surface" />
-      <View style={S.notFound}>
-        <Text variant="titleLg">존재하지 않는 프로필이에요.</Text>
-      </View>
+      {/* 다시 시도해도 같아서 버튼 없이 안내만 하고, 위 헤더로 돌아가요 */}
+      <ErrorView title="존재하지 않는 프로필이에요" body="삭제됐거나 볼 수 없는 프로필이에요." />
     </View>
   );
 }
@@ -164,10 +163,5 @@ const S = StyleSheet.create({
     paddingTop: space[4],
     paddingHorizontal: space[4],
     gap: space[8],
-  },
-  notFound: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

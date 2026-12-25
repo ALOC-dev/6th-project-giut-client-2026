@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
-import { Text } from '@/components/ui';
+import { ErrorView } from '@/components/ui';
 import type { PortfolioItem } from '@/screens/mypage';
 import { color, space } from '@/theme';
 
@@ -36,9 +36,11 @@ export function PortfolioNotFoundScreen() {
   return (
     <View style={S.screen}>
       <DetailHeader background="surface" />
-      <View style={S.notFound}>
-        <Text variant="titleLg">존재하지 않는 포트폴리오예요.</Text>
-      </View>
+      {/* 다시 시도해도 같아서 버튼 없이 안내만 하고, 위 헤더로 돌아가요 */}
+      <ErrorView
+        title="존재하지 않는 포트폴리오예요"
+        body="삭제됐거나 비공개로 바뀐 포트폴리오예요."
+      />
     </View>
   );
 }
@@ -51,10 +53,5 @@ const S = StyleSheet.create({
   content: {
     paddingTop: space[2],
     paddingBottom: space[8],
-  },
-  notFound: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
