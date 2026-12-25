@@ -1,7 +1,7 @@
-export { MOCK_EMPTY_PROFILE, MOCK_MY_PROFILE, MOCK_SCRAPS } from './mocks';
+export { MOCK_SCRAPS } from './mocks';
 export { ActivityHistorySection } from './ActivityHistorySection';
 export { MyPageScreen } from './MyPageScreen';
-export { getPrimaryRoleKey, getRoleKey, ROLE_CATALOG } from './myProfile';
+export { getPrimaryRoleKey, getRoleKey } from './myProfile';
 export type {
   ActivityCategory,
   ActivityHistory,
