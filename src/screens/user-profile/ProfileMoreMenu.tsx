@@ -1,0 +1,122 @@
+import { ExportIcon, FlagIcon, ProhibitIcon } from 'phosphor-react-native';
+import type { ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Text } from '@/components/ui';
+import { color, radius, shadowCompat, space } from '@/theme';
+
+// 상세 화면 헤더(DetailHeader)의 높이. 메뉴를 더보기 버튼 바로 아래에 띄우려고 써요
+const HEADER_HEIGHT = 52;
+const ICON_SIZE = 18;
+
+type ProfileMoreMenuProps = {
+  visible: boolean;
+  onClose: () => void;
+  onPressShare: () => void;
+  onPressBlock: () => void;
+  onPressReport: () => void;
+};
+
+// 다른 사용자 프로필의 더보기 메뉴. 헤더 오른쪽 위 더보기 버튼 아래에 펼쳐져요
+// 메뉴 밖을 누르거나 안드로이드 뒤로 가기를 누르면 닫혀요
+export function ProfileMoreMenu({
+  visible,
+  onClose,
+  onPressShare,
+  onPressBlock,
+  onPressReport,
+}: ProfileMoreMenuProps) {
+  const insets = useSafeAreaInsets();
+
+  // 항목을 누르면 메뉴를 먼저 닫고 할 일을 해요
+  const select = (action: () => void) => () => {
+    onClose();
+    action();
+  };
+
+  return (
+    <Modal
+      transparent
+      visible={visible}
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="메뉴 닫기"
+      />
+      <View
+        accessibilityRole="menu"
+        style={[S.menu, { top: insets.top + HEADER_HEIGHT - space[1] }]}
+      >
+        <MenuItem
+          label="공유하기"
+          icon={<ExportIcon size={ICON_SIZE} color={color.ink} />}
+          onPress={select(onPressShare)}
+        />
+        <MenuItem
+          label="차단하기"
+          icon={<ProhibitIcon size={ICON_SIZE} color={color.ink} />}
+          onPress={select(onPressBlock)}
+        />
+        <MenuItem
+          label="신고하기"
+          danger
+          icon={<FlagIcon size={ICON_SIZE} color={color.danger} />}
+          onPress={select(onPressReport)}
+        />
+      </View>
+    </Modal>
+  );
+}
+
+type MenuItemProps = {
+  label: string;
+  icon: ReactNode;
+  danger?: boolean; // 빨간 글자
+  onPress: () => void;
+};
+
+function MenuItem({ label, icon, danger = false, onPress }: MenuItemProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="menuitem"
+      accessibilityLabel={label}
+      style={({ pressed }) => [S.item, pressed && S.itemPressed]}
+    >
+      <Text variant="body" color={danger ? 'danger' : 'ink'}>
+        {label}
+      </Text>
+      {icon}
+    </Pressable>
+  );
+}
+
+const S = StyleSheet.create({
+  menu: {
+    position: 'absolute',
+    right: space[3],
+    minWidth: 160,
+    paddingVertical: space[1],
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    backgroundColor: color.surface,
+    ...shadowCompat.menu,
+  },
+  item: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space[4],
+    paddingHorizontal: space[4],
+  },
+  itemPressed: {
+    backgroundColor: color.surfaceMuted,
+  },
+});

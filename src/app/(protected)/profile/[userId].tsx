@@ -44,8 +44,10 @@ function UserProfile({ userId }: { userId: number }) {
       onPressRecommend={async () => {
         await recommend(!detail.recommended);
       }}
-      // TODO: 공유 / 신고 / 차단 메뉴 추가
-      onPressMore={() => {}}
+      // TODO: 3단계에서 차단 확인 창과 차단 요청 연결
+      onPressBlock={() => {}}
+      // TODO: 4단계에서 신고 화면으로 이동
+      onPressReport={() => {}}
       // TODO: 팀 제안 화면이 생기면 이동
       onPressPropose={() => {}}
       onPressMessage={async () => {

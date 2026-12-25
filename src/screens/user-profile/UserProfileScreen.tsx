@@ -13,6 +13,7 @@ import {
 } from '@/screens/mypage';
 import { color, space } from '@/theme';
 
+import { ProfileMoreMenu } from './ProfileMoreMenu';
 import type { PublicProfileDetail } from './publicProfile';
 import { UserProfileActions } from './UserProfileActions';
 
@@ -29,7 +30,8 @@ type UserProfileScreenProps = {
   detail: PublicProfileDetail;
   // 추천하기, 추천 취소. 화면은 detail의 추천 상태를 그대로 보여주고, 실패하면 던져요
   onPressRecommend: () => Promise<void>;
-  onPressMore: () => void;
+  onPressBlock: () => void;
+  onPressReport: () => void;
   onPressPropose: () => void;
   onPressMessage: () => Promise<void>;
   onPressPortfolio: (item: PortfolioItem) => void;
@@ -38,7 +40,8 @@ type UserProfileScreenProps = {
 export function UserProfileScreen({
   detail,
   onPressRecommend,
-  onPressMore,
+  onPressBlock,
+  onPressReport,
   onPressPropose,
   onPressMessage,
   onPressPortfolio,
@@ -60,6 +63,8 @@ export function UserProfileScreen({
       setMessageLoading(false);
     }
   };
+
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // 요청 중에 다시 누르면 무시해요. 누르자마자 바뀐 모양은 저장소에서 바로 보여줘요
   const recommendPending = useRef(false);
@@ -92,7 +97,15 @@ export function UserProfileScreen({
         background="surface"
         recommended={detail.recommended}
         onPressRecommend={() => void handlePressRecommend()}
-        onPressMore={onPressMore}
+        onPressMore={() => setMenuOpen(true)}
+      />
+      <ProfileMoreMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        // TODO: 프로필 공유 이슈에서 공유 링크 발급과 연결
+        onPressShare={() => toast.show('준비 중이에요')}
+        onPressBlock={onPressBlock}
+        onPressReport={onPressReport}
       />
 
       {/* stickyHeaderIndices가 순서를 세기 때문에 [프로필, 탭, 구역들] 순서를 지켜요 */}
