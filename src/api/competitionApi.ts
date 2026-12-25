@@ -88,11 +88,14 @@ export type CompetitionPage = {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
 const toDate = (dateTime: string | null) => {
   if (!dateTime) return null;
-  const date = new Date(dateTime);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const time = new Date(dateTime).getTime();
+  if (Number.isNaN(time)) return null;
+  const kst = new Date(time + KST_OFFSET_MS);
+  return `${kst.getUTCFullYear()}-${pad(kst.getUTCMonth() + 1)}-${pad(kst.getUTCDate())}`;
 };
 
 export function toContest(response: PublicCompetitionResponse): Contest {

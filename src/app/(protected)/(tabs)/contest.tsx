@@ -39,9 +39,14 @@ export default function ContestListRoute() {
   const abortRef = useRef<AbortController | null>(null);
   const loadingMoreRef = useRef(false);
   const bookmarkedRef = useRef(new Set<string>());
+  const contestsRef = useRef<Contest[]>([]);
   const scrapSeqRef = useRef(new Map<string, number>());
   const scrapQueueRef = useRef(new Map<string, Promise<unknown>>());
   const { show: showToast, props: toastProps } = useToast();
+
+  useEffect(() => {
+    contestsRef.current = contests;
+  }, [contests]);
 
   // 홈에서 분야를 눌러 들어오면 그 분야 탭을 열어요 (activity: 'ALL'이면 전체)
   const params = useLocalSearchParams<{ activity?: string | string[]; key?: string | string[] }>();
@@ -122,6 +127,9 @@ export default function ContestListRoute() {
       } catch {
         if (requestId === requestIdRef.current && !controller.signal.aborted) {
           setLoadError(true);
+          if (refresh && contestsRef.current.length > 0) {
+            showToast('목록을 새로고침하지 못했어요.');
+          }
         }
       } finally {
         if (requestId === requestIdRef.current) {
@@ -130,7 +138,7 @@ export default function ContestListRoute() {
         }
       }
     },
-    [currentQuery, syncBookmarks],
+    [currentQuery, showToast, syncBookmarks],
   );
 
   useEffect(() => {
@@ -200,8 +208,10 @@ export default function ContestListRoute() {
           setLoadMoreError(true);
         }
       } finally {
-        loadingMoreRef.current = false;
-        if (requestId === requestIdRef.current) setLoadingMore(false);
+        if (requestId === requestIdRef.current) {
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+        }
       }
     },
     [currentQuery, hasNext, loadMoreError, loading, refreshing, syncBookmarks],
@@ -303,6 +313,10 @@ export default function ContestListRoute() {
     [applyBookmark, showToast],
   );
 
+  const refresh = useCallback(() => void loadFirstPage(true), [loadFirstPage]);
+  const retry = useCallback(() => void loadFirstPage(), [loadFirstPage]);
+  const loadMore = useCallback(() => void loadNextPage(), [loadNextPage]);
+  const retryLoadMore = useCallback(() => void loadNextPage(true), [loadNextPage]);
   const openHome = useCallback(() => router.navigate('/'), []);
   const openContest = useCallback(
     (contest: Contest) => router.push({ pathname: '/contest/[id]', params: { id: contest.id } }),
@@ -320,10 +334,10 @@ export default function ContestListRoute() {
       activityRequest={activityRequest}
       savedIds={bookmarkedIds}
       toast={toastProps}
-      onRefresh={() => void loadFirstPage(true)}
-      onLoadMore={() => void loadNextPage()}
-      onRetryLoadMore={() => void loadNextPage(true)}
-      onRetry={() => void loadFirstPage()}
+      onRefresh={refresh}
+      onLoadMore={loadMore}
+      onRetryLoadMore={retryLoadMore}
+      onRetry={retry}
       onActivityTypeChange={changeActivityType}
       onFilterChange={changeFilter}
       onSortChange={changeSort}

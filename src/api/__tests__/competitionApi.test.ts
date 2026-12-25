@@ -63,7 +63,7 @@ describe('competition API', () => {
     });
   });
 
-  it('maps UTC application dates to the local (KST) calendar day', () => {
+  it('maps UTC application dates to the KST calendar day', () => {
     expect(
       toContest({
         ...competition,
@@ -75,6 +75,23 @@ describe('competition API', () => {
       activityTo: '2026-10-07',
       deadline: '2026-10-07',
     });
+  });
+
+  it('uses the KST calendar day regardless of the device time zone', () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+
+    try {
+      expect(
+        toContest({
+          ...competition,
+          applicationStartAt: '2026-10-06T14:59:59Z',
+          applicationEndAt: '2026-10-06T15:00:00Z',
+        }),
+      ).toMatchObject({ activityFrom: '2026-10-06', activityTo: '2026-10-07' });
+    } finally {
+      process.env.TZ = originalTimeZone;
+    }
   });
 
   it('adds a scrap with POST and returns the server state', async () => {
