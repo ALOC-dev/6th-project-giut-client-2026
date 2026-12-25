@@ -70,22 +70,13 @@ export function countHubFilters(filter: HubFilter) {
   );
 }
 
-export function matchesHubQuery(person: Person, query: string) {
-  const normalized = query.trim().toLocaleLowerCase('ko');
-  if (!normalized) return true;
-
-  return [person.name, person.dept, person.bio, person.tags.join(' ')]
-    .join(' ')
-    .toLocaleLowerCase('ko')
-    .includes(normalized);
-}
-
 export function toHubQuery(filter: HubFilter): Omit<PublicProfileListParams, 'page'> {
   return {
     primaryRole: filter.role ? ROLE_CODE[filter.role] : undefined,
     activityStatus: filter.status ? STATUS_CODE[filter.status] : undefined,
     grades: filter.grades.map((grade) => GRADES.indexOf(grade) + 1),
     departments: [...filter.depts],
+    keyword: filter.query.trim() || undefined,
   };
 }
 

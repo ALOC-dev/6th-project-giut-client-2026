@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -77,5 +78,6 @@ export function usePublicProfiles(filters: Omit<PublicProfileListParams, 'page'>
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.hasNext && lastPage.profiles.length > 0 ? lastPage.page + 1 : undefined,
+    placeholderData: keepPreviousData,
   });
 }

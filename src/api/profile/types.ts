@@ -184,4 +184,5 @@ export type PublicProfileListParams = {
   activityStatus?: ActivityStatus;
   grades?: number[];
   departments?: string[];
+  keyword?: string;
 };

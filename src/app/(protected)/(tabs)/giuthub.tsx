@@ -23,7 +23,7 @@ export default function GiutHubScreen() {
   const query = useMemo(() => toHubQuery(filter), [filter]);
   const profiles = usePublicProfiles(query);
   const departments = useDepartmentNames();
-  const { fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = profiles;
+  const { fetchNextPage, hasNextPage, isFetchingNextPage, isPlaceholderData, refetch } = profiles;
 
   const people = useMemo(() => {
     const seen = new Set<string>();
@@ -46,8 +46,8 @@ export default function GiutHubScreen() {
   }, [refetch]);
 
   const handleLoadMore = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+    if (hasNextPage && !isFetchingNextPage && !isPlaceholderData) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isPlaceholderData]);
 
   return (
     <HubScreen

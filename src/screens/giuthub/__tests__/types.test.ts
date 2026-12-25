@@ -1,6 +1,6 @@
 import type { PublicProfileSummary } from '@/api/profile';
 
-import { EMPTY_HUB_FILTER, countHubFilters, matchesHubQuery, toHubQuery, toPerson } from '../types';
+import { EMPTY_HUB_FILTER, countHubFilters, toHubQuery, toPerson } from '../types';
 
 const profile: PublicProfileSummary = {
   userId: 7,
@@ -51,20 +51,23 @@ describe('giuthub model', () => {
         status: '팀 찾는 중',
         grades: ['1학년', '졸업생'],
         depts: ['경영학부'],
-        query: '무시',
+        query: '  React  ',
       }),
     ).toEqual({
       primaryRole: 'MARKETING',
       activityStatus: 'LOOKING_FOR_TEAM',
       grades: [1, 6],
       departments: ['경영학부'],
+      keyword: 'React',
     });
     expect(toHubQuery(EMPTY_HUB_FILTER)).toEqual({
       primaryRole: undefined,
       activityStatus: undefined,
       grades: [],
       departments: [],
+      keyword: undefined,
     });
+    expect(toHubQuery({ ...EMPTY_HUB_FILTER, query: '   ' }).keyword).toBeUndefined();
   });
 
   it('counts selected filters without the search query', () => {
@@ -77,13 +80,5 @@ describe('giuthub model', () => {
         query: '검색',
       }),
     ).toBe(4);
-  });
-
-  it('matches the search query against name, department, bio and tags', () => {
-    const person = toPerson(profile);
-    expect(matchesHubQuery(person, '  ')).toBe(true);
-    expect(matchesHubQuery(person, 'figma')).toBe(true);
-    expect(matchesHubQuery(person, '컴퓨터')).toBe(true);
-    expect(matchesHubQuery(person, '마케팅')).toBe(false);
   });
 });
