@@ -4,7 +4,29 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { rememberStudentVerification, StudentVerifyScreen } from '@/screens/student-verify';
+import { getApiErrorMessage, sendUniversityEmailCode, verifyUniversityEmailCode } from '@/api';
+import {
+  rememberStudentVerification,
+  type StudentVerifyResult,
+  StudentVerifyScreen,
+} from '@/screens/student-verify';
+
+async function toVerifyResult(request: Promise<unknown>): Promise<StudentVerifyResult> {
+  try {
+    await request;
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: getApiErrorMessage(error) ?? undefined };
+  }
+}
+
+function requestCode(email: string) {
+  return toVerifyResult(sendUniversityEmailCode(email));
+}
+
+function verifyCode(email: string, code: string) {
+  return toVerifyResult(verifyUniversityEmailCode(email, code));
+}
 
 export default function StudentVerifyRoute() {
   const insets = useSafeAreaInsets();
@@ -57,6 +79,8 @@ export default function StudentVerifyRoute() {
         allowRemoval={allowRemoval}
         onExit={handleExit}
         onLater={handleExit}
+        onRequestCode={requestCode}
+        onVerify={verifyCode}
         onVerified={rememberStudentVerification}
         onDone={handleFinish}
       />

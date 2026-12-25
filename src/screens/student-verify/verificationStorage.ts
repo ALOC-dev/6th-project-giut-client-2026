@@ -13,3 +13,7 @@ export async function hasCompletedStudentVerification() {
 export async function rememberStudentVerification() {
   await AsyncStorage.setItem(STUDENT_VERIFICATION_COMPLETED_KEY, 'true');
 }
+
+export async function forgetStudentVerification() {
+  await AsyncStorage.removeItem(STUDENT_VERIFICATION_COMPLETED_KEY);
+}
