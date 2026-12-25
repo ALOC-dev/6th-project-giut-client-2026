@@ -205,6 +205,7 @@ export const studentVerifyStyles = StyleSheet.create({
     bottom: 0,
     left: 0,
     opacity: 0,
+    pointerEvents: 'none',
   },
   timerRow: {
     flexDirection: 'row',

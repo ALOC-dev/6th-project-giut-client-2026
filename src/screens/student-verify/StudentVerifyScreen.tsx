@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { CaretLeftIcon, LockKeyIcon } from 'phosphor-react-native';
 import { usePreventRemove } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import {
   Easing,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   TextInput,
   View,
@@ -249,6 +251,23 @@ export default function StudentVerifyScreen({
     setStep('done');
   }, [canVerify, clearStatusTimer, code, email, onVerify, stopTimer]);
 
+  const changeCode = useCallback((value: string) => {
+    setCode(value.replace(/\D/g, '').slice(0, 6));
+    setCodeError(false);
+    setCodeStatus('idle');
+  }, []);
+
+  const focusCodeInput = useCallback(() => {
+    codeInputRef.current?.focus();
+  }, []);
+
+  const pasteCode = useCallback(async () => {
+    const pasted = await Clipboard.getStringAsync().catch(() => '');
+    if (!mountedRef.current || !/\d/.test(pasted)) return;
+    changeCode(pasted);
+    codeInputRef.current?.focus();
+  }, [changeCode]);
+
   const goBack = useCallback(() => {
     if (step === 'code') {
       requestVersionRef.current += 1;
@@ -397,7 +416,12 @@ export default function StudentVerifyScreen({
             </Text>
 
             <Shake count={codeError ? shakeCount : 0} style={styles.codeArea}>
-              <View style={styles.codeRow}>
+              <Pressable
+                accessible={false}
+                onPress={focusCodeInput}
+                onLongPress={pasteCode}
+                style={styles.codeRow}
+              >
                 {[0, 1, 2, 3, 4, 5].map((index) => (
                   <CodeCell
                     key={index}
@@ -406,15 +430,11 @@ export default function StudentVerifyScreen({
                     hasError={codeError}
                   />
                 ))}
-              </View>
+              </Pressable>
               <TextInput
                 ref={codeInputRef}
                 value={code}
-                onChangeText={(value) => {
-                  setCode(value.replace(/\D/g, '').slice(0, 6));
-                  setCodeError(false);
-                  setCodeStatus('idle');
-                }}
+                onChangeText={changeCode}
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
                 autoComplete="sms-otp"
