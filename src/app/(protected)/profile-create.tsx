@@ -1,6 +1,12 @@
 import { router, Stack } from 'expo-router';
 
-import { useAllProfileRoles, useCreateSkillTag, useDepartments, useSkillTags } from '@/api/profile';
+import {
+  useAllProfileRoles,
+  useCreateMyProfile,
+  useCreateSkillTag,
+  useDepartments,
+  useSkillTags,
+} from '@/api/profile';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { ProfileCreateScreen } from '@/screens/profile-create';
 import { toRoleOptions } from '@/screens/profile-edit';
@@ -11,6 +17,7 @@ export default function ProfileCreateRoute() {
   const roles = useAllProfileRoles();
   const skills = useSkillTags();
   const { mutateAsync: createSkill } = useCreateSkillTag();
+  const { mutateAsync: createProfile } = useCreateMyProfile();
 
   // 단계 중간에 목록이 비어 보이지 않게, 선택지(학과, 세부 역할, 기술 스택)를 모두 받은 뒤에 시작해요
   if (!departments.data || !roles.data || !skills.data) {
@@ -42,6 +49,10 @@ export default function ProfileCreateRoute() {
         onCreateSkill={async (name, relatedRoleCodes) => {
           const { skill } = await createSkill({ name, relatedRoleCodes });
           return skill;
+        }}
+        // 성공하면 useCreateMyProfile이 저장소를 새 프로필로 바꿔서 마이페이지, 홈에도 바로 보여요
+        onCreateProfile={async (request) => {
+          await createProfile(request);
         }}
         // TODO: 포트폴리오 추가 화면이 생기면 이동
         onPressPortfolio={() => router.replace('/my')}

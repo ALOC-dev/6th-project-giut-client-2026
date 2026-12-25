@@ -1,7 +1,8 @@
 import { usePreventRemove } from 'expo-router';
 import { CaretLeftIcon } from 'phosphor-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { CreateMyProfileRequest } from '@/api/profile';
 import { Button, Press, Text } from '@/components/ui';
 import type { ProfileTag } from '@/screens/mypage/myProfile';
 import {
@@ -26,6 +28,7 @@ import { StepTransition } from '@/screens/team-create/TeamCreateParts';
 import { color, space } from '@/theme';
 
 import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone';
+import { toCreateProfileRequest } from './profileCreateRequest';
 import { StepBio } from './StepBio';
 import { StepDepartment } from './StepDepartment';
 import { StepName } from './StepName';
@@ -47,6 +50,8 @@ type ProfileCreateScreenProps = {
   skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
   // 직접 입력한 기술 스택 추가. 실패하면 던지고, 안내는 기술 스택 선택이 해요
   onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
+  // 프로필 만들기 요청. 실패하면 던지고, 안내는 이 화면이 해요
+  onCreateProfile: (request: CreateMyProfileRequest) => Promise<void>;
   onPressPortfolio: () => void;
   onPressHome: () => void;
 };
@@ -57,6 +62,7 @@ export function ProfileCreateScreen({
   roleOptions,
   skillOptions,
   onCreateSkill,
+  onCreateProfile,
   onPressPortfolio,
   onPressHome,
 }: ProfileCreateScreenProps) {
@@ -83,11 +89,16 @@ export function ProfileCreateScreen({
   const [skills, setSkills] = useState<ProfileTag[]>([]);
   const [bio, setBio] = useState('');
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>('LOOKING_FOR_TEAM');
+  // 프로필 만들기 요청을 보내는 중. 두 번 보내지 않게, 그동안은 단계도 못 옮겨요
+  // state는 버튼 모양(로딩)용이고, 화면이 다시 그려지기 전의 빠른 두 번 누름은 ref로 막아요
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
   const [leaving, setLeaving] = useState(false);
   const hasInput = name.trim().length > 0;
   usePreventRemove(!completed && !leaving && (step > 1 || hasInput), ({ repeat }) => {
+    if (submitting) return;
     if (step > 1) {
       moveTo(step - 1);
       return;
@@ -110,10 +121,37 @@ export function ProfileCreateScreen({
   };
   const canContinue = canContinueByStep[current.key] ?? true;
 
-  const handleNext = () => {
-    if (!canContinue) return;
-    // TODO: 6단계에서 넘어갈 때 프로필 생성 요청
-    moveTo(step + 1);
+  const handleNext = async () => {
+    if (!canContinue || submitting) return;
+    if (step < STEP_COUNT) {
+      moveTo(step + 1);
+      return;
+    }
+
+    // 마지막 단계: 프로필을 만들고, 성공하면 완성 화면으로
+    // 학과와 학년은 2단계에서 골라야 넘어오지만, 타입에는 없을 수도 있어서 한 번 더 확인해요
+    if (!department || grade === undefined || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await onCreateProfile(
+        toCreateProfileRequest({
+          name,
+          department,
+          grade,
+          roleSelection,
+          skills,
+          bio,
+          activityStatus,
+        }),
+      );
+      moveTo(step + 1);
+    } catch {
+      Alert.alert('프로필을 만들지 못했어요', '잠시 후 다시 시도해 주세요');
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   // 나중에 할게요: 고르지 않아도 다음 단계로 넘어가요. 이미 고른 건 그대로 둬요
@@ -122,7 +160,7 @@ export function ProfileCreateScreen({
   const renderStep = () => {
     switch (current.key) {
       case 'name':
-        return <StepName value={name} onChange={setName} onSubmit={handleNext} />;
+        return <StepName value={name} onChange={setName} onSubmit={() => void handleNext()} />;
       case 'department':
         return (
           <StepDepartment
@@ -175,6 +213,7 @@ export function ProfileCreateScreen({
             {step > 1 && (
               <Press
                 onPress={() => moveTo(step - 1)}
+                disabled={submitting}
                 accessibilityRole="button"
                 accessibilityLabel="이전 단계로 이동"
                 style={S.backButton}
@@ -230,7 +269,8 @@ export function ProfileCreateScreen({
               <Button
                 label={step === STEP_COUNT ? '프로필 완성하기' : '다음'}
                 disabled={!canContinue}
-                onPress={handleNext}
+                loading={submitting}
+                onPress={() => void handleNext()}
               />
             </>
           )}
