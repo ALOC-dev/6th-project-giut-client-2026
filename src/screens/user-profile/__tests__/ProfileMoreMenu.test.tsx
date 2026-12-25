@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ProfileMoreMenu } from '../ProfileMoreMenu';
@@ -41,16 +42,46 @@ describe('ProfileMoreMenu', () => {
     ]);
   });
 
-  it('closes the menu and then runs the chosen item', async () => {
+  it('on iOS, runs the chosen item only after the menu has fully closed', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
     const { result, onClose, onPressShare, onPressBlock, onPressReport } = renderMenu();
     const { getByRole } = await result;
 
     await fireEvent.press(getByRole('menuitem', { name: '차단하기' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onPressBlock).not.toHaveBeenCalled();
+
+    // 메뉴가 다 닫히면 iOS가 onDismiss를 불러요
+    await fireEvent(getByRole('button', { name: '메뉴 닫기' }), 'dismiss');
+
     expect(onPressBlock).toHaveBeenCalledTimes(1);
     expect(onPressShare).not.toHaveBeenCalled();
     expect(onPressReport).not.toHaveBeenCalled();
+  });
+
+  it('on iOS, closing by the outside runs nothing after dismiss', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const { result, onPressShare, onPressBlock, onPressReport } = renderMenu();
+    const { getByRole } = await result;
+
+    await fireEvent.press(getByRole('button', { name: '메뉴 닫기' }));
+    await fireEvent(getByRole('button', { name: '메뉴 닫기' }), 'dismiss');
+
+    expect(onPressShare).not.toHaveBeenCalled();
+    expect(onPressBlock).not.toHaveBeenCalled();
+    expect(onPressReport).not.toHaveBeenCalled();
+  });
+
+  it('on Android, closes the menu and runs the chosen item right away', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const { result, onClose, onPressBlock } = renderMenu();
+    const { getByRole } = await result;
+
+    await fireEvent.press(getByRole('menuitem', { name: '차단하기' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onPressBlock).toHaveBeenCalledTimes(1);
   });
 
   it('closes when the outside is pressed', async () => {

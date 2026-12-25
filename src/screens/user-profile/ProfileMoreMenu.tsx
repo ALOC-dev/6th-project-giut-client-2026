@@ -1,6 +1,6 @@
 import { ExportIcon, FlagIcon, ProhibitIcon } from 'phosphor-react-native';
-import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { type ReactNode, useRef } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui';
@@ -30,9 +30,20 @@ export function ProfileMoreMenu({
   const insets = useSafeAreaInsets();
 
   // 항목을 누르면 메뉴를 먼저 닫고 할 일을 해요
-  const select = (action: () => void) => () => {
+  // iOS는 메뉴가 사라지는 중에 알림(차단 확인)을 띄우면 알림이 무시될 수 있어서,
+  // 메뉴가 다 닫힌 뒤(onDismiss, iOS에서만 불려요)에 실행해요. 안드로이드는 바로 실행해요
+  const pendingAction = useRef<() => void>(undefined);
+
+  const select = (action: () => void) => {
     onClose();
-    action();
+    if (Platform.OS === 'ios') pendingAction.current = action;
+    else action();
+  };
+
+  const handleDismiss = () => {
+    const action = pendingAction.current;
+    pendingAction.current = undefined;
+    action?.();
   };
 
   return (
@@ -42,6 +53,7 @@ export function ProfileMoreMenu({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}
+      onDismiss={handleDismiss}
     >
       <Pressable
         style={StyleSheet.absoluteFill}
@@ -56,18 +68,18 @@ export function ProfileMoreMenu({
         <MenuItem
           label="공유하기"
           icon={<ExportIcon size={ICON_SIZE} color={color.ink} />}
-          onPress={select(onPressShare)}
+          onPress={() => select(onPressShare)}
         />
         <MenuItem
           label="차단하기"
           icon={<ProhibitIcon size={ICON_SIZE} color={color.ink} />}
-          onPress={select(onPressBlock)}
+          onPress={() => select(onPressBlock)}
         />
         <MenuItem
           label="신고하기"
           danger
           icon={<FlagIcon size={ICON_SIZE} color={color.danger} />}
-          onPress={select(onPressReport)}
+          onPress={() => select(onPressReport)}
         />
       </View>
     </Modal>
