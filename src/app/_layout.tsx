@@ -5,6 +5,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { queryClient } from '@/api/queryClient';
+import { installDevWarningFilter } from '@/utils/devWarningFilter';
+
+if (__DEV__) installDevWarningFilter();
 
 export default function RootLayout() {
   return (
