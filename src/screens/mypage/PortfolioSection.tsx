@@ -10,12 +10,13 @@ import { S } from './PortfolioSection.styles';
 import { SectionHeader } from './SectionHeader';
 
 const CAPTION_MAX_LINES = 2;
-const HIDDEN_ORDER = Number.MAX_SAFE_INTEGER;
 
 // ready: 목록을 보여줘요 / loading: 불러오는 중 / error: 불러오지 못함
 export type PortfolioSectionStatus = 'ready' | 'loading' | 'error';
 
 type PortfolioSectionProps = {
+  // 보여줄 순서대로 넘겨요. 이 컴포넌트는 다시 정렬하지 않아요
+  // 마이페이지는 getShowcaseItems로, 공개 프로필은 서버가 공개 순서대로 줘요
   items: PortfolioItem[];
   count: number;
   emptyMessage: string;
@@ -53,12 +54,9 @@ export function PortfolioSection({
     );
   }
 
-  // 공개 순서대로, 숨긴 포트폴리오는 맨 뒤
-  const sorted = [...items].sort(
-    (a, b) => (a.showcaseOrder ?? HIDDEN_ORDER) - (b.showcaseOrder ?? HIDDEN_ORDER),
-  );
-  const featured = sorted.find((item) => item.representative);
-  const others = sorted.filter((item) => item !== featured);
+  // 대표 포트폴리오는 맨 위 큰 카드로, 나머지는 받은 순서대로 목록에
+  const featured = items.find((item) => item.representative);
+  const others = items.filter((item) => item !== featured);
 
   return (
     <View style={S.section}>
