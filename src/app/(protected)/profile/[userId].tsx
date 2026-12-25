@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { createPersonalChatRoom } from '@/api/chatApi';
 import { getApiErrorStatus } from '@/api/errors';
-import { usePublicProfile } from '@/api/profile';
+import { useBlockUser, usePublicProfile, useRecommendProfile } from '@/api/profile';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { toChatField } from '@/screens/chat';
 import { getPrimaryRoleKey } from '@/screens/mypage';
@@ -20,6 +20,8 @@ export default function UserProfileRoute() {
 
 function UserProfile({ userId }: { userId: number }) {
   const { data: detail, error, isError, refetch } = usePublicProfile(userId);
+  const { mutateAsync: recommend } = useRecommendProfile(userId);
+  const { mutateAsync: block } = useBlockUser(userId);
 
   // 아직 데이터가 없을 때만 로딩 / 실패 화면
   if (!detail) {
@@ -39,8 +41,18 @@ function UserProfile({ userId }: { userId: number }) {
     <UserProfileScreen
       key={userId}
       detail={detail}
-      // TODO: 공유 / 신고 / 차단 메뉴 추가
-      onPressMore={() => {}}
+      // 지금 추천했으면 취소, 아니면 추천. 화면에는 저장소를 먼저 바꿔서 바로 보여줘요
+      onPressRecommend={async () => {
+        await recommend(!detail.recommended);
+      }}
+      // 차단하면 더 이상 볼 수 없는 프로필이라 이전 화면으로 돌아가요
+      onPressBlock={async () => {
+        await block();
+        router.back();
+      }}
+      onPressReport={() =>
+        router.push({ pathname: '/profile/report/[userId]', params: { userId: String(userId) } })
+      }
       // TODO: 팀 제안 화면이 생기면 이동
       onPressPropose={() => {}}
       onPressMessage={async () => {

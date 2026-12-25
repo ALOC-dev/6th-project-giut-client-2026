@@ -17,15 +17,29 @@ export {
   usePublicProfiles,
   useUpdateMyProfile,
 } from './profileQueries';
-export { usePublicProfile } from './publicProfileQueries';
-export { getPublicProfiles, PUBLIC_PROFILE_PAGE_SIZE } from './publicProfileApi';
+export {
+  blockUser,
+  cancelProfileRecommendation,
+  getPublicProfiles,
+  PUBLIC_PROFILE_PAGE_SIZE,
+  recommendProfile,
+  reportProfile,
+} from './publicProfileApi';
+export {
+  useBlockUser,
+  usePublicProfile,
+  useRecommendProfile,
+  useReportProfile,
+} from './publicProfileQueries';
 export type {
   ActivityCategory,
   ActivityHistory,
   ActivityStatus,
+  BlockStatus,
   CodeName,
   CollegeDepartments,
   CreateMyProfileRequest,
+  CreateProfileReportRequest,
   CreateSkillTagRequest,
   CreateSkillTagResponse,
   DepartmentList,
@@ -38,8 +52,11 @@ export type {
   ProfileTag,
   ProfileTagList,
   ProfileTagOption,
+  ProfileReport,
+  ProfileReportReason,
   ProfileTagType,
   PublicProfileListParams,
   PublicProfileSummary,
+  RecommendationStatus,
   UpdateMyProfileRequest,
 } from './types';
