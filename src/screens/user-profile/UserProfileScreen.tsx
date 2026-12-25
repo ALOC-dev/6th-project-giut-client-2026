@@ -67,7 +67,21 @@ export function UserProfileScreen({
 
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // 차단 요청 중에는 메뉴에서 다시 눌러도 무시해요. 성공하면 화면을 떠나니까 실패했을 때만 풀어요
+  const blockPending = useRef(false);
+  const block = async () => {
+    if (blockPending.current) return;
+    blockPending.current = true;
+    try {
+      await onPressBlock();
+    } catch {
+      blockPending.current = false;
+      toast.show('차단하지 못했어요');
+    }
+  };
+
   const handlePressBlock = () => {
+    if (blockPending.current) return;
     Alert.alert(
       `${detail.nickname}님을 차단할까요?`,
       '차단하면 서로의 프로필을 볼 수 없고 추천도 할 수 없어요.',
@@ -76,13 +90,7 @@ export function UserProfileScreen({
         {
           text: '차단',
           style: 'destructive',
-          onPress: async () => {
-            try {
-              await onPressBlock();
-            } catch {
-              toast.show('차단하지 못했어요');
-            }
-          },
+          onPress: () => void block(),
         },
       ],
     );
