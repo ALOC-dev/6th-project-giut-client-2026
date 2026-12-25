@@ -15,11 +15,13 @@ export function ContestDescription({ description, sourceName }: ContestDescripti
         {description}
       </Text>
 
-      <View style={S.source}>
-        <Text variant="caption" color="textFaint">
-          출처: {sourceName}
-        </Text>
-      </View>
+      {sourceName ? (
+        <View style={S.source}>
+          <Text variant="caption" color="textFaint">
+            출처: {sourceName}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

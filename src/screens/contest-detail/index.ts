@@ -1,1 +1,6 @@
-export { ContestDetailScreen, ContestNotFoundScreen } from './ContestDetailScreen';
+export {
+  ContestDetailErrorScreen,
+  ContestDetailLoadingScreen,
+  ContestDetailScreen,
+  ContestNotFoundScreen,
+} from './ContestDetailScreen';

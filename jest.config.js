@@ -1,3 +1,5 @@
+process.env.TZ = 'Asia/Seoul';
+
 module.exports = {
   preset: 'jest-expo',
   resolver: 'react-native-reanimated/jest/resolver',

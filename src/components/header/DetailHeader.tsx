@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import {
-  BookmarkSimpleIcon,
   CaretLeftIcon,
   DotsThreeVerticalIcon,
   ExportIcon,
@@ -10,6 +9,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AnimatedBookmarkIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { color, space } from '@/theme';
 
@@ -67,11 +67,7 @@ export function DetailHeader({
               accessibilityState={{ selected: bookmarked }}
               style={S.iconButton}
             >
-              <BookmarkSimpleIcon
-                size={24}
-                color={bookmarked ? color.brand : color.ink}
-                weight={bookmarked ? 'fill' : 'regular'}
-              />
+              <AnimatedBookmarkIcon saved={bookmarked} size={24} idleColor={color.ink} />
             </Press>
           )}
           {onPressShare && (
