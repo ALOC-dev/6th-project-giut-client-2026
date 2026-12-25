@@ -65,6 +65,9 @@ export default function ProfileCreateRoute() {
           }
         }}
         onPressVerify={() => router.replace('/student-verify')}
+        // 들어온 화면으로 돌아가요. 학생 인증 직후처럼 돌아갈 화면이 없으면 홈으로
+        // 이름을 입력했으면 화면을 떠나기 전에 프로필 만들기 화면이 확인 창을 띄워요
+        onPressExit={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         // TODO: 포트폴리오 추가 화면이 생기면 이동
         onPressPortfolio={() => router.replace('/my')}
         onPressHome={() => router.replace('/')}

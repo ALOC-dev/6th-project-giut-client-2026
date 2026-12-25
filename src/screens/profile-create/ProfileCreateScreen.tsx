@@ -1,5 +1,5 @@
 import { usePreventRemove } from 'expo-router';
-import { CaretLeftIcon } from 'phosphor-react-native';
+import { CaretLeftIcon, XIcon } from 'phosphor-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -56,6 +56,8 @@ type ProfileCreateScreenProps = {
   // 학생 인증이 안 돼서 다시 시도해도 안 되는 경우는 'verification-required'를 돌려줘요
   onCreateProfile: (request: CreateMyProfileRequest) => Promise<CreateProfileResult>;
   onPressVerify: () => void; // 학생 인증 화면으로
+  // 1단계에서 나가기. 이름을 입력했으면 이 화면이 확인 창을 먼저 띄워요
+  onPressExit: () => void;
   onPressPortfolio: () => void;
   onPressHome: () => void;
 };
@@ -68,6 +70,7 @@ export function ProfileCreateScreen({
   onCreateSkill,
   onCreateProfile,
   onPressVerify,
+  onPressExit,
   onPressPortfolio,
   onPressHome,
 }: ProfileCreateScreenProps) {
@@ -99,7 +102,8 @@ export function ProfileCreateScreen({
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
-  // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
+  // 화면을 떠나려 할 때(안드로이드 뒤로 가기, 1단계 나가기 버튼)
+  // 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
   const [leaving, setLeaving] = useState(false);
   // 학생 인증 화면으로 가는 중. 뒤로 가기 막기가 풀린 뒤에 이동해요
   const [goingToVerify, setGoingToVerify] = useState(false);
@@ -232,8 +236,8 @@ export function ProfileCreateScreen({
       {!completed && (
         <View style={S.header}>
           <View style={S.topBar}>
-            {/* 1단계는 시안처럼 뒤로 가기 버튼이 없어요 */}
-            {step > 1 && (
+            {/* 1단계는 나가기, 2단계부터는 이전 단계로 */}
+            {step > 1 ? (
               <Press
                 onPress={() => moveTo(step - 1)}
                 disabled={submitting}
@@ -242,6 +246,15 @@ export function ProfileCreateScreen({
                 style={S.backButton}
               >
                 <CaretLeftIcon size={24} color={color.ink} />
+              </Press>
+            ) : (
+              <Press
+                onPress={onPressExit}
+                accessibilityRole="button"
+                accessibilityLabel="프로필 만들기 나가기"
+                style={S.backButton}
+              >
+                <XIcon size={24} color={color.ink} />
               </Press>
             )}
             <Text variant="bodyStrong">프로필 만들기</Text>
