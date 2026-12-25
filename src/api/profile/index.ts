@@ -15,6 +15,7 @@ export {
   useMyProfile,
   useUpdateMyProfile,
 } from './profileQueries';
+export { usePublicProfile } from './publicProfileQueries';
 export type {
   ActivityCategory,
   ActivityHistory,

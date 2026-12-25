@@ -52,4 +52,13 @@ describe('ErrorView', () => {
     await fireEvent.press(getByRole('button', { name: '다시 불러오기' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it('hides the retry button when there is nothing to retry', async () => {
+    const { getByText, queryByRole } = await render(
+      <ErrorView title="존재하지 않는 프로필이에요" body="삭제됐거나 볼 수 없는 프로필이에요." />,
+    );
+
+    expect(getByText('존재하지 않는 프로필이에요')).toBeTruthy();
+    expect(queryByRole('button')).toBeNull();
+  });
 });

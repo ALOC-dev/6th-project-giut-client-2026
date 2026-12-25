@@ -11,6 +11,7 @@ const PROFILE_ALREADY_EXISTS = 409;
 export const profileKeys = {
   all: ['profile'] as const,
   me: () => [...profileKeys.all, 'me'] as const,
+  public: (userId: number) => [...profileKeys.all, 'public', userId] as const,
 };
 
 // 내 프로필 조회

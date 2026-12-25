@@ -1,22 +1,39 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { createPersonalChatRoom } from '@/api/chatApi';
+import { getApiErrorStatus } from '@/api/errors';
+import { usePublicProfile } from '@/api/profile';
+import { ErrorView, LoadingView } from '@/components/ui';
 import { toChatField } from '@/screens/chat';
 import { getPrimaryRoleKey } from '@/screens/mypage';
 
-import {
-  getPublicProfile,
-  UserProfileNotFoundScreen,
-  UserProfileScreen,
-} from '@/screens/user-profile';
+import { parseUserId, UserProfileNotFoundScreen, UserProfileScreen } from '@/screens/user-profile';
 
 export default function UserProfileRoute() {
   const params = useLocalSearchParams<{ userId?: string | string[] }>();
-  const userId = Array.isArray(params.userId) ? params.userId[0] : params.userId;
+  const userId = parseUserId(params.userId);
 
-  // TODO: API 연결 시 GET /api/profile/{userId}로 교체, 로딩 / 실패 화면 추가
-  const detail = userId ? getPublicProfile(userId) : undefined;
-  if (!userId || !detail) return <UserProfileNotFoundScreen />;
+  // 잘못된 주소면 서버에 묻지 않아요. 컴포넌트를 나눠서 조회는 userId가 있을 때만 해요
+  if (userId === undefined) return <UserProfileNotFoundScreen />;
+  return <UserProfile userId={userId} />;
+}
+
+function UserProfile({ userId }: { userId: number }) {
+  const { data: detail, error, isError, refetch } = usePublicProfile(userId);
+
+  // 아직 데이터가 없을 때만 로딩 / 실패 화면
+  if (!detail) {
+    if (!isError) return <LoadingView accessibilityLabel="프로필 불러오는 중" />;
+    // 없는 사용자, 비공개 프로필, 차단 관계는 서버가 404를 줘요. 다시 시도해도 같아서 없는 프로필로 보여줘요
+    if (getApiErrorStatus(error) === 404) return <UserProfileNotFoundScreen />;
+    return (
+      <ErrorView
+        title="프로필을 불러오지 못했어요"
+        onRetry={() => void refetch()}
+        retryAccessibilityLabel="프로필 다시 불러오기"
+      />
+    );
+  }
 
   return (
     <UserProfileScreen
@@ -27,7 +44,7 @@ export default function UserProfileRoute() {
       // TODO: 팀 제안 화면이 생기면 이동
       onPressPropose={() => {}}
       onPressMessage={async () => {
-        const room = await createPersonalChatRoom(Number(userId));
+        const room = await createPersonalChatRoom(userId);
         router.push({
           pathname: '/chat/[id]',
           params: {
@@ -39,7 +56,10 @@ export default function UserProfileRoute() {
         });
       }}
       onPressPortfolio={(item) =>
-        router.push({ pathname: '/portfolio/[id]', params: { id: String(item.id), userId } })
+        router.push({
+          pathname: '/portfolio/[id]',
+          params: { id: String(item.id), userId: String(userId) },
+        })
       }
     />
   );

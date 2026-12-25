@@ -63,4 +63,19 @@ describe('PortfolioSection', () => {
     await fireEvent.press(getByRole('button', { name: '포트폴리오 다시 불러오기' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the given order and shows the representative item first', async () => {
+    const items: PortfolioItem[] = [
+      { ...item, id: 1, title: '첫 번째', showcaseOrder: 3 },
+      { ...item, id: 2, title: '대표 작업', showcaseOrder: 2, representative: true },
+      { ...item, id: 3, title: '세 번째', showcaseOrder: 1 },
+    ];
+    const { getAllByText } = await render(
+      <PortfolioSection {...baseProps} items={items} count={items.length} />,
+    );
+
+    // showcaseOrder로 다시 정렬하지 않고 받은 순서를 그대로 써요
+    const titles = getAllByText(/^(첫 번째|대표 작업|세 번째)$/).map((node) => node.props.children);
+    expect(titles).toEqual(['대표 작업', '첫 번째', '세 번째']);
+  });
 });
