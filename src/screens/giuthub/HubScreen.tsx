@@ -19,7 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SearchIcon } from '@/components/icons';
-import { Press, Text } from '@/components/ui';
+import { Press, Text, Toast, type ToastProps } from '@/components/ui';
 import { color, shadow, space } from '@/theme';
 
 import { HubFilterButton } from './filter/HubFilterButton';
@@ -43,6 +43,7 @@ type HubScreenProps = {
   onLoadMore?: () => void;
   onFilterChange?: (filter: HubFilter) => void;
   onRegisterProfile?: () => void;
+  toast?: ToastProps;
 };
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -64,6 +65,7 @@ export function HubScreen({
   onLoadMore,
   onFilterChange,
   onRegisterProfile,
+  toast,
 }: HubScreenProps) {
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<HubFilter>(EMPTY_HUB_FILTER);
@@ -237,6 +239,8 @@ export function HubScreen({
         onClose={() => setFilterVisible(false)}
         onApply={applyFilter}
       />
+
+      {toast && <Toast {...toast} />}
     </View>
   );
 }
@@ -299,7 +303,7 @@ function HubHeader({
             <TextInput
               value={query}
               onChangeText={onChangeQuery}
-              placeholder="이름, 학과, 관심사로 찾기"
+              placeholder="이름, 학과, 기술 스택으로 찾기"
               placeholderTextColor={color.textFaint}
               accessibilityLabel="기웃허브 사람 검색"
               returnKeyType="search"
