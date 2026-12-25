@@ -2,17 +2,24 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { getMyProfile, updateMyProfile } from '../profileApi';
-import { profileKeys, useMyProfile, useUpdateMyProfile } from '../profileQueries';
-import type { MyProfile, UpdateMyProfileRequest } from '../types';
+import { createMyProfile, getMyProfile, updateMyProfile } from '../profileApi';
+import {
+  profileKeys,
+  useCreateMyProfile,
+  useMyProfile,
+  useUpdateMyProfile,
+} from '../profileQueries';
+import type { CreateMyProfileRequest, MyProfile, UpdateMyProfileRequest } from '../types';
 
 jest.mock('../profileApi', () => ({
+  createMyProfile: jest.fn(),
   getMyProfile: jest.fn(),
   updateMyProfile: jest.fn(),
 }));
 
 const mockedGetMyProfile = getMyProfile as jest.Mock;
 const mockedUpdateMyProfile = updateMyProfile as jest.Mock;
+const mockedCreateMyProfile = createMyProfile as jest.Mock;
 
 const summary: MyProfile['summary'] = {
   portfolioCount: 0,
@@ -45,6 +52,19 @@ const request: UpdateMyProfileRequest = {
   searchable: true,
   skillTagIds: [],
   interestTagIds: [],
+};
+
+const createRequest: CreateMyProfileRequest = {
+  nickname: '김기웃',
+  department: 'COMPUTER_SCIENCE',
+  grade: 3,
+  activityStatus: 'LOOKING_FOR_TEAM',
+  primaryRoles: ['DEVELOPMENT'],
+  roles: ['BACKEND_DEVELOPER'],
+  searchable: true,
+  skillTagIds: [],
+  interestTagIds: [],
+  bio: '',
 };
 
 const queryClients: QueryClient[] = [];
@@ -148,5 +168,48 @@ describe('useUpdateMyProfile', () => {
     });
 
     expect(queryClient.getQueryData(profileKeys.me())).toEqual(emptyProfile);
+  });
+});
+
+describe('useCreateMyProfile', () => {
+  it('stores the created profile without fetching again', async () => {
+    mockedCreateMyProfile.mockResolvedValue(updatedProfile);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+
+    const { result } = await renderHook(() => useCreateMyProfile(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(createRequest);
+    });
+
+    expect(mockedCreateMyProfile).toHaveBeenCalledWith(createRequest, expect.anything());
+    expect(queryClient.getQueryData(profileKeys.me())).toEqual(updatedProfile);
+    expect(mockedGetMyProfile).not.toHaveBeenCalled();
+  });
+
+  it('does not let an older fetch overwrite the created profile', async () => {
+    // 만들기 전에 출발한 조회(프로필 없음)가 만들기보다 늦게 도착하는 상황
+    let resolveOldFetch: (profile: MyProfile) => void = () => {};
+    mockedGetMyProfile.mockImplementation(
+      () => new Promise<MyProfile>((resolve) => (resolveOldFetch = resolve)),
+    );
+    mockedCreateMyProfile.mockResolvedValue(updatedProfile);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+
+    const oldFetch = queryClient
+      .fetchQuery({ queryKey: profileKeys.me(), queryFn: getMyProfile })
+      .catch(() => {});
+    const { result } = await renderHook(() => useCreateMyProfile(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(createRequest);
+    });
+
+    await act(async () => {
+      resolveOldFetch(emptyProfile);
+      await oldFetch;
+    });
+
+    expect(queryClient.getQueryData(profileKeys.me())).toEqual(updatedProfile);
   });
 });

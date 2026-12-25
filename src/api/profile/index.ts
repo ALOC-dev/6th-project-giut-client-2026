@@ -1,4 +1,4 @@
-export { getMyProfile, updateMyProfile } from './profileApi';
+export { createMyProfile, getMyProfile, updateMyProfile } from './profileApi';
 export { createSkillTag, getDepartments, getProfileRoles, getSkillTags } from './profileOptionsApi';
 export {
   profileOptionKeys,
@@ -9,13 +9,19 @@ export {
   useProfileRoles,
   useSkillTags,
 } from './profileOptionsQueries';
-export { profileKeys, useMyProfile, useUpdateMyProfile } from './profileQueries';
+export {
+  profileKeys,
+  useCreateMyProfile,
+  useMyProfile,
+  useUpdateMyProfile,
+} from './profileQueries';
 export type {
   ActivityCategory,
   ActivityHistory,
   ActivityStatus,
   CodeName,
   CollegeDepartments,
+  CreateMyProfileRequest,
   CreateSkillTagRequest,
   CreateSkillTagResponse,
   DepartmentList,

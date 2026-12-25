@@ -1,5 +1,6 @@
 // 프로필 API 타입. 서버 Swagger 스키마 기준
 // - 조회: GET /api/userprofile/me/profile → MyProfile
+// - 만들기: POST /api/userprofile/me/profile (CreateMyProfileRequest) → MyProfile
 // - 수정: PUT /api/userprofile/me/profile (UpdateMyProfileRequest) → MyProfile
 // - 선택지: 세부 역할, 기술 스택, 학과 (파일 맨 아래)
 // 응답 스펙에 null 여부가 없어서, 등록 요청에서 필수가 아닌 값은 null일 수 있다고 봐요
@@ -96,6 +97,13 @@ export type UpdateMyProfileRequest = {
   searchable: boolean;
   skillTagIds: number[]; // 최대 10개
   interestTagIds: number[]; // 최대 3개
+};
+
+// 만들기 요청. 수정 요청에 이름과 학과가 더 있어요 (둘 다 만든 뒤에는 바꿀 수 없어요)
+// 사진은 올리는 API가 아직 없어서 보내지 않아요
+export type CreateMyProfileRequest = Omit<UpdateMyProfileRequest, 'profileImageUrl'> & {
+  nickname: string; // 최대 50자
+  department: string; // 학과 코드 (한글 학과명도 받아요)
 };
 
 // ── 프로필 선택지 ──
