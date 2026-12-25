@@ -112,6 +112,7 @@ export default function ContestListRoute() {
       } else {
         setLoading(true);
         setContests([]);
+        setTotalCount(0);
         setHasNext(false);
       }
       setLoadError(false);

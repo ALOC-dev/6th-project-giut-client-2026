@@ -213,16 +213,6 @@ export function ContestListScreen({
   const [sortOpen, setSortOpen] = useState(false);
   const saved = useMemo(() => new Set(savedIds), [savedIds]);
 
-  const list = useMemo(() => {
-    // 공모전 데이터나 필터, 정렬이 바뀔 때만 목록 계산
-    const out = contests.filter((c) => {
-      if (filter.activityType && c.activityType !== filter.activityType) return false;
-      if (filter.category && c.category !== filter.category) return false;
-      return true;
-    });
-    return out;
-  }, [contests, filter]);
-
   const filterCount = countFilters(filter);
   const sortLabel = SORTS.find((x) => x.key === sort)!.label;
   const renderContest = useCallback(
@@ -295,7 +285,7 @@ export function ContestListScreen({
       </View>
 
       <Animated.FlatList
-        data={list}
+        data={contests}
         keyExtractor={(c) => c.id}
         onEndReached={onLoadMore}
         onEndReachedThreshold={0.4}
@@ -309,7 +299,7 @@ export function ContestListScreen({
             />
           ) : undefined
         }
-        contentContainerStyle={list.length === 0 ? screenStyles.emptyListContent : undefined}
+        contentContainerStyle={contests.length === 0 ? screenStyles.emptyListContent : undefined}
         ListHeaderComponent={
           <View style={screenStyles.countRow}>
             <Text variant="body" color="textSecondary">
@@ -355,7 +345,11 @@ export function ContestListScreen({
             </View>
           ) : (
             <EmptyContests
-              title={contests.length === 0 ? '아직 공모전이 없어요' : '해당 조건의 공고가 없어요'}
+              title={
+                filterCount > 0 || filter.activityType
+                  ? '해당 조건의 공고가 없어요'
+                  : '아직 공모전이 없어요'
+              }
             />
           )
         }
