@@ -1,16 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { fetchPublicProfile } from '../../profileApi';
 import { profileKeys } from '../profileQueries';
-import { usePublicProfile } from '../publicProfileQueries';
+import { cancelProfileRecommendation, recommendProfile } from '../publicProfileApi';
+import { usePublicProfile, useRecommendProfile } from '../publicProfileQueries';
 
 jest.mock('../../profileApi', () => ({
   fetchPublicProfile: jest.fn(),
 }));
+jest.mock('../publicProfileApi', () => ({
+  recommendProfile: jest.fn(),
+  cancelProfileRecommendation: jest.fn(),
+}));
 
 const mockedFetchPublicProfile = fetchPublicProfile as jest.Mock;
+const mockedRecommendProfile = recommendProfile as jest.Mock;
+const mockedCancelProfileRecommendation = cancelProfileRecommendation as jest.Mock;
 
 // 훅은 응답을 그대로 넘기기만 해서, 테스트에는 구분할 수 있는 값만 넣어요
 const detail = { nickname: '김기웃' };
@@ -69,5 +76,114 @@ describe('usePublicProfile', () => {
     const { result } = await renderHook(() => usePublicProfile(7), { wrapper });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe('useRecommendProfile', () => {
+  // 추천과 관계없는 값은 그대로 남는지 보려고 nickname도 넣어요
+  const notRecommended = { nickname: '김기웃', recommended: false, recommendationCount: 3 };
+
+  it('shows the recommendation right away and then uses the server values', async () => {
+    let resolveRequest: (status: object) => void = () => {};
+    mockedRecommendProfile.mockImplementation(
+      () => new Promise((resolve) => (resolveRequest = resolve)),
+    );
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.public(7), notRecommended);
+
+    const { result } = await renderHook(() => useRecommendProfile(7), { wrapper });
+    let request: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      request = result.current.mutateAsync(true);
+    });
+
+    // 서버 응답 전에 이미 바뀌어 있어요
+    expect(queryClient.getQueryData(profileKeys.public(7))).toEqual({
+      nickname: '김기웃',
+      recommended: true,
+      recommendationCount: 4,
+    });
+
+    // 그사이 다른 사람도 추천해서 서버 수가 더 커요
+    await act(async () => {
+      resolveRequest({ userId: 7, recommended: true, recommendationCount: 5 });
+      await request;
+    });
+
+    expect(mockedRecommendProfile).toHaveBeenCalledWith(7);
+    expect(queryClient.getQueryData(profileKeys.public(7))).toEqual({
+      nickname: '김기웃',
+      recommended: true,
+      recommendationCount: 5,
+    });
+  });
+
+  it('cancels the recommendation', async () => {
+    mockedCancelProfileRecommendation.mockResolvedValue({
+      userId: 7,
+      recommended: false,
+      recommendationCount: 3,
+    });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.public(7), {
+      ...notRecommended,
+      recommended: true,
+      recommendationCount: 4,
+    });
+
+    const { result } = await renderHook(() => useRecommendProfile(7), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(false);
+    });
+
+    expect(mockedCancelProfileRecommendation).toHaveBeenCalledWith(7);
+    expect(queryClient.getQueryData(profileKeys.public(7))).toEqual(notRecommended);
+  });
+
+  it('puts the previous state back when the request fails', async () => {
+    mockedRecommendProfile.mockRejectedValue(new Error('server'));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.public(7), notRecommended);
+
+    const { result } = await renderHook(() => useRecommendProfile(7), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync(true)).rejects.toThrow('server');
+    });
+
+    expect(queryClient.getQueryData(profileKeys.public(7))).toEqual(notRecommended);
+  });
+
+  it('does not let an older fetch overwrite the recommendation', async () => {
+    // 누르기 전에 출발한 조회(추천 전 값)가 추천보다 늦게 도착하는 상황
+    let resolveOldFetch: (detail: object) => void = () => {};
+    mockedFetchPublicProfile.mockImplementation(
+      () => new Promise((resolve) => (resolveOldFetch = resolve)),
+    );
+    mockedRecommendProfile.mockResolvedValue({
+      userId: 7,
+      recommended: true,
+      recommendationCount: 4,
+    });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.public(7), notRecommended);
+
+    const oldFetch = queryClient
+      .fetchQuery({ queryKey: profileKeys.public(7), queryFn: () => fetchPublicProfile(7) })
+      .catch(() => {});
+    const { result } = await renderHook(() => useRecommendProfile(7), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(true);
+    });
+
+    await act(async () => {
+      resolveOldFetch(notRecommended);
+      await oldFetch;
+    });
+
+    expect(queryClient.getQueryData(profileKeys.public(7))).toEqual({
+      ...notRecommended,
+      recommended: true,
+      recommendationCount: 4,
+    });
   });
 });

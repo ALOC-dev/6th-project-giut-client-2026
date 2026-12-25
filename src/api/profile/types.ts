@@ -153,3 +153,12 @@ export type CollegeDepartments = {
 export type DepartmentList = {
   colleges: CollegeDepartments[];
 };
+
+// ── 공개 프로필에 하는 일 ──
+
+// 추천, 추천 취소 응답 (POST, DELETE /api/profile/{userId}/recommendations)
+export type RecommendationStatus = {
+  userId: number;
+  recommended: boolean; // 내가 이 프로필을 추천했는지
+  recommendationCount: number; // 이 사용자가 받은 추천 수
+};

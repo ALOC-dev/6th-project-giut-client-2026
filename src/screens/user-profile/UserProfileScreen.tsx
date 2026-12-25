@@ -27,6 +27,8 @@ const TAB_KEYS = TABS.map(({ key }) => key);
 
 type UserProfileScreenProps = {
   detail: PublicProfileDetail;
+  // 추천하기, 추천 취소. 화면은 detail의 추천 상태를 그대로 보여주고, 실패하면 던져요
+  onPressRecommend: () => Promise<void>;
   onPressMore: () => void;
   onPressPropose: () => void;
   onPressMessage: () => Promise<void>;
@@ -35,6 +37,7 @@ type UserProfileScreenProps = {
 
 export function UserProfileScreen({
   detail,
+  onPressRecommend,
   onPressMore,
   onPressPropose,
   onPressMessage,
@@ -58,12 +61,20 @@ export function UserProfileScreen({
     }
   };
 
-  // TODO: API 연결 전까지 화면 안에서만 추천 상태를 기억해요
-  const [recommended, setRecommended] = useState(detail.recommended);
-
-  // 처음 받은 수에서 내 추천을 바꾼 만큼만 더하고 빼요
-  const recommendationCount =
-    detail.recommendationCount + Number(recommended) - Number(detail.recommended);
+  // 요청 중에 다시 누르면 무시해요. 누르자마자 바뀐 모양은 저장소에서 바로 보여줘요
+  const recommendPending = useRef(false);
+  const handlePressRecommend = async () => {
+    if (recommendPending.current) return;
+    recommendPending.current = true;
+    const wasRecommended = detail.recommended;
+    try {
+      await onPressRecommend();
+    } catch {
+      toast.show(wasRecommended ? '추천을 취소하지 못했어요' : '추천하지 못했어요');
+    } finally {
+      recommendPending.current = false;
+    }
+  };
 
   const {
     tab,
@@ -79,8 +90,8 @@ export function UserProfileScreen({
     <View style={S.screen}>
       <DetailHeader
         background="surface"
-        recommended={recommended}
-        onPressRecommend={() => setRecommended((prev) => !prev)}
+        recommended={detail.recommended}
+        onPressRecommend={() => void handlePressRecommend()}
         onPressMore={onPressMore}
       />
 
@@ -94,7 +105,7 @@ export function UserProfileScreen({
         <View style={S.profile}>
           <ProfileCard
             profile={profile}
-            recommendationCount={recommendationCount}
+            recommendationCount={detail.recommendationCount}
             collaborationCount={detail.collaborationCount}
             actions={
               <UserProfileActions

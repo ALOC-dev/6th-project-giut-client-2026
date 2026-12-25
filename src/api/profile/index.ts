@@ -15,7 +15,8 @@ export {
   useMyProfile,
   useUpdateMyProfile,
 } from './profileQueries';
-export { usePublicProfile } from './publicProfileQueries';
+export { cancelProfileRecommendation, recommendProfile } from './publicProfileApi';
+export { usePublicProfile, useRecommendProfile } from './publicProfileQueries';
 export type {
   ActivityCategory,
   ActivityHistory,
@@ -36,5 +37,6 @@ export type {
   ProfileTagList,
   ProfileTagOption,
   ProfileTagType,
+  RecommendationStatus,
   UpdateMyProfileRequest,
 } from './types';
