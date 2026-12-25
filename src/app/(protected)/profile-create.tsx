@@ -1,5 +1,7 @@
 import { router, Stack } from 'expo-router';
 
+import { getApiErrorStatus } from '@/api/errors';
+
 import {
   useAllProfileRoles,
   useCreateMyProfile,
@@ -51,9 +53,18 @@ export default function ProfileCreateRoute() {
           return skill;
         }}
         // 성공하면 useCreateMyProfile이 저장소를 새 프로필로 바꿔서 마이페이지, 홈에도 바로 보여요
+        // 이미 프로필이 있는 경우(409)는 useCreateMyProfile이 성공으로 처리해요
         onCreateProfile={async (request) => {
-          await createProfile(request);
+          try {
+            await createProfile(request);
+            return 'created';
+          } catch (error) {
+            // 학교 인증을 안 한 계정은 만들 수 없어요 (서버는 비활성 계정에도 403을 줘요)
+            if (getApiErrorStatus(error) === 403) return 'verification-required';
+            throw error;
+          }
         }}
+        onPressVerify={() => router.replace('/student-verify')}
         // TODO: 포트폴리오 추가 화면이 생기면 이동
         onPressPortfolio={() => router.replace('/my')}
         onPressHome={() => router.replace('/')}

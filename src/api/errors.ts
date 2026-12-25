@@ -19,3 +19,10 @@ export function getApiErrorMessage(error: unknown): string | null {
   const { message } = body;
   return typeof message === 'string' && message.trim() ? message : null;
 }
+
+// 서버가 돌려준 HTTP 상태 코드 (예: 409)
+// 네트워크 끊김처럼 서버 응답이 없으면 null이에요
+export function getApiErrorStatus(error: unknown): number | null {
+  if (!isAxiosError(error)) return null;
+  return error.response?.status ?? null;
+}

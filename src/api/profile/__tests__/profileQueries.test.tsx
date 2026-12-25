@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
@@ -66,6 +67,12 @@ const createRequest: CreateMyProfileRequest = {
   interestTagIds: [],
   bio: '',
 };
+
+function axiosErrorWithStatus(status: number) {
+  const config = { headers: new AxiosHeaders() };
+  const response: AxiosResponse = { data: null, status, statusText: '', headers: {}, config };
+  return new AxiosError('Request failed', 'ERR_BAD_REQUEST', config, null, response);
+}
 
 const queryClients: QueryClient[] = [];
 
@@ -182,7 +189,7 @@ describe('useCreateMyProfile', () => {
       await result.current.mutateAsync(createRequest);
     });
 
-    expect(mockedCreateMyProfile).toHaveBeenCalledWith(createRequest, expect.anything());
+    expect(mockedCreateMyProfile).toHaveBeenCalledWith(createRequest);
     expect(queryClient.getQueryData(profileKeys.me())).toEqual(updatedProfile);
     expect(mockedGetMyProfile).not.toHaveBeenCalled();
   });
@@ -211,5 +218,35 @@ describe('useCreateMyProfile', () => {
     });
 
     expect(queryClient.getQueryData(profileKeys.me())).toEqual(updatedProfile);
+  });
+
+  it('loads the existing profile instead of failing when it already exists', async () => {
+    // 첫 요청은 성공했는데 응답을 못 받아서 다시 보낸 상황: 서버는 409를 돌려줘요
+    mockedCreateMyProfile.mockRejectedValue(axiosErrorWithStatus(409));
+    mockedGetMyProfile.mockResolvedValue(updatedProfile);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+
+    const { result } = await renderHook(() => useCreateMyProfile(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync(createRequest)).resolves.toEqual(updatedProfile);
+    });
+
+    expect(queryClient.getQueryData(profileKeys.me())).toEqual(updatedProfile);
+  });
+
+  it('fails on other errors and keeps the stored profile', async () => {
+    const error = axiosErrorWithStatus(403);
+    mockedCreateMyProfile.mockRejectedValue(error);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+
+    const { result } = await renderHook(() => useCreateMyProfile(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync(createRequest)).rejects.toBe(error);
+    });
+
+    expect(mockedGetMyProfile).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(profileKeys.me())).toEqual(emptyProfile);
   });
 });
