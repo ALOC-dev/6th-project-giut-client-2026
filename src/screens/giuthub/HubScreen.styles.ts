@@ -91,6 +91,10 @@ export const styles = StyleSheet.create({
     gap: space[2],
     paddingHorizontal: space[3],
   },
+  searchIcon: {
+    width: 18,
+    height: 18,
+  },
   searchInput: {
     flex: 1,
     minWidth: 0,

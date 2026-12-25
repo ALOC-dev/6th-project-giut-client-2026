@@ -36,6 +36,7 @@ type HubScreenProps = {
   departments: string[];
   loading?: boolean;
   loadingMore?: boolean;
+  searching?: boolean;
   error?: boolean;
   onPressPerson?: (person: Person) => void;
   onRefresh?: () => void;
@@ -58,6 +59,7 @@ export function HubScreen({
   departments,
   loading = false,
   loadingMore = false,
+  searching = false,
   error = false,
   onPressPerson,
   onRefresh,
@@ -226,6 +228,7 @@ export function HubScreen({
         query={filter.query}
         onChangeQuery={changeQuery}
         onClearQuery={clearQuery}
+        searching={searching}
         filterCount={filterCount}
         onOpenFilter={() => setFilterVisible(true)}
         topInset={insets.top}
@@ -250,6 +253,7 @@ type HubHeaderProps = {
   query: string;
   onChangeQuery: (query: string) => void;
   onClearQuery: () => void;
+  searching: boolean;
   filterCount: number;
   onOpenFilter: () => void;
   topInset: number;
@@ -261,6 +265,7 @@ function HubHeader({
   query,
   onChangeQuery,
   onClearQuery,
+  searching,
   filterCount,
   onOpenFilter,
   topInset,
@@ -299,7 +304,16 @@ function HubHeader({
           )}
           <View pointerEvents="none" style={styles.searchHighlight} />
           <View style={styles.searchContent}>
-            <SearchIcon />
+            {searching ? (
+              <ActivityIndicator
+                size="small"
+                color={color.textMuted}
+                accessibilityLabel="검색 중"
+                style={styles.searchIcon}
+              />
+            ) : (
+              <SearchIcon />
+            )}
             <TextInput
               value={query}
               onChangeText={onChangeQuery}

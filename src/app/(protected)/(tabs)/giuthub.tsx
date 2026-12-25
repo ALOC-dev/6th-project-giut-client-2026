@@ -61,6 +61,7 @@ export default function GiutHubScreen() {
       departments={departments.data ?? NO_DEPARTMENTS}
       loading={profiles.isPending || refreshing}
       loadingMore={isFetchingNextPage}
+      searching={isPlaceholderData}
       error={profiles.isError}
       onRefresh={profiles.isPending ? undefined : handleRefresh}
       onRetry={handleRetry}

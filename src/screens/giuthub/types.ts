@@ -28,6 +28,15 @@ const DEFAULT_ROLE: Role = '기획';
 export const GRADES = ['1학년', '2학년', '3학년', '4학년', '5학년+', '졸업생'] as const;
 export type Grade = (typeof GRADES)[number];
 
+const GRADE_CODE: Record<Grade, number> = {
+  '1학년': 1,
+  '2학년': 2,
+  '3학년': 3,
+  '4학년': 4,
+  '5학년+': 5,
+  졸업생: 6,
+};
+
 export const STATUSES = ['팀 찾는 중', '제안 받는 중'] as const;
 export type Status = (typeof STATUSES)[number];
 
@@ -74,7 +83,7 @@ export function toHubQuery(filter: HubFilter): Omit<PublicProfileListParams, 'pa
   return {
     primaryRole: filter.role ? ROLE_CODE[filter.role] : undefined,
     activityStatus: filter.status ? STATUS_CODE[filter.status] : undefined,
-    grades: filter.grades.map((grade) => GRADES.indexOf(grade) + 1),
+    grades: filter.grades.map((grade) => GRADE_CODE[grade]),
     departments: [...filter.depts],
     keyword: filter.query.trim() || undefined,
   };
@@ -94,7 +103,7 @@ export function toPerson(profile: PublicProfileSummary): Person {
     tags: (profile.skills ?? []).map((skill) => skill.name),
     role: (roleCode && findKey(ROLE_CODE, roleCode)) || DEFAULT_ROLE,
     positions: [],
-    grade: GRADES[profile.grade - 1] ?? null,
+    grade: findKey(GRADE_CODE, profile.grade) ?? null,
     status: findKey(STATUS_CODE, profile.activityStatus) ?? null,
   };
 }
