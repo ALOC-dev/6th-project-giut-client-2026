@@ -2,23 +2,18 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
 import type { ProfileTag } from '@/screens/mypage/myProfile';
-import { MAX_SKILLS, MOCK_SKILL_OPTIONS, SkillField } from '@/screens/profile-edit';
+import { MAX_SKILLS, SkillField } from '@/screens/profile-edit';
 import { space } from '@/theme';
 
-// 임시: 서버에 만들지 않고 화면에서만 쓰는 태그 (id는 음수라 서버 태그와 겹치지 않아요)
-const createTemporarySkill = async (name: string): Promise<ProfileTag> => ({
-  id: -Date.now(),
-  type: 'SKILL',
-  name,
-});
-
 type StepSkillProps = {
+  options: ProfileTag[];
   value: ProfileTag[];
   onChange: (skills: ProfileTag[]) => void;
+  onCreate: (name: string) => Promise<ProfileTag>; // 직접 입력한 기술 스택 추가
 };
 
 // 4단계: 기술 스택. 프로필 편집의 기술 스택 선택을 그대로 써요
-export function StepSkill({ value, onChange }: StepSkillProps) {
+export function StepSkill({ options, value, onChange, onCreate }: StepSkillProps) {
   return (
     <ScrollView
       contentContainerStyle={S.content}
@@ -33,13 +28,7 @@ export function StepSkill({ value, onChange }: StepSkillProps) {
           {value.length}/{MAX_SKILLS}개 선택
         </Text>
       </View>
-      {/* TODO: 프로필 생성 API 연결 시 useSkillTags, useCreateSkillTag로 교체 */}
-      <SkillField
-        options={MOCK_SKILL_OPTIONS}
-        value={value}
-        onChange={onChange}
-        onCreate={createTemporarySkill}
-      />
+      <SkillField options={options} value={value} onChange={onChange} onCreate={onCreate} />
     </ScrollView>
   );
 }

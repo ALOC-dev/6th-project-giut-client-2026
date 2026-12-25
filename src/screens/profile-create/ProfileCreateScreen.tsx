@@ -16,7 +16,9 @@ import type { ProfileTag } from '@/screens/mypage/myProfile';
 import {
   confirmLeave,
   type ActivityStatus,
+  type College,
   type Department,
+  type RoleOptions,
   type RoleSelection,
 } from '@/screens/profile-edit';
 // TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
@@ -40,12 +42,24 @@ const LEAVE_TEXT = {
 };
 
 type ProfileCreateScreenProps = {
+  colleges: College[]; // 단과대별로 고를 수 있는 학과
+  roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
+  skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
+  // 직접 입력한 기술 스택 추가. 실패하면 던지고, 안내는 기술 스택 선택이 해요
+  onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
   onPressPortfolio: () => void;
   onPressHome: () => void;
 };
 
 // 프로필 만들기. 이름 → 학과·학년 → 역할 → 기술 스택 → 자기소개 → 사진·상태 → 완성
-export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCreateScreenProps) {
+export function ProfileCreateScreen({
+  colleges,
+  roleOptions,
+  skillOptions,
+  onCreateSkill,
+  onPressPortfolio,
+  onPressHome,
+}: ProfileCreateScreenProps) {
   const insets = useSafeAreaInsets();
 
   // 1~6은 입력 단계, 7은 완성 화면
@@ -112,6 +126,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
       case 'department':
         return (
           <StepDepartment
+            colleges={colleges}
             department={department}
             grade={grade}
             onChangeDepartment={setDepartment}
@@ -119,9 +134,17 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
           />
         );
       case 'role':
-        return <StepRole value={roleSelection} onChange={setRoleSelection} />;
+        return <StepRole options={roleOptions} value={roleSelection} onChange={setRoleSelection} />;
       case 'skill':
-        return <StepSkill value={skills} onChange={setSkills} />;
+        return (
+          <StepSkill
+            options={skillOptions}
+            value={skills}
+            onChange={setSkills}
+            // 역할 단계에서 세부 역할을 하나 이상 골라야 넘어오니, 여기서는 항상 세부 역할이 있어요
+            onCreate={(name) => onCreateSkill(name, roleSelection.roles)}
+          />
+        );
       case 'bio':
         return <StepBio value={bio} onChange={setBio} />;
       case 'photo':

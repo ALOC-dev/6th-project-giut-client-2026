@@ -1,13 +1,48 @@
 import { router, Stack } from 'expo-router';
 
+import { useAllProfileRoles, useCreateSkillTag, useDepartments, useSkillTags } from '@/api/profile';
+import { ErrorView, LoadingView } from '@/components/ui';
 import { ProfileCreateScreen } from '@/screens/profile-create';
+import { toRoleOptions } from '@/screens/profile-edit';
 
 export default function ProfileCreateRoute() {
+  // 선택지는 한 번 받으면 1시간 동안 저장소에 있어서 다음부터는 바로 보여요
+  const departments = useDepartments();
+  const roles = useAllProfileRoles();
+  const skills = useSkillTags();
+  const { mutateAsync: createSkill } = useCreateSkillTag();
+
+  // 단계 중간에 목록이 비어 보이지 않게, 선택지(학과, 세부 역할, 기술 스택)를 모두 받은 뒤에 시작해요
+  if (!departments.data || !roles.data || !skills.data) {
+    if (!departments.isError && !roles.isError && !skills.isError) {
+      return <LoadingView accessibilityLabel="프로필 만들기 준비 중" />;
+    }
+    return (
+      <ErrorView
+        title="프로필 만들기를 준비하지 못했어요"
+        onRetry={() => {
+          if (!departments.data) void departments.refetch();
+          roles.refetch();
+          if (!skills.data) void skills.refetch();
+        }}
+        retryAccessibilityLabel="프로필 만들기 다시 준비하기"
+      />
+    );
+  }
+
   return (
     <>
       {/* 쓰던 내용이 날아가지 않게 쓸어서 뒤로 가기는 막아요 */}
       <Stack.Screen options={{ gestureEnabled: false }} />
       <ProfileCreateScreen
+        colleges={departments.data}
+        roleOptions={toRoleOptions(roles.data)}
+        skillOptions={skills.data}
+        // 새 기술은 지금 고른 세부 역할과 연결돼요 (같은 이름이 있으면 서버가 기존 태그를 돌려줘요)
+        onCreateSkill={async (name, relatedRoleCodes) => {
+          const { skill } = await createSkill({ name, relatedRoleCodes });
+          return skill;
+        }}
         // TODO: 포트폴리오 추가 화면이 생기면 이동
         onPressPortfolio={() => router.replace('/my')}
         onPressHome={() => router.replace('/')}

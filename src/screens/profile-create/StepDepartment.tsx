@@ -2,19 +2,16 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 
 import { SegmentedControl, Text } from '@/components/ui';
-import { MOCK_DEPARTMENTS } from '@/screens/giuthub';
 import {
   DepartmentPicker,
   GRADE_SEGMENTS,
-  groupByCollege,
+  type College,
   type Department,
 } from '@/screens/profile-edit';
 import { color, radius, space } from '@/theme';
 
-// TODO: API 연결 시 GET /api/departments로 교체
-const COLLEGES = groupByCollege(MOCK_DEPARTMENTS);
-
 type StepDepartmentProps = {
+  colleges: College[];
   department: Department | undefined;
   grade: number | undefined;
   onChangeDepartment: (department: Department) => void;
@@ -23,6 +20,7 @@ type StepDepartmentProps = {
 
 // 2단계: 학과와 학년. 학과는 바텀시트 없이 화면 안에서 바로 골라요
 export function StepDepartment({
+  colleges,
   department,
   grade,
   onChangeDepartment,
@@ -33,7 +31,7 @@ export function StepDepartment({
   return (
     <View style={S.container}>
       <DepartmentPicker
-        colleges={COLLEGES}
+        colleges={colleges}
         value={department}
         onChange={onChangeDepartment}
         // 검색 중(키보드가 올라와 있을 때)에는 학년을 숨기고 검색 결과를 넓게 보여줘요
