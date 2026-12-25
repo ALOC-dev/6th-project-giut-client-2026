@@ -14,4 +14,16 @@ describe('parseUserId', () => {
     expect(parseUserId('-3')).toBeUndefined();
     expect(parseUserId('1.5')).toBeUndefined();
   });
+
+  it('does not accept other ways of writing numbers', () => {
+    expect(parseUserId('1e3')).toBeUndefined();
+    expect(parseUserId('0x10')).toBeUndefined();
+    expect(parseUserId(' 5 ')).toBeUndefined();
+    expect(parseUserId('012')).toBeUndefined();
+    expect(parseUserId('+7')).toBeUndefined();
+  });
+
+  it('does not accept numbers too long to be exact', () => {
+    expect(parseUserId('99999999999999999999')).toBeUndefined();
+  });
 });
