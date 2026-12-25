@@ -7,6 +7,7 @@ import {
   toContest,
   toContestDetail,
 } from '../competitionApi';
+import { subscribeCompetitionChange } from '../competitionEvents';
 
 jest.mock('../client', () => ({
   apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
@@ -92,6 +93,22 @@ describe('competition API', () => {
     await expect(setCompetitionScrap('31', false)).resolves.toBe(false);
     expect(apiClient.delete).toHaveBeenCalledWith('/api/competitions/31/scrap');
     expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it('notifies subscribers with the server scrap state only after success', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeCompetitionChange(listener);
+    jest
+      .mocked(apiClient.post)
+      .mockResolvedValueOnce({ data: { competitionId: 31, scrapped: true } });
+    jest.mocked(apiClient.post).mockRejectedValueOnce(new Error('network'));
+
+    await setCompetitionScrap('31', true);
+    await expect(setCompetitionScrap('32', true)).rejects.toThrow('network');
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('31', { scrapped: true });
   });
 
   it('requests a page and returns pagination metadata', async () => {
@@ -222,6 +239,21 @@ describe('competition API', () => {
 
       await expect(getCompetitionDetail('31', signal)).resolves.toEqual(toContestDetail(detail));
       expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/31', { signal });
+    });
+
+    it('notifies subscribers with the latest view and scrap counts', async () => {
+      const listener = jest.fn();
+      const unsubscribe = subscribeCompetitionChange(listener);
+      jest.mocked(apiClient.get).mockResolvedValue({ data: detail });
+
+      const { contest, scrapped } = await getCompetitionDetail('31');
+      unsubscribe();
+
+      expect(listener).toHaveBeenCalledWith('31', {
+        scrapped,
+        views: contest.views,
+        scraps: contest.scraps,
+      });
     });
   });
 });

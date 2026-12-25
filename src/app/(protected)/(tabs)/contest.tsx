@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getCompetitions,
   setCompetitionScrap,
+  subscribeCompetitionChange,
   type CompetitionPage,
   type CompetitionSort,
 } from '@/api';
@@ -258,6 +259,23 @@ export default function ContestListRoute() {
       ),
     );
   }, []);
+
+  useEffect(
+    () =>
+      subscribeCompetitionChange((id, { scrapped, views, scraps }) => {
+        if (scrapQueueRef.current.has(id)) return;
+        if (scrapped !== undefined) applyBookmark(id, scrapped);
+        if (views === undefined && scraps === undefined) return;
+        setContests((current) =>
+          current.map((contest) =>
+            contest.id === id
+              ? { ...contest, views: views ?? contest.views, scraps: scraps ?? contest.scraps }
+              : contest,
+          ),
+        );
+      }),
+    [applyBookmark],
+  );
 
   const toggleBookmark = useCallback(
     (contest: Contest) => {

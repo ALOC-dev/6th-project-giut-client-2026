@@ -11,6 +11,7 @@ export {
   type CompetitionPage,
   type CompetitionSort,
 } from './competitionApi';
+export { subscribeCompetitionChange, type CompetitionChange } from './competitionEvents';
 export { API_BASE_URL } from './config';
 export { getApiErrorMessage, type ApiErrorBody } from './errors';
 export {

@@ -8,6 +8,7 @@ import type {
 import type { ContestDetailView, ParticipationType } from '@/screens/contests/contestDetail';
 
 import { apiClient } from './client';
+import { emitCompetitionChange } from './competitionEvents';
 
 export const COMPETITION_PAGE_SIZE = 20;
 
@@ -157,7 +158,13 @@ export async function getCompetitionDetail(competitionId: string, signal?: Abort
     `/api/competitions/${competitionId}`,
     { signal },
   );
-  return toContestDetail(response.data);
+  const detail = toContestDetail(response.data);
+  emitCompetitionChange(competitionId, {
+    scrapped: detail.scrapped,
+    views: detail.contest.views,
+    scraps: detail.contest.scraps,
+  });
+  return detail;
 }
 
 type CompetitionScrapResponse = {
@@ -173,6 +180,7 @@ export async function setCompetitionScrap(
   const response = scrapped
     ? await apiClient.post<CompetitionScrapResponse>(url)
     : await apiClient.delete<CompetitionScrapResponse>(url);
+  emitCompetitionChange(competitionId, { scrapped: response.data.scrapped });
   return response.data.scrapped;
 }
 
