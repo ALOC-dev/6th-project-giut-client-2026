@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import { createSkillTag, getProfileRoles, getSkillTags } from './profileOptionsApi';
+import { createSkillTag, getDepartments, getProfileRoles, getSkillTags } from './profileOptionsApi';
 import type { CodeName, PrimaryRoleCode, ProfileTagOption } from './types';
 
 // 선택지는 거의 바뀌지 않아서 한 번 받으면 1시간 동안 다시 받지 않아요
@@ -21,6 +21,7 @@ export const profileOptionKeys = {
   roles: (primaryRole: PrimaryRoleCode) =>
     [...profileOptionKeys.all, 'roles', primaryRole] as const,
   skills: () => [...profileOptionKeys.all, 'skills'] as const,
+  departments: () => [...profileOptionKeys.all, 'departments'] as const,
 };
 
 // 큰 역할 하나의 세부 역할 조회 설정
@@ -100,5 +101,15 @@ export function useCreateSkillTag() {
         queryClient.setQueryData(queryKey, [...tags, skill]);
       }
     },
+  });
+}
+
+// 단과대별 학과 목록 (프로필 만들기 2단계에서 골라요)
+export function useDepartments() {
+  return useQuery({
+    queryKey: profileOptionKeys.departments(),
+    queryFn: getDepartments,
+    staleTime: OPTIONS_CACHE_TIME,
+    gcTime: OPTIONS_CACHE_TIME,
   });
 }

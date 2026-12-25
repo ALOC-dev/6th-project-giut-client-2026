@@ -3,6 +3,7 @@ import { apiClient } from '../client';
 import type {
   CreateSkillTagRequest,
   CreateSkillTagResponse,
+  DepartmentList,
   PrimaryRoleCode,
   ProfileRoleList,
   ProfileTagList,
@@ -11,6 +12,7 @@ import type {
 const PROFILE_ROLES_PATH = '/api/profile/roles';
 const PROFILE_TAGS_PATH = '/api/profile/tags';
 const SKILL_TAGS_PATH = '/api/profile/tags/skills';
+const DEPARTMENTS_PATH = '/api/departments';
 
 // 큰 역할 하나의 세부 역할 목록. primaryRole은 필수라 큰 역할마다 따로 불러요
 export async function getProfileRoles(primaryRole: PrimaryRoleCode) {
@@ -32,4 +34,10 @@ export async function getSkillTags() {
 export async function createSkillTag(request: CreateSkillTagRequest) {
   const response = await apiClient.post<CreateSkillTagResponse>(SKILL_TAGS_PATH, request);
   return response.data;
+}
+
+// 단과대별 학과 전체 목록. 화면에서 쓰기 편하게 단과대 배열만 돌려줘요
+export async function getDepartments() {
+  const response = await apiClient.get<DepartmentList>(DEPARTMENTS_PATH);
+  return response.data.colleges;
 }

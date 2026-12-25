@@ -1,7 +1,7 @@
 // 프로필 API 타입. 서버 Swagger 스키마 기준
 // - 조회: GET /api/userprofile/me/profile → MyProfile
 // - 수정: PUT /api/userprofile/me/profile (UpdateMyProfileRequest) → MyProfile
-// - 선택지: 세부 역할, 기술 스택 (파일 맨 아래)
+// - 선택지: 세부 역할, 기술 스택, 학과 (파일 맨 아래)
 // 응답 스펙에 null 여부가 없어서, 등록 요청에서 필수가 아닌 값은 null일 수 있다고 봐요
 
 export type CodeName = {
@@ -53,7 +53,7 @@ export type Profile = {
   userId: number;
   nickname: string;
   departmentName: string;
-  grade: number; // 서버 값 1~5 (5 = 졸업). 화면에 쓸 때는 profile-edit/grades.ts 함수를 거쳐요
+  grade: number; // 1~4학년, 5 = 5학년 이상, 6 = 졸업
   primaryRoles: CodeName[]; // 큰 역할 (개발, 디자인 등)
   activityStatus: ActivityStatus; // 화면에 보여줄 이름은 profile-edit/activityStatus.ts에서 찾아요
   profileImageUrl: string | null;
@@ -132,4 +132,16 @@ export type CreateSkillTagRequest = {
 export type CreateSkillTagResponse = {
   created: boolean;
   skill: ProfileTagOption;
+};
+
+// 단과대 하나와 그 안의 학과들
+export type CollegeDepartments = {
+  code: string; // 예: 'ARTIFICIAL_INTELLIGENCE'
+  name: string; // 예: '인공지능융합대학'
+  departments: CodeName[]; // 예: { code: 'COMPUTER_SCIENCE', name: '컴퓨터과학부' }
+};
+
+// 학과 목록 조회 응답 (GET /api/departments). 단과대별로 묶여서 와요
+export type DepartmentList = {
+  colleges: CollegeDepartments[];
 };

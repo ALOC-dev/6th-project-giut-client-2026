@@ -1,10 +1,11 @@
 export { getMyProfile, updateMyProfile } from './profileApi';
-export { createSkillTag, getProfileRoles, getSkillTags } from './profileOptionsApi';
+export { createSkillTag, getDepartments, getProfileRoles, getSkillTags } from './profileOptionsApi';
 export {
   profileOptionKeys,
   profileRolesQueryOptions,
   useAllProfileRoles,
   useCreateSkillTag,
+  useDepartments,
   useProfileRoles,
   useSkillTags,
 } from './profileOptionsQueries';
@@ -14,8 +15,10 @@ export type {
   ActivityHistory,
   ActivityStatus,
   CodeName,
+  CollegeDepartments,
   CreateSkillTagRequest,
   CreateSkillTagResponse,
+  DepartmentList,
   MyProfile,
   PortfolioItem,
   PrimaryRoleCode,
