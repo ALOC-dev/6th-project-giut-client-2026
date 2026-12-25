@@ -111,8 +111,12 @@ const MOCK_CONTEST_DETAILS: Record<string, ContestDetailInfo> = {
 
 export function getContestDetail(id: string): ContestDetail | undefined {
   const contest = MOCK_CONTESTS.find((item) => item.id === id);
-  if (!contest) return undefined;
-  return { ...contest, ...(MOCK_CONTEST_DETAILS[id] ?? DEFAULT_DETAIL) };
+  if (!contest?.deadline) return undefined;
+  return {
+    ...contest,
+    deadline: contest.deadline,
+    ...(MOCK_CONTEST_DETAILS[id] ?? DEFAULT_DETAIL),
+  };
 }
 
 export function getContestDetails(): ContestDetail[] {

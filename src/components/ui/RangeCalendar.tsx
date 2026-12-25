@@ -63,6 +63,7 @@ function getMonthCells(base: Date): CalendarCell[] {
 export function RangeCalendar({ from, to, onChange }: RangeCalendarProps) {
   const [monthOffset, setMonthOffset] = useState(0);
   const today = new Date();
+  const todayIso = toIsoDay(today);
   const base = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
   const cells = getMonthCells(base);
   const startTimestamp = from ? toTimestamp(from) : null;
@@ -159,7 +160,12 @@ export function RangeCalendar({ from, to, onChange }: RangeCalendarProps) {
                 : isInRange
                   ? '선택 범위 내'
                   : null;
-          const accessibilityLabel = [formatAccessibilityDate(cell.iso), selectionLabel]
+          const isToday = cell.iso === todayIso;
+          const accessibilityLabel = [
+            formatAccessibilityDate(cell.iso),
+            isToday ? '오늘' : null,
+            selectionLabel,
+          ]
             .filter(Boolean)
             .join(', ');
 
@@ -178,6 +184,7 @@ export function RangeCalendar({ from, to, onChange }: RangeCalendarProps) {
                 <Text
                   style={[
                     styles.dayText,
+                    isToday && styles.todayText,
                     isSelected && {
                       color: color.surface,
                       fontWeight: text.badge.fontWeight,
@@ -186,6 +193,9 @@ export function RangeCalendar({ from, to, onChange }: RangeCalendarProps) {
                 >
                   {cell.day}
                 </Text>
+                {isToday && (
+                  <View style={[styles.todayDot, isSelected && styles.todayDotSelected]} />
+                )}
               </View>
             </Pressable>
           );
@@ -236,4 +246,14 @@ const styles = StyleSheet.create({
   },
   circleSelected: { backgroundColor: color.brand },
   dayText: { ...text.caption, color: color.ink },
+  todayText: { color: color.brand, fontWeight: text.badge.fontWeight },
+  todayDot: {
+    position: 'absolute',
+    bottom: 4,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: color.brand,
+  },
+  todayDotSelected: { backgroundColor: color.surface },
 });

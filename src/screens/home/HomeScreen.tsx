@@ -14,7 +14,7 @@ import { InterestBanner } from './InterestBanner';
 import { RecommendationSection } from './RecommendationSection';
 
 // TODO: 관심 분야 기능이 생기면 실제 사용자 정보로 교체 (지금은 '공모전' 선택 가정)
-const TEMP_INTEREST: ActivityType = 'CONTEST';
+const TEMP_INTEREST: ActivityType = 'COMPETITION';
 const RECOMMEND_COUNT = 3;
 
 type HomeScreenProps = {

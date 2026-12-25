@@ -11,8 +11,8 @@ import {
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { FolderTabBar } from '@/components/tabs/FolderTabBar';
-import { Text } from '@/components/ui';
-import type { ContestDetail } from '@/screens/contests/contestDetail';
+import { ErrorView, LoadingView, Text, Toast, type ToastProps } from '@/components/ui';
+import type { ContestDetailView } from '@/screens/contests/contestDetail';
 import type { Team } from '@/screens/teams';
 import { color, space } from '@/theme';
 import { openExternalUrl } from '@/utils/link';
@@ -31,13 +31,23 @@ const JUMP_FALLBACK_MS = 1000;
 const ARRIVE_TOLERANCE = 2;
 
 type ContestDetailScreenProps = {
-  contest: ContestDetail;
+  contest: ContestDetailView;
   teams: Team[];
+  bookmarked: boolean;
+  toast?: ToastProps;
+  onToggleBookmark: () => void;
   onCreateTeam: () => void;
 };
 
 // 공모전 상세 화면 (데이터는 라우트 파일 app/contest/[id].tsx에서 받아와요)
-export function ContestDetailScreen({ contest, teams, onCreateTeam }: ContestDetailScreenProps) {
+export function ContestDetailScreen({
+  contest,
+  teams,
+  bookmarked,
+  toast,
+  onToggleBookmark,
+  onCreateTeam,
+}: ContestDetailScreenProps) {
   const [tab, setTab] = useState<DetailTab>('detail');
 
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -59,8 +69,6 @@ export function ContestDetailScreen({ contest, teams, onCreateTeam }: ContestDet
   };
 
   useEffect(() => endJump, []);
-  // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
-  const [bookmarked, setBookmarked] = useState(false);
 
   // 개인 참가는 팀 모집이 없어서 탭 없이 상세 내용만
   const isTeamable = contest.participationType !== 'individual';
@@ -114,7 +122,7 @@ export function ContestDetailScreen({ contest, teams, onCreateTeam }: ContestDet
     <View style={S.screen}>
       <DetailHeader
         bookmarked={bookmarked}
-        onPressBookmark={() => setBookmarked((prev) => !prev)}
+        onPressBookmark={onToggleBookmark}
         onPressShare={handleShare}
       />
 
@@ -189,6 +197,8 @@ export function ContestDetailScreen({ contest, teams, onCreateTeam }: ContestDet
           onPress={() => openExternalUrl(contest.sourceUrl)}
         />
       )}
+
+      {toast && <Toast {...toast} />}
     </View>
   );
 }
@@ -200,6 +210,24 @@ export function ContestNotFoundScreen() {
       <View style={S.notFound}>
         <Text variant="titleLg">존재하지 않는 공모전이에요.</Text>
       </View>
+    </View>
+  );
+}
+
+export function ContestDetailLoadingScreen() {
+  return (
+    <View style={S.screen}>
+      <DetailHeader />
+      <LoadingView accessibilityLabel="공모전 정보를 불러오는 중" />
+    </View>
+  );
+}
+
+export function ContestDetailErrorScreen({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={S.screen}>
+      <DetailHeader />
+      <ErrorView title="공모전 정보를 불러오지 못했어요" onRetry={onRetry} />
     </View>
   );
 }

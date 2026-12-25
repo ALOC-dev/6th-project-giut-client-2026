@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 
 import { createSkillTag, getDepartments, getProfileRoles, getSkillTags } from './profileOptionsApi';
-import type { CodeName, PrimaryRoleCode, ProfileTagOption } from './types';
+import type { CodeName, CollegeDepartments, PrimaryRoleCode, ProfileTagOption } from './types';
 
 // 선택지는 거의 바뀌지 않아서 한 번 받으면 1시간 동안 다시 받지 않아요
 // gcTime도 같이 늘려야 화면을 닫았다 열어도 저장소에 남아 있어요 (기본값 5분)
@@ -112,4 +112,21 @@ export function useDepartments() {
     staleTime: OPTIONS_CACHE_TIME,
     gcTime: OPTIONS_CACHE_TIME,
   });
+}
+
+export function useDepartmentNames() {
+  return useQuery({
+    queryKey: profileOptionKeys.departments(),
+    queryFn: getDepartments,
+    staleTime: OPTIONS_CACHE_TIME,
+    gcTime: OPTIONS_CACHE_TIME,
+    select: toDepartmentNames,
+  });
+}
+
+function toDepartmentNames(colleges: CollegeDepartments[]) {
+  const names = colleges.flatMap((college) =>
+    college.departments.map((department) => department.name),
+  );
+  return [...new Set(names)].sort((left, right) => left.localeCompare(right, 'ko'));
 }

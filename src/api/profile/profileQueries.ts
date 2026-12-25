@@ -1,9 +1,17 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { getApiErrorStatus } from '../errors';
 
 import { createMyProfile, getMyProfile, updateMyProfile } from './profileApi';
-import type { CreateMyProfileRequest, MyProfile } from './types';
+import { getPublicProfiles } from './publicProfileApi';
+import type { CreateMyProfileRequest, MyProfile, PublicProfileListParams } from './types';
 
 const PROFILE_ALREADY_EXISTS = 409;
 
@@ -12,6 +20,8 @@ export const profileKeys = {
   all: ['profile'] as const,
   me: () => [...profileKeys.all, 'me'] as const,
   public: (userId: number) => [...profileKeys.all, 'public', userId] as const,
+  publicList: (filters: Omit<PublicProfileListParams, 'page'>) =>
+    [...profileKeys.all, 'publicList', filters] as const,
 };
 
 // 내 프로필 조회
@@ -58,5 +68,16 @@ export function useUpdateMyProfile() {
   return useMutation({
     mutationFn: updateMyProfile,
     onSuccess: (myProfile) => storeMyProfile(queryClient, myProfile),
+  });
+}
+
+export function usePublicProfiles(filters: Omit<PublicProfileListParams, 'page'>) {
+  return useInfiniteQuery({
+    queryKey: profileKeys.publicList(filters),
+    queryFn: ({ pageParam, signal }) => getPublicProfiles({ ...filters, page: pageParam }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) =>
+      lastPage.hasNext && lastPage.profiles.length > 0 ? lastPage.page + 1 : undefined,
+    placeholderData: keepPreviousData,
   });
 }

@@ -24,6 +24,9 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: space[6],
   },
+  footer: {
+    paddingVertical: space[4],
+  },
   header: {
     position: 'absolute',
     top: 0,
@@ -87,6 +90,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[2],
     paddingHorizontal: space[3],
+  },
+  searchIcon: {
+    width: 18,
+    height: 18,
   },
   searchInput: {
     flex: 1,

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Fragment, useCallback, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ContestCard } from '@/components/contests/ContestCard';
@@ -16,6 +16,14 @@ type RecommendationSectionProps = {
 export function RecommendationSection({ userName, contests, style }: RecommendationSectionProps) {
   // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+
+  const displayedContests = useMemo(
+    () =>
+      contests.map((contest) =>
+        savedIds.has(contest.id) ? { ...contest, scraps: contest.scraps + 1 } : contest,
+      ),
+    [contests, savedIds],
+  );
 
   // ContestCard가 memo라서 함수를 useCallback으로 고정해요
   const openContest = useCallback(
@@ -50,7 +58,7 @@ export function RecommendationSection({ userName, contests, style }: Recommendat
       </View>
 
       <View>
-        {contests.map((contest, index) => (
+        {displayedContests.map((contest, index) => (
           <Fragment key={contest.id}>
             {index > 0 && <View style={S.separator} />}
             <ContestCard

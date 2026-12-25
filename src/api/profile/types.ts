@@ -154,6 +154,39 @@ export type DepartmentList = {
   colleges: CollegeDepartments[];
 };
 
+export type PublicProfileSummary = {
+  userId: number;
+  nickname: string;
+  universityVerified: boolean;
+  profileImageUrl: string | null;
+  activityStatus: ActivityStatus;
+  activityStatusName: string;
+  primaryRoles: CodeName[] | null;
+  departmentName: string;
+  grade: number;
+  bio: string | null;
+  skills: ProfileTag[] | null;
+};
+
+export type PublicProfileListResponse = {
+  profiles: PublicProfileSummary[] | null;
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+export type PublicProfileListParams = {
+  page?: number;
+  size?: number;
+  primaryRole?: PrimaryRoleCode;
+  activityStatus?: ActivityStatus;
+  grades?: number[];
+  departments?: string[];
+  keyword?: string;
+};
+
 // ── 공개 프로필에 하는 일 ──
 
 // 추천, 추천 취소 응답 (POST, DELETE /api/profile/{userId}/recommendations)

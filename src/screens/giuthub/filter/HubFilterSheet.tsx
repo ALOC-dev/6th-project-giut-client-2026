@@ -19,20 +19,12 @@ import {
 
 const STATUS_DESCRIPTION: Record<Status, string> = {
   '팀 찾는 중': '지금 함께할 팀을 찾고 있어요',
-  '둘러보는 중': '좋은 제안이 오면 생각해볼게요',
-  '팀 있음': '이미 팀에 속해 있어요',
+  '제안 받는 중': '좋은 제안이 오면 생각해볼게요',
 };
 
 const STATUS_TONE: Record<Status, { dot: string; tint: string }> = {
   '팀 찾는 중': { dot: color.rolePlan, tint: color.rolePlanTint },
-  '둘러보는 중': { dot: color.roleMkt, tint: color.roleMktTint },
-  '팀 있음': { dot: color.textDisabled, tint: color.surfaceMuted },
-};
-
-const PULSING_STATUS: Record<Status, boolean> = {
-  '팀 찾는 중': true,
-  '둘러보는 중': true,
-  '팀 있음': false,
+  '제안 받는 중': { dot: color.roleMkt, tint: color.roleMktTint },
 };
 
 type HubFilterSheetProps = {
@@ -118,7 +110,7 @@ export function HubFilterSheet({
         <FilterGroup title="포지션" first>
           <View style={styles.roleTiles}>
             {ROLES.map((role) => {
-              const selected = draft.roles.includes(role);
+              const selected = draft.role === role;
               const roleColor = ROLE_COLOR[role];
 
               return (
@@ -127,10 +119,10 @@ export function HubFilterSheet({
                   onPress={() =>
                     setDraft((current) => ({
                       ...current,
-                      roles: toggleValue(current.roles, role),
+                      role: current.role === role ? null : role,
                     }))
                   }
-                  accessibilityRole="checkbox"
+                  accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
                   style={styles.roleTile}
                 >
@@ -242,7 +234,7 @@ export function HubFilterSheet({
         <FilterGroup title="현재 상태">
           <View style={styles.statusList}>
             {STATUSES.map((status) => {
-              const selected = draft.statuses.includes(status);
+              const selected = draft.status === status;
               const tone = STATUS_TONE[status];
 
               return (
@@ -251,15 +243,15 @@ export function HubFilterSheet({
                   onPress={() =>
                     setDraft((current) => ({
                       ...current,
-                      statuses: toggleValue(current.statuses, status),
+                      status: current.status === status ? null : status,
                     }))
                   }
-                  accessibilityRole="checkbox"
+                  accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
                   style={[styles.statusRow, selected && styles.statusRowSelected]}
                 >
                   <View style={[styles.statusFigure, { backgroundColor: tone.tint }]}>
-                    <StatusDot tone={tone.dot} pulsing={PULSING_STATUS[status]} />
+                    <StatusDot tone={tone.dot} pulsing />
                   </View>
                   <View style={styles.statusText}>
                     <Text variant="label">{status}</Text>

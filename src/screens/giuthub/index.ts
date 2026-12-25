@@ -1,3 +1,3 @@
 export { HubScreen } from './HubScreen';
-export { MOCK_PEOPLE } from './mocks';
-export type { Person } from './types';
+export { EMPTY_HUB_FILTER, toHubQuery, toPerson } from './types';
+export type { HubFilter, Person } from './types';

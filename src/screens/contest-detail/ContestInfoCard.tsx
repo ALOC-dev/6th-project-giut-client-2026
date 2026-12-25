@@ -2,17 +2,82 @@ import { View } from 'react-native';
 
 import { Press, Text } from '@/components/ui';
 import { ACTIVITY_LABEL, CATEGORY_LABEL } from '@/screens/contests/contest';
-import { PARTICIPATION_LABEL, type ContestDetail } from '@/screens/contests/contestDetail';
+import { PARTICIPATION_LABEL, type ContestDetailView } from '@/screens/contests/contestDetail';
 import { formatDday, formatFullDate, formatPeriod } from '@/utils/date';
 import { openExternalUrl } from '@/utils/link';
 
 import { S } from './ContestInfoCard.styles';
 
 type ContestInfoCardProps = {
-  contest: ContestDetail;
+  contest: ContestDetailView;
 };
 
 export function ContestInfoCard({ contest }: ContestInfoCardProps) {
+  const applicationPeriod = contest.deadline
+    ? contest.applyFrom
+      ? formatPeriod(contest.applyFrom, contest.deadline)
+      : `~ ${formatFullDate(contest.deadline)}`
+    : contest.applyFrom
+      ? `${formatFullDate(contest.applyFrom)} ~ 미정`
+      : '접수 기간 미정';
+
+  const rows: { label: string; content: React.ReactNode }[] = [];
+  if (contest.targets.length > 0) {
+    rows.push({
+      label: '참여 대상',
+      content: (
+        <Text variant="caption" style={S.valueText}>
+          {contest.targets.join(' · ')}
+        </Text>
+      ),
+    });
+  }
+  if (contest.participationType) {
+    rows.push({
+      label: '참가 형태',
+      content: (
+        <Text variant="caption" style={S.valueText}>
+          {PARTICIPATION_LABEL[contest.participationType]}
+        </Text>
+      ),
+    });
+  }
+  if (contest.benefit) {
+    rows.push({
+      label: '활동 혜택',
+      content: (
+        <Text variant="caption" style={S.valueText}>
+          {contest.benefit}
+        </Text>
+      ),
+    });
+  }
+  if (contest.sourceUrl) {
+    rows.push({
+      label: '원문',
+      content: (
+        <View style={S.source}>
+          <Press
+            onPress={() => openExternalUrl(contest.sourceUrl)}
+            accessibilityRole="link"
+            accessibilityLabel="원문 보기"
+            touchSize={20}
+          >
+            <Text variant="caption" color="brand" style={S.dday}>
+              원문 보기 ↗
+            </Text>
+          </Press>
+          {contest.sourceName ? (
+            <Text variant="micro" color="textFaint">
+              출처: {contest.sourceName}
+            </Text>
+          ) : null}
+        </View>
+      ),
+    });
+  }
+  const hasDetails = rows.length > 0;
+
   return (
     <View style={S.card}>
       <View style={S.top}>
@@ -25,52 +90,22 @@ export function ContestInfoCard({ contest }: ContestInfoCardProps) {
         </Text>
       </View>
 
-      <InfoRow label="접수 기간">
+      <InfoRow label="접수 기간" isLast={!hasDetails}>
         <Text variant="caption" style={S.valueText}>
-          {contest.applyFrom
-            ? formatPeriod(contest.applyFrom, contest.deadline)
-            : `~ ${formatFullDate(contest.deadline)}`}{' '}
-          <Text variant="caption" color="brand" style={S.dday}>
-            {formatDday(contest.deadline)}
-          </Text>
-        </Text>
-      </InfoRow>
-
-      <InfoRow label="참여 대상">
-        <Text variant="caption" style={S.valueText}>
-          {contest.targets.join(' · ')}
-        </Text>
-      </InfoRow>
-
-      <InfoRow label="참가 형태">
-        <Text variant="caption" style={S.valueText}>
-          {PARTICIPATION_LABEL[contest.participationType]}
-        </Text>
-      </InfoRow>
-
-      <InfoRow label="활동 혜택">
-        <Text variant="caption" style={S.valueText}>
-          {contest.benefit}
-        </Text>
-      </InfoRow>
-
-      <InfoRow label="원문" isLast>
-        <View style={S.source}>
-          <Press
-            onPress={() => openExternalUrl(contest.sourceUrl)}
-            accessibilityRole="link"
-            accessibilityLabel="원문 보기"
-            touchSize={20}
-          >
+          {applicationPeriod}{' '}
+          {contest.deadline && (
             <Text variant="caption" color="brand" style={S.dday}>
-              원문 보기 ↗
+              {formatDday(contest.deadline)}
             </Text>
-          </Press>
-          <Text variant="micro" color="textFaint">
-            출처: {contest.sourceName}
-          </Text>
-        </View>
+          )}
+        </Text>
       </InfoRow>
+
+      {rows.map((row, index) => (
+        <InfoRow key={row.label} label={row.label} isLast={index === rows.length - 1}>
+          {row.content}
+        </InfoRow>
+      ))}
     </View>
   );
 }

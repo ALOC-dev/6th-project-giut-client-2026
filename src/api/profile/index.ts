@@ -5,6 +5,7 @@ export {
   profileRolesQueryOptions,
   useAllProfileRoles,
   useCreateSkillTag,
+  useDepartmentNames,
   useDepartments,
   useProfileRoles,
   useSkillTags,
@@ -13,11 +14,14 @@ export {
   profileKeys,
   useCreateMyProfile,
   useMyProfile,
+  usePublicProfiles,
   useUpdateMyProfile,
 } from './profileQueries';
 export {
   blockUser,
   cancelProfileRecommendation,
+  getPublicProfiles,
+  PUBLIC_PROFILE_PAGE_SIZE,
   recommendProfile,
   reportProfile,
 } from './publicProfileApi';
@@ -51,6 +55,8 @@ export type {
   ProfileReport,
   ProfileReportReason,
   ProfileTagType,
+  PublicProfileListParams,
+  PublicProfileSummary,
   RecommendationStatus,
   UpdateMyProfileRequest,
 } from './types';

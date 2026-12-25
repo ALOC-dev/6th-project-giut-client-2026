@@ -126,6 +126,7 @@ export function HomeMini({
           style={s({
             marginHorizontal: 16,
             borderRadius: 24,
+            backgroundColor: C.onboardingDemoBanner,
             shadowColor: C.ink,
             shadowOpacity: 0.06,
             shadowRadius: 13,
