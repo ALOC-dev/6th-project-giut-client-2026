@@ -1,5 +1,11 @@
-import type { ActivityType, Category, Contest, ContestStatus } from '@/screens/contests/contest';
-import type { ContestDetailView } from '@/screens/contests/contestDetail';
+import type {
+  ActivityType,
+  Category,
+  Contest,
+  ContestStatus,
+  ParticipationFilter,
+} from '@/screens/contests/contest';
+import type { ContestDetailView, ParticipationType } from '@/screens/contests/contestDetail';
 
 import { apiClient } from './client';
 
@@ -17,6 +23,7 @@ export type CompetitionListParams = {
   sort?: CompetitionSort;
   from?: string;
   to?: string;
+  participation?: ParticipationFilter;
   signal?: AbortSignal;
 };
 
@@ -33,6 +40,15 @@ type PublicCompetitionResponse = {
   scrapCount: number;
   scrapped: boolean;
   teamCount: number;
+  participationType: CompetitionParticipationType | null;
+};
+
+type CompetitionParticipationType = 'INDIVIDUAL' | 'TEAM' | 'BOTH';
+
+const PARTICIPATION_TYPE: Record<CompetitionParticipationType, ParticipationType> = {
+  INDIVIDUAL: 'individual',
+  TEAM: 'team',
+  BOTH: 'both',
 };
 
 type CompetitionUrlType = 'RECRUITMENT' | 'OFFICIAL' | 'SOURCE_ORIGINAL';
@@ -123,6 +139,9 @@ export function toContestDetail(response: PublicCompetitionDetailResponse): Comp
     contest: {
       ...contest,
       applyFrom: contest.activityFrom ?? undefined,
+      participationType: response.participationType
+        ? PARTICIPATION_TYPE[response.participationType]
+        : undefined,
       targets: response.targetParticipants?.trim() ? [response.targetParticipants.trim()] : [],
       benefit: response.prizeInfo?.trim() ?? '',
       sourceUrl,

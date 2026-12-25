@@ -15,6 +15,7 @@ import {
   type Category,
   type Contest,
   type ContestFilter,
+  type ParticipationFilter,
 } from '@/screens/contests/contest';
 
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
@@ -48,6 +49,7 @@ export default function ContestListRoute() {
   const activityTypeRef = useRef<ActivityType | null>(toActivityType(requestActivity));
   const categoryRef = useRef<Category | null>(null);
   const periodRef = useRef<{ from: string; to: string } | null>(null);
+  const participationRef = useRef<ParticipationFilter | null>(null);
   const sortRef = useRef<CompetitionSort>('DEADLINE');
   const activityRequest = useMemo(
     () =>
@@ -67,6 +69,7 @@ export default function ContestListRoute() {
       category: categoryRef.current ?? undefined,
       from: periodRef.current?.from,
       to: periodRef.current?.to,
+      participation: participationRef.current ?? undefined,
       sort: sortRef.current,
     }),
     [],
@@ -222,17 +225,19 @@ export default function ContestListRoute() {
   );
 
   const changeFilter = useCallback(
-    ({ activityType, category, from, to }: ContestFilter) => {
+    ({ activityType, category, from, to, participationType }: ContestFilter) => {
       const period = from && to ? { from, to } : null;
       if (
         activityTypeRef.current === activityType &&
         categoryRef.current === category &&
+        participationRef.current === participationType &&
         periodRef.current?.from === period?.from &&
         periodRef.current?.to === period?.to
       )
         return;
       activityTypeRef.current = activityType;
       categoryRef.current = category;
+      participationRef.current = participationType;
       periodRef.current = period;
       void loadFirstPage();
     },

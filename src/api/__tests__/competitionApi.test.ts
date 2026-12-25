@@ -25,6 +25,7 @@ const competition = {
   scrapCount: 8,
   scrapped: false,
   teamCount: 2,
+  participationType: null,
 };
 
 describe('competition API', () => {
@@ -120,7 +121,7 @@ describe('competition API', () => {
     });
   });
 
-  it('sends the application period filter to the server', async () => {
+  it('sends the period and participation filters to the server', async () => {
     jest.mocked(apiClient.get).mockResolvedValue({
       data: {
         competitions: [],
@@ -132,10 +133,16 @@ describe('competition API', () => {
       },
     });
 
-    await getCompetitions({ from: '2026-12-01', to: '2027-01-31' });
+    await getCompetitions({ from: '2026-12-01', to: '2027-01-31', participation: 'TEAM' });
 
     expect(apiClient.get).toHaveBeenCalledWith('/api/competitions', {
-      params: { page: 0, size: COMPETITION_PAGE_SIZE, from: '2026-12-01', to: '2027-01-31' },
+      params: {
+        page: 0,
+        size: COMPETITION_PAGE_SIZE,
+        from: '2026-12-01',
+        to: '2027-01-31',
+        participation: 'TEAM',
+      },
       signal: undefined,
     });
   });
@@ -144,6 +151,7 @@ describe('competition API', () => {
     const detail = {
       ...competition,
       scrapped: true,
+      participationType: 'BOTH' as const,
       targetParticipants: ' 전국 대학생 ',
       summary: '공공 데이터 활용 아이디어 공모전',
       prizeInfo: '대상 300만 원',
@@ -163,6 +171,7 @@ describe('competition API', () => {
         contest: {
           ...toContest(detail),
           applyFrom: '2026-09-15',
+          participationType: 'both',
           targets: ['전국 대학생'],
           benefit: '대상 300만 원',
           sourceUrl: 'https://www.recruit.example.com/apply?id=1',
@@ -189,6 +198,7 @@ describe('competition API', () => {
       const { contest } = toContestDetail({
         ...detail,
         applicationStartAt: null,
+        participationType: null,
         targetParticipants: null,
         summary: null,
         prizeInfo: null,
