@@ -50,8 +50,9 @@ function UserProfile({ userId }: { userId: number }) {
         await block();
         router.back();
       }}
-      // TODO: 4단계에서 신고 화면으로 이동
-      onPressReport={() => {}}
+      onPressReport={() =>
+        router.push({ pathname: '/profile/report/[userId]', params: { userId: String(userId) } })
+      }
       // TODO: 팀 제안 화면이 생기면 이동
       onPressPropose={() => {}}
       onPressMessage={async () => {
