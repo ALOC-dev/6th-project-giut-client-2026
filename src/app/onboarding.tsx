@@ -15,22 +15,12 @@ import {
   signInWithKakao,
 } from '@/auth';
 import { OnboardingScreen } from '@/screens/onboarding';
-import {
-  forgetStudentVerification,
-  hasCompletedStudentVerification,
-  rememberStudentVerification,
-} from '@/screens/student-verify';
 
 async function getPostLoginRoute(): Promise<'/' | '/student-verify'> {
   try {
-    if (!(await getUniversityVerified())) {
-      await forgetStudentVerification().catch(() => undefined);
-      return '/student-verify';
-    }
-    await rememberStudentVerification().catch(() => undefined);
-    return '/';
+    return (await getUniversityVerified()) ? '/' : '/student-verify';
   } catch {
-    return (await hasCompletedStudentVerification()) ? '/' : '/student-verify';
+    return '/student-verify';
   }
 }
 

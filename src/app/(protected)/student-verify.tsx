@@ -5,11 +5,7 @@ import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getApiErrorMessage, sendUniversityEmailCode, verifyUniversityEmailCode } from '@/api';
-import {
-  rememberStudentVerification,
-  type StudentVerifyResult,
-  StudentVerifyScreen,
-} from '@/screens/student-verify';
+import { type StudentVerifyResult, StudentVerifyScreen } from '@/screens/student-verify';
 
 async function toVerifyResult(request: Promise<unknown>): Promise<StudentVerifyResult> {
   try {
@@ -81,7 +77,6 @@ export default function StudentVerifyRoute() {
         onLater={handleExit}
         onRequestCode={requestCode}
         onVerify={verifyCode}
-        onVerified={rememberStudentVerification}
         onDone={handleFinish}
       />
     </>
