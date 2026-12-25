@@ -1,7 +1,8 @@
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
-import { useDepartmentNames, usePublicProfiles } from '@/api/profile';
+import { profileKeys, useDepartmentNames, usePublicProfiles } from '@/api/profile';
 import { useToast } from '@/components/ui';
 import {
   EMPTY_HUB_FILTER,
@@ -20,6 +21,7 @@ function openProfile(person: Person) {
 
 export default function GiutHubScreen() {
   const [filter, setFilter] = useState<HubFilter>(EMPTY_HUB_FILTER);
+  const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
   const { show: showToast, props: toastProps } = useToast();
   const query = useMemo(() => toHubQuery(filter), [filter]);
@@ -40,12 +42,18 @@ export default function GiutHubScreen() {
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
+    queryClient.setQueryData<InfiniteData<unknown, number>>(
+      profileKeys.publicList(query),
+      (data) => data && { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) },
+    );
     void refetch()
       .then((result) => {
-        if (result.isError && people.length > 0) showToast('목록을 새로고침하지 못했어요.');
+        if (result.isError && result.data?.pages.length) {
+          showToast('목록을 새로고침하지 못했어요.');
+        }
       })
       .finally(() => setRefreshing(false));
-  }, [people.length, refetch, showToast]);
+  }, [query, queryClient, refetch, showToast]);
 
   const handleRetry = useCallback(() => {
     void refetch();
