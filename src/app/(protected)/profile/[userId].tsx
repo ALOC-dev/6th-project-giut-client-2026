@@ -7,18 +7,11 @@ import { ErrorView, LoadingView } from '@/components/ui';
 import { toChatField } from '@/screens/chat';
 import { getPrimaryRoleKey } from '@/screens/mypage';
 
-import { UserProfileNotFoundScreen, UserProfileScreen } from '@/screens/user-profile';
-
-// 주소의 userId는 글자라서 숫자로 바꿔요. 숫자가 아니면 없는 프로필로 봐요
-function toUserId(value?: string | string[]) {
-  const raw = Array.isArray(value) ? value[0] : value;
-  const userId = Number(raw);
-  return Number.isInteger(userId) && userId > 0 ? userId : undefined;
-}
+import { parseUserId, UserProfileNotFoundScreen, UserProfileScreen } from '@/screens/user-profile';
 
 export default function UserProfileRoute() {
   const params = useLocalSearchParams<{ userId?: string | string[] }>();
-  const userId = toUserId(params.userId);
+  const userId = parseUserId(params.userId);
 
   // 잘못된 주소면 서버에 묻지 않아요. 컴포넌트를 나눠서 조회는 userId가 있을 때만 해요
   if (userId === undefined) return <UserProfileNotFoundScreen />;
