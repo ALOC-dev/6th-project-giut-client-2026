@@ -5,6 +5,7 @@ export {
   profileRolesQueryOptions,
   useAllProfileRoles,
   useCreateSkillTag,
+  useDepartmentNames,
   useDepartments,
   useProfileRoles,
   useSkillTags,
@@ -13,9 +14,11 @@ export {
   profileKeys,
   useCreateMyProfile,
   useMyProfile,
+  usePublicProfiles,
   useUpdateMyProfile,
 } from './profileQueries';
 export { usePublicProfile } from './publicProfileQueries';
+export { getPublicProfiles, PUBLIC_PROFILE_PAGE_SIZE } from './publicProfileApi';
 export type {
   ActivityCategory,
   ActivityHistory,
@@ -36,5 +39,7 @@ export type {
   ProfileTagList,
   ProfileTagOption,
   ProfileTagType,
+  PublicProfileListParams,
+  PublicProfileSummary,
   UpdateMyProfileRequest,
 } from './types';
