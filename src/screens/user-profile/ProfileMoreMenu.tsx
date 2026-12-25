@@ -1,14 +1,16 @@
 import { ExportIcon, FlagIcon, ProhibitIcon } from 'phosphor-react-native';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DETAIL_HEADER_HEIGHT } from '@/components/header/DetailHeader';
 import { Text } from '@/components/ui';
 import { color, radius, shadowCompat, space } from '@/theme';
 
-// 상세 화면 헤더(DetailHeader)의 높이. 메뉴를 더보기 버튼 바로 아래에 띄우려고 써요
-const HEADER_HEIGHT = 52;
 const ICON_SIZE = 18;
+// iOS에서 onDismiss가 끝내 오지 않을 때를 대비해, 이 시간이 지나면 고른 동작을 실행해요
+// 메뉴가 사라지는 애니메이션(약 0.3초)보다 넉넉하게 잡아요
+const DISMISS_FALLBACK_MS = 1000;
 
 type ProfileMoreMenuProps = {
   visible: boolean;
@@ -33,18 +35,33 @@ export function ProfileMoreMenu({
   // iOS는 메뉴가 사라지는 중에 알림(차단 확인)을 띄우면 알림이 무시될 수 있어서,
   // 메뉴가 다 닫힌 뒤(onDismiss, iOS에서만 불려요)에 실행해요. 안드로이드는 바로 실행해요
   const pendingAction = useRef<() => void>(undefined);
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const select = (action: () => void) => {
-    onClose();
-    if (Platform.OS === 'ios') pendingAction.current = action;
-    else action();
-  };
-
-  const handleDismiss = () => {
+  const runPendingAction = () => {
+    clearTimeout(fallbackTimer.current);
     const action = pendingAction.current;
     pendingAction.current = undefined;
     action?.();
   };
+
+  const select = (action: () => void) => {
+    onClose();
+    if (Platform.OS !== 'ios') {
+      action();
+      return;
+    }
+    pendingAction.current = action;
+    fallbackTimer.current = setTimeout(runPendingAction, DISMISS_FALLBACK_MS);
+  };
+
+  // 화면을 떠나면 실행을 기다리던 동작은 버려요
+  useEffect(
+    () => () => {
+      clearTimeout(fallbackTimer.current);
+      pendingAction.current = undefined;
+    },
+    [],
+  );
 
   return (
     <Modal
@@ -53,7 +70,7 @@ export function ProfileMoreMenu({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}
-      onDismiss={handleDismiss}
+      onDismiss={runPendingAction}
     >
       <Pressable
         style={StyleSheet.absoluteFill}
@@ -63,7 +80,7 @@ export function ProfileMoreMenu({
       />
       <View
         accessibilityRole="menu"
-        style={[S.menu, { top: insets.top + HEADER_HEIGHT - space[1] }]}
+        style={[S.menu, { top: insets.top + DETAIL_HEADER_HEIGHT - space[1] }]}
       >
         <MenuItem
           label="공유하기"

@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -58,6 +58,44 @@ describe('ProfileMoreMenu', () => {
     expect(onPressBlock).toHaveBeenCalledTimes(1);
     expect(onPressShare).not.toHaveBeenCalled();
     expect(onPressReport).not.toHaveBeenCalled();
+  });
+
+  it('on iOS, runs the chosen item once even if onDismiss never comes', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.replaceProperty(Platform, 'OS', 'ios');
+      const { result, onPressBlock } = renderMenu();
+      const { getByRole } = await result;
+
+      await fireEvent.press(getByRole('menuitem', { name: '차단하기' }));
+      expect(onPressBlock).not.toHaveBeenCalled();
+
+      await act(() => jest.advanceTimersByTime(1000));
+      expect(onPressBlock).toHaveBeenCalledTimes(1);
+
+      // 늦게 onDismiss가 와도 다시 실행하지 않아요
+      await fireEvent(getByRole('button', { name: '메뉴 닫기' }), 'dismiss');
+      expect(onPressBlock).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('on iOS, does not run the item twice when onDismiss comes before the fallback', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.replaceProperty(Platform, 'OS', 'ios');
+      const { result, onPressBlock } = renderMenu();
+      const { getByRole } = await result;
+
+      await fireEvent.press(getByRole('menuitem', { name: '차단하기' }));
+      await fireEvent(getByRole('button', { name: '메뉴 닫기' }), 'dismiss');
+      await act(() => jest.advanceTimersByTime(1000));
+
+      expect(onPressBlock).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('on iOS, closing by the outside runs nothing after dismiss', async () => {
