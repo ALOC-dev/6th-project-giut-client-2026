@@ -27,7 +27,8 @@ export default function GiutHubScreen() {
   const query = useMemo(() => toHubQuery(filter), [filter]);
   const profiles = usePublicProfiles(query);
   const departments = useDepartmentNames();
-  const { fetchNextPage, hasNextPage, isFetchingNextPage, isPlaceholderData, refetch } = profiles;
+  const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isPlaceholderData, refetch } =
+    profiles;
 
   const people = useMemo(() => {
     const seen = new Set<string>();
@@ -42,15 +43,19 @@ export default function GiutHubScreen() {
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
-    queryClient.setQueryData<InfiniteData<unknown, number>>(
-      profileKeys.publicList(query),
-      (data) => data && { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) },
-    );
+    const queryKey = profileKeys.publicList(query);
+    const previous = queryClient.getQueryData<InfiniteData<unknown, number>>(queryKey);
+    if (previous) {
+      queryClient.setQueryData<InfiniteData<unknown, number>>(queryKey, {
+        pages: previous.pages.slice(0, 1),
+        pageParams: previous.pageParams.slice(0, 1),
+      });
+    }
     void refetch()
       .then((result) => {
-        if (result.isError && result.data?.pages.length) {
-          showToast('목록을 새로고침하지 못했어요.');
-        }
+        if (!result.isError || !previous) return;
+        queryClient.setQueryData(queryKey, previous);
+        showToast('목록을 새로고침하지 못했어요.');
       })
       .finally(() => setRefreshing(false));
   }, [query, queryClient, refetch, showToast]);
@@ -60,8 +65,8 @@ export default function GiutHubScreen() {
   }, [refetch]);
 
   const handleLoadMore = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage && !isPlaceholderData) void fetchNextPage();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isPlaceholderData]);
+    if (hasNextPage && !isFetching) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetching]);
 
   return (
     <HubScreen
