@@ -225,4 +225,44 @@ describe('useBlockUser', () => {
 
     expect(queryClient.getQueryData(profileKeys.public(7))).toEqual(detail);
   });
+
+  // 기웃허브 목록 한 페이지. 훅은 userId만 보고 빼서, 구분할 수 있는 값만 넣어요
+  const listOf = (...userIds: number[]) => ({
+    pages: [{ profiles: userIds.map((userId) => ({ userId })), page: 0, hasNext: false }],
+    pageParams: [0],
+  });
+
+  it('removes the blocked user from every stored hub list and marks the lists stale', async () => {
+    mockedBlockUser.mockResolvedValue({ userId: 7, blocked: true });
+    const { queryClient, wrapper } = createWrapper();
+    const allKey = profileKeys.publicList({});
+    const designKey = profileKeys.publicList({ primaryRole: 'DESIGN' });
+    queryClient.setQueryData(allKey, listOf(3, 7, 9));
+    queryClient.setQueryData(designKey, listOf(7));
+
+    const { result } = await renderHook(() => useBlockUser(7), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    expect(queryClient.getQueryData(allKey)).toEqual(listOf(3, 9));
+    expect(queryClient.getQueryData(designKey)).toEqual(listOf());
+    expect(queryClient.getQueryState(allKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(designKey)?.isInvalidated).toBe(true);
+  });
+
+  it('keeps the hub lists when blocking fails', async () => {
+    mockedBlockUser.mockRejectedValue(new Error('server'));
+    const { queryClient, wrapper } = createWrapper();
+    const allKey = profileKeys.publicList({});
+    queryClient.setQueryData(allKey, listOf(3, 7));
+
+    const { result } = await renderHook(() => useBlockUser(7), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync()).rejects.toThrow('server');
+    });
+
+    expect(queryClient.getQueryData(allKey)).toEqual(listOf(3, 7));
+    expect(queryClient.getQueryState(allKey)?.isInvalidated).toBe(false);
+  });
 });

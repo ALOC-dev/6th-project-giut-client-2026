@@ -20,8 +20,9 @@ export const profileKeys = {
   all: ['profile'] as const,
   me: () => [...profileKeys.all, 'me'] as const,
   public: (userId: number) => [...profileKeys.all, 'public', userId] as const,
+  publicLists: () => [...profileKeys.all, 'publicList'] as const, // 필터와 상관없이 모든 목록
   publicList: (filters: Omit<PublicProfileListParams, 'page'>) =>
-    [...profileKeys.all, 'publicList', filters] as const,
+    [...profileKeys.publicLists(), filters] as const,
 };
 
 // 내 프로필 조회

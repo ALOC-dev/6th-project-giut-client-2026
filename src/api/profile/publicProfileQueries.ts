@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type InfiniteData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import type { PublicProfileDetail } from '@/screens/user-profile/publicProfile';
@@ -13,7 +13,7 @@ import {
   recommendProfile,
   reportProfile,
 } from './publicProfileApi';
-import type { CreateProfileReportRequest } from './types';
+import type { CreateProfileReportRequest, PublicProfileListResponse } from './types';
 
 // 다른 사용자의 공개 프로필 (역할, 태그, 활동 이력, 공개 포트폴리오, 추천 수 등)
 // 내 프로필처럼 화면이 열릴 때마다 뒤에서 한 번 새로 받아요 (staleTime 기본값 0)
@@ -64,6 +64,9 @@ export function useRecommendProfile(userId: number) {
 // 차단하면 그 사람의 공개 프로필을 볼 수 없어서, 저장해 둔 프로필을 지워 다음에 들어올 때 서버에 새로 물어봐요
 // 지우는 건 이 훅을 쓰는 화면이 사라질 때예요. 화면에 있는 동안 지우면 곧바로 다시 불러오면서
 // 이전 화면으로 돌아가는 사이에 로딩이나 없는 프로필 화면이 잠깐 보여요
+// 기웃허브 목록은 탭이라 돌아가도 다시 받지 않아서, 차단에 성공하면 저장된 목록에서 그 사람을 바로 빼요
+// 목록은 오래된 것으로 표시만 해 두고 지금 다시 받지는 않아요. 그 목록을 다시 띄울 때 새로 받아요
+// (예: 다른 필터로 바꿨다가 돌아올 때, 앱을 다시 열 때)
 export function useBlockUser(userId: number) {
   const queryClient = useQueryClient();
   const blocked = useRef(false);
@@ -79,6 +82,21 @@ export function useBlockUser(userId: number) {
     mutationFn: () => blockUser(userId),
     onSuccess: () => {
       blocked.current = true;
+      queryClient.setQueriesData<InfiniteData<PublicProfileListResponse>>(
+        { queryKey: profileKeys.publicLists() },
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              profiles: page.profiles?.filter((profile) => profile.userId !== userId) ?? null,
+            })),
+          },
+      );
+      void queryClient.invalidateQueries({
+        queryKey: profileKeys.publicLists(),
+        refetchType: 'none',
+      });
     },
   });
 }
