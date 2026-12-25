@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { CaretLeftIcon, LockKeyIcon } from 'phosphor-react-native';
 import { usePreventRemove } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import {
   Easing,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   TextInput,
   View,
@@ -23,6 +25,11 @@ import TasselCap from './TasselCap';
 export type StudentVerifyStep = 'email' | 'code' | 'done';
 type CodeStatus = 'idle' | 'sent' | 'sendFailed';
 
+export type StudentVerifyResult = { ok: true } | { ok: false; message?: string };
+
+const OK: StudentVerifyResult = { ok: true };
+const FAILED: StudentVerifyResult = { ok: false };
+
 type StudentVerifyScreenProps = {
   schoolName?: string;
   domain?: string;
@@ -30,9 +37,8 @@ type StudentVerifyScreenProps = {
   onExit?: () => void;
   onLater?: () => void;
   onTerms?: () => void;
-  onRequestCode?: (email: string) => Promise<boolean>;
-  onVerify?: (email: string, code: string) => Promise<boolean>;
-  onVerified?: () => Promise<void> | void;
+  onRequestCode?: (email: string) => Promise<StudentVerifyResult>;
+  onVerify?: (email: string, code: string) => Promise<StudentVerifyResult>;
   onDone?: () => void;
   allowRemoval?: boolean;
   topInset?: number;
@@ -61,7 +67,6 @@ export default function StudentVerifyScreen({
   onTerms,
   onRequestCode,
   onVerify,
-  onVerified,
   onDone,
   allowRemoval = false,
   topInset = 0,
@@ -77,7 +82,9 @@ export default function StudentVerifyScreen({
   const [code, setCode] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(CODE_SECONDS);
   const [codeError, setCodeError] = useState(false);
+  const [codeErrorMessage, setCodeErrorMessage] = useState('');
   const [codeStatus, setCodeStatus] = useState<CodeStatus>('idle');
+  const [sendFailedMessage, setSendFailedMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const codeExpiresAtRef = useRef<number | null>(null);
@@ -166,13 +173,13 @@ export default function StudentVerifyScreen({
     requestLockRef.current = true;
     const requestVersion = ++requestVersionRef.current;
     setBusy(true);
-    const success = onRequestCode ? await onRequestCode(email).catch(() => false) : true;
+    const result = onRequestCode ? await onRequestCode(email).catch(() => FAILED) : OK;
     if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
 
-    if (!success) {
-      setEmailError('메일을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.');
+    if (!result.ok) {
+      setEmailError(result.message || '메일을 보내지 못했어요. 잠시 뒤 다시 시도해주세요.');
       setShakeCount((count) => count + 1);
       return;
     }
@@ -191,12 +198,13 @@ export default function StudentVerifyScreen({
     requestLockRef.current = true;
     const requestVersion = ++requestVersionRef.current;
     setBusy(true);
-    const success = onRequestCode ? await onRequestCode(email).catch(() => false) : true;
+    const result = onRequestCode ? await onRequestCode(email).catch(() => FAILED) : OK;
     if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
 
-    if (!success) {
+    if (!result.ok) {
+      setSendFailedMessage(result.message ?? '');
       setCodeStatus('sendFailed');
       return;
     }
@@ -216,27 +224,49 @@ export default function StudentVerifyScreen({
     requestLockRef.current = true;
     const requestVersion = ++requestVersionRef.current;
     setBusy(true);
-    const success = onVerify ? await onVerify(email, code).catch(() => false) : code !== '000000';
+    const result = onVerify
+      ? await onVerify(email, code).catch(() => FAILED)
+      : code !== '000000'
+        ? OK
+        : FAILED;
     if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
 
-    if (!success) {
+    if (!result.ok) {
       requestLockRef.current = false;
       setBusy(false);
+      setCode('');
       setCodeError(true);
+      setCodeErrorMessage(result.message ?? '');
+      codeInputRef.current?.focus();
       setCodeStatus('idle');
       setShakeCount((count) => count + 1);
       return;
     }
 
-    await Promise.resolve(onVerified?.()).catch(() => undefined);
-    if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
     stopTimer();
     clearStatusTimer();
     codeExpiresAtRef.current = null;
     setStep('done');
-  }, [canVerify, clearStatusTimer, code, email, onVerified, onVerify, stopTimer]);
+  }, [canVerify, clearStatusTimer, code, email, onVerify, stopTimer]);
+
+  const changeCode = useCallback((value: string) => {
+    setCode(value.replace(/\D/g, '').slice(0, 6));
+    setCodeError(false);
+    setCodeStatus('idle');
+  }, []);
+
+  const focusCodeInput = useCallback(() => {
+    codeInputRef.current?.focus();
+  }, []);
+
+  const pasteCode = useCallback(async () => {
+    const pasted = await Clipboard.getStringAsync().catch(() => '');
+    if (!mountedRef.current || !/\d/.test(pasted)) return;
+    changeCode(pasted);
+    codeInputRef.current?.focus();
+  }, [changeCode]);
 
   const goBack = useCallback(() => {
     if (step === 'code') {
@@ -386,7 +416,12 @@ export default function StudentVerifyScreen({
             </Text>
 
             <Shake count={codeError ? shakeCount : 0} style={styles.codeArea}>
-              <View style={styles.codeRow}>
+              <Pressable
+                accessible={false}
+                onPress={focusCodeInput}
+                onLongPress={pasteCode}
+                style={styles.codeRow}
+              >
                 {[0, 1, 2, 3, 4, 5].map((index) => (
                   <CodeCell
                     key={index}
@@ -395,19 +430,15 @@ export default function StudentVerifyScreen({
                     hasError={codeError}
                   />
                 ))}
-              </View>
+              </Pressable>
               <TextInput
                 ref={codeInputRef}
                 value={code}
-                onChangeText={(value) => {
-                  setCode(value.replace(/\D/g, '').slice(0, 6));
-                  setCodeError(false);
-                  setCodeStatus('idle');
-                }}
+                onChangeText={changeCode}
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
                 autoComplete="sms-otp"
-                maxLength={6}
+                selection={{ start: code.length, end: code.length }}
                 autoFocus
                 caretHidden
                 accessibilityLabel="인증코드 6자리"
@@ -438,7 +469,7 @@ export default function StudentVerifyScreen({
             </View>
             {codeError ? (
               <Text accessibilityLiveRegion="polite" style={[styles.statusText, styles.errorText]}>
-                코드가 맞지 않아요. 다시 확인해주세요.
+                {codeErrorMessage || '코드가 맞지 않아요. 다시 확인해주세요.'}
               </Text>
             ) : null}
             {codeStatus !== 'idle' ? (
@@ -450,7 +481,7 @@ export default function StudentVerifyScreen({
                 ]}
               >
                 {codeStatus === 'sendFailed'
-                  ? '새 코드를 보내지 못했어요. 잠시 뒤 다시 시도해주세요.'
+                  ? sendFailedMessage || '새 코드를 보내지 못했어요. 잠시 뒤 다시 시도해주세요.'
                   : '새 코드를 보냈어요.'}
               </Text>
             ) : null}
