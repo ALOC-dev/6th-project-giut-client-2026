@@ -288,7 +288,18 @@ const BOOKMARK_DOTS = [0, 60, 120, 180, 240, 300].map((degrees, index) => {
   };
 });
 
-export function AnimatedBookmarkIcon({ saved }: { saved: boolean }) {
+const ANIMATED_BOOKMARK_BASE_SIZE = 20;
+
+export function AnimatedBookmarkIcon({
+  saved,
+  size = ANIMATED_BOOKMARK_BASE_SIZE,
+  idleColor,
+}: {
+  saved: boolean;
+  size?: number;
+  idleColor?: string;
+}) {
+  const ratio = size / ANIMATED_BOOKMARK_BASE_SIZE;
   const { reduced, easing, duration } = useMotion();
   const firstRender = useRef(true);
   const scale = useSharedValue(1);
@@ -328,13 +339,20 @@ export function AnimatedBookmarkIcon({ saved }: { saved: boolean }) {
   }));
 
   return (
-    <View style={animatedBookmarkStyles.wrap}>
-      <Animated.View style={[animatedBookmarkStyles.ring, ringStyle]} pointerEvents="none" />
+    <View style={[animatedBookmarkStyles.wrap, { width: size, height: size }]}>
+      <Animated.View
+        style={[
+          animatedBookmarkStyles.ring,
+          { width: RING_SIZE * ratio, height: RING_SIZE * ratio },
+          ringStyle,
+        ]}
+        pointerEvents="none"
+      />
       {BOOKMARK_DOTS.map((dot, index) => (
-        <BookmarkBurstDot key={index} dx={dot.dx} dy={dot.dy} progress={burst} />
+        <BookmarkBurstDot key={index} dx={dot.dx * ratio} dy={dot.dy * ratio} progress={burst} />
       ))}
       <Animated.View style={iconStyle}>
-        <BookmarkIcon filled={saved} />
+        <BookmarkIcon size={size} filled={saved} color={saved ? undefined : idleColor} />
       </Animated.View>
     </View>
   );
@@ -361,12 +379,12 @@ function BookmarkBurstDot({
   return <Animated.View style={[animatedBookmarkStyles.dot, style]} pointerEvents="none" />;
 }
 
+const RING_SIZE = 26;
+
 const animatedBookmarkStyles = StyleSheet.create({
-  wrap: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  wrap: { alignItems: 'center', justifyContent: 'center' },
   ring: {
     position: 'absolute',
-    width: 26,
-    height: 26,
     borderRadius: radius.full,
     borderColor: color.brand,
     opacity: 0,
