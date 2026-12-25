@@ -140,9 +140,12 @@ export function UserProfileScreen({
 export function UserProfileNotFoundScreen() {
   return (
     <View style={S.screen}>
-      <DetailHeader background="surface" />
       {/* 다시 시도해도 같아서 버튼 없이 안내만 하고, 위 헤더로 돌아가요 */}
+      {/* 안내는 다른 오류 화면처럼 화면 전체의 가운데에 두고, 헤더는 그 위에 겹쳐 띄워요 */}
       <ErrorView title="존재하지 않는 프로필이에요" body="삭제됐거나 볼 수 없는 프로필이에요." />
+      <View style={S.notFoundHeader}>
+        <DetailHeader background="surface" />
+      </View>
     </View>
   );
 }
@@ -151,6 +154,12 @@ const S = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: color.surface,
+  },
+  notFoundHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
   },
   content: {
     paddingTop: space[2],
