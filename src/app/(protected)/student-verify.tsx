@@ -33,13 +33,17 @@ async function verifyCode(email: string, code: string) {
 export default function StudentVerifyRoute() {
   const insets = useSafeAreaInsets();
   const exitAlertOpenRef = useRef(false);
-  const [allowRemoval, setAllowRemoval] = useState(false);
+  // 인증 화면을 떠난 뒤 갈 곳. 정해지면 뒤로 가기 막기를 풀고 이동해요
+  const [nextRoute, setNextRoute] = useState<'/' | '/profile-create'>();
 
   useEffect(() => {
-    if (allowRemoval) router.replace('/');
-  }, [allowRemoval]);
+    if (nextRoute) router.replace(nextRoute);
+  }, [nextRoute]);
 
-  const handleFinish = useCallback(() => setAllowRemoval(true), []);
+  // 나중에 하기: 홈으로 (인증하지 않으면 프로필을 만들 수 없어요)
+  const handleFinish = useCallback(() => setNextRoute('/'), []);
+  // 인증 완료 후 시작하기: 이어서 프로필 만들기로
+  const handleVerifiedStart = useCallback(() => setNextRoute('/profile-create'), []);
   const handleExit = useCallback(() => {
     if (exitAlertOpenRef.current) return;
     exitAlertOpenRef.current = true;
@@ -78,12 +82,12 @@ export default function StudentVerifyRoute() {
       <StudentVerifyScreen
         topInset={insets.top}
         bottomInset={insets.bottom}
-        allowRemoval={allowRemoval}
+        allowRemoval={nextRoute !== undefined}
         onExit={handleExit}
         onLater={handleExit}
         onRequestCode={requestCode}
         onVerify={verifyCode}
-        onDone={handleFinish}
+        onDone={handleVerifiedStart}
       />
     </>
   );
