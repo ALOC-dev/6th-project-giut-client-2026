@@ -1,5 +1,10 @@
 import { apiClient } from '../../client';
-import { blockUser, cancelProfileRecommendation, recommendProfile } from '../publicProfileApi';
+import {
+  blockUser,
+  cancelProfileRecommendation,
+  recommendProfile,
+  reportProfile,
+} from '../publicProfileApi';
 import type { BlockStatus, RecommendationStatus } from '../types';
 
 jest.mock('../../client', () => ({
@@ -40,5 +45,16 @@ describe('blockUser', () => {
 
     await expect(blockUser(7)).resolves.toEqual(status);
     expect(mockedPost).toHaveBeenCalledWith('/api/users/7/block');
+  });
+});
+
+describe('reportProfile', () => {
+  it('sends the report and returns the received report', async () => {
+    const report = { id: 1, status: 'PENDING', createdAt: '2026-12-26T10:00:00' };
+    mockedPost.mockResolvedValue({ data: report });
+    const request = { reason: 'SPAM_ADVERTISING' as const, description: null };
+
+    await expect(reportProfile(7, request)).resolves.toEqual(report);
+    expect(mockedPost).toHaveBeenCalledWith('/api/profile/7/reports', request);
   });
 });

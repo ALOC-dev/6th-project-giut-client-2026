@@ -15,8 +15,18 @@ export {
   useMyProfile,
   useUpdateMyProfile,
 } from './profileQueries';
-export { blockUser, cancelProfileRecommendation, recommendProfile } from './publicProfileApi';
-export { useBlockUser, usePublicProfile, useRecommendProfile } from './publicProfileQueries';
+export {
+  blockUser,
+  cancelProfileRecommendation,
+  recommendProfile,
+  reportProfile,
+} from './publicProfileApi';
+export {
+  useBlockUser,
+  usePublicProfile,
+  useRecommendProfile,
+  useReportProfile,
+} from './publicProfileQueries';
 export type {
   ActivityCategory,
   ActivityHistory,
@@ -25,6 +35,7 @@ export type {
   CodeName,
   CollegeDepartments,
   CreateMyProfileRequest,
+  CreateProfileReportRequest,
   CreateSkillTagRequest,
   CreateSkillTagResponse,
   DepartmentList,
@@ -37,6 +48,8 @@ export type {
   ProfileTag,
   ProfileTagList,
   ProfileTagOption,
+  ProfileReport,
+  ProfileReportReason,
   ProfileTagType,
   RecommendationStatus,
   UpdateMyProfileRequest,

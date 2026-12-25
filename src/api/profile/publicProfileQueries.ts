@@ -7,7 +7,13 @@ import type { PublicProfileDetail } from '@/screens/user-profile/publicProfile';
 import { fetchPublicProfile } from '../profileApi';
 
 import { profileKeys } from './profileQueries';
-import { blockUser, cancelProfileRecommendation, recommendProfile } from './publicProfileApi';
+import {
+  blockUser,
+  cancelProfileRecommendation,
+  recommendProfile,
+  reportProfile,
+} from './publicProfileApi';
+import type { CreateProfileReportRequest } from './types';
 
 // 다른 사용자의 공개 프로필 (역할, 태그, 활동 이력, 공개 포트폴리오, 추천 수 등)
 // 내 프로필처럼 화면이 열릴 때마다 뒤에서 한 번 새로 받아요 (staleTime 기본값 0)
@@ -74,5 +80,12 @@ export function useBlockUser(userId: number) {
     onSuccess: () => {
       blocked.current = true;
     },
+  });
+}
+
+// 신고하기. 신고는 화면에 보이는 데이터를 바꾸지 않아서 저장소는 건드리지 않아요
+export function useReportProfile(userId: number) {
+  return useMutation({
+    mutationFn: (request: CreateProfileReportRequest) => reportProfile(userId, request),
   });
 }

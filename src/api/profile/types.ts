@@ -168,3 +168,23 @@ export type BlockStatus = {
   userId: number;
   blocked: boolean; // 내가 이 사용자를 차단했는지
 };
+
+// 신고 사유
+export type ProfileReportReason =
+  | 'SPAM_ADVERTISING' // 스팸·광고
+  | 'FALSE_INFORMATION_IMPERSONATION' // 허위 정보·사칭
+  | 'INAPPROPRIATE_BEHAVIOR' // 부적절한 행동
+  | 'OTHER'; // 기타
+
+// 신고 요청 (POST /api/profile/{userId}/reports)
+export type CreateProfileReportRequest = {
+  reason: ProfileReportReason;
+  description: string | null; // 추가 설명 (선택, 최대 1000자)
+};
+
+// 신고 접수 응답. 같은 사람에게 검토 중(PENDING)인 신고가 있으면 409예요
+export type ProfileReport = {
+  id: number;
+  status: 'PENDING' | 'ACTIONED' | 'DISMISSED';
+  createdAt: string;
+};
