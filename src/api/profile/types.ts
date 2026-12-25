@@ -162,3 +162,9 @@ export type RecommendationStatus = {
   recommended: boolean; // 내가 이 프로필을 추천했는지
   recommendationCount: number; // 이 사용자가 받은 추천 수
 };
+
+// 차단 응답 (POST /api/users/{userId}/block). 상대가 나를 차단했는지는 알려 주지 않아요
+export type BlockStatus = {
+  userId: number;
+  blocked: boolean; // 내가 이 사용자를 차단했는지
+};

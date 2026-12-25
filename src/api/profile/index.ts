@@ -15,12 +15,13 @@ export {
   useMyProfile,
   useUpdateMyProfile,
 } from './profileQueries';
-export { cancelProfileRecommendation, recommendProfile } from './publicProfileApi';
-export { usePublicProfile, useRecommendProfile } from './publicProfileQueries';
+export { blockUser, cancelProfileRecommendation, recommendProfile } from './publicProfileApi';
+export { useBlockUser, usePublicProfile, useRecommendProfile } from './publicProfileQueries';
 export type {
   ActivityCategory,
   ActivityHistory,
   ActivityStatus,
+  BlockStatus,
   CodeName,
   CollegeDepartments,
   CreateMyProfileRequest,

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { ProfileCard } from '@/components/profile/ProfileCard';
@@ -30,7 +30,8 @@ type UserProfileScreenProps = {
   detail: PublicProfileDetail;
   // 추천하기, 추천 취소. 화면은 detail의 추천 상태를 그대로 보여주고, 실패하면 던져요
   onPressRecommend: () => Promise<void>;
-  onPressBlock: () => void;
+  // 차단. 화면이 확인 창을 먼저 띄우고, 실패하면 던져요 (성공 후 이동은 라우트가 해요)
+  onPressBlock: () => Promise<void>;
   onPressReport: () => void;
   onPressPropose: () => void;
   onPressMessage: () => Promise<void>;
@@ -65,6 +66,27 @@ export function UserProfileScreen({
   };
 
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const handlePressBlock = () => {
+    Alert.alert(
+      `${detail.nickname}님을 차단할까요?`,
+      '차단하면 서로의 프로필을 볼 수 없고 추천도 할 수 없어요.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '차단',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await onPressBlock();
+            } catch {
+              toast.show('차단하지 못했어요');
+            }
+          },
+        },
+      ],
+    );
+  };
 
   // 요청 중에 다시 누르면 무시해요. 누르자마자 바뀐 모양은 저장소에서 바로 보여줘요
   const recommendPending = useRef(false);
@@ -104,7 +126,7 @@ export function UserProfileScreen({
         onClose={() => setMenuOpen(false)}
         // TODO: 프로필 공유 이슈에서 공유 링크 발급과 연결
         onPressShare={() => toast.show('준비 중이에요')}
-        onPressBlock={onPressBlock}
+        onPressBlock={handlePressBlock}
         onPressReport={onPressReport}
       />
 

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import type { PublicProfileDetail } from '@/screens/user-profile/publicProfile';
 
@@ -6,7 +7,7 @@ import type { PublicProfileDetail } from '@/screens/user-profile/publicProfile';
 import { fetchPublicProfile } from '../profileApi';
 
 import { profileKeys } from './profileQueries';
-import { cancelProfileRecommendation, recommendProfile } from './publicProfileApi';
+import { blockUser, cancelProfileRecommendation, recommendProfile } from './publicProfileApi';
 
 // 다른 사용자의 공개 프로필 (역할, 태그, 활동 이력, 공개 포트폴리오, 추천 수 등)
 // 내 프로필처럼 화면이 열릴 때마다 뒤에서 한 번 새로 받아요 (staleTime 기본값 0)
@@ -49,6 +50,29 @@ export function useRecommendProfile(userId: number) {
         queryKey,
         (detail) => detail && { ...detail, recommended, recommendationCount },
       );
+    },
+  });
+}
+
+// 차단하기
+// 차단하면 그 사람의 공개 프로필을 볼 수 없어서, 저장해 둔 프로필을 지워 다음에 들어올 때 서버에 새로 물어봐요
+// 지우는 건 이 훅을 쓰는 화면이 사라질 때예요. 화면에 있는 동안 지우면 곧바로 다시 불러오면서
+// 이전 화면으로 돌아가는 사이에 로딩이나 없는 프로필 화면이 잠깐 보여요
+export function useBlockUser(userId: number) {
+  const queryClient = useQueryClient();
+  const blocked = useRef(false);
+
+  useEffect(
+    () => () => {
+      if (blocked.current) queryClient.removeQueries({ queryKey: profileKeys.public(userId) });
+    },
+    [queryClient, userId],
+  );
+
+  return useMutation({
+    mutationFn: () => blockUser(userId),
+    onSuccess: () => {
+      blocked.current = true;
     },
   });
 }

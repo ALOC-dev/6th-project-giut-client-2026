@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 
 import { fetchPublicProfile } from '../../profileApi';
 import { profileKeys } from '../profileQueries';
-import { cancelProfileRecommendation, recommendProfile } from '../publicProfileApi';
-import { usePublicProfile, useRecommendProfile } from '../publicProfileQueries';
+import { blockUser, cancelProfileRecommendation, recommendProfile } from '../publicProfileApi';
+import { useBlockUser, usePublicProfile, useRecommendProfile } from '../publicProfileQueries';
 
 jest.mock('../../profileApi', () => ({
   fetchPublicProfile: jest.fn(),
@@ -13,11 +13,13 @@ jest.mock('../../profileApi', () => ({
 jest.mock('../publicProfileApi', () => ({
   recommendProfile: jest.fn(),
   cancelProfileRecommendation: jest.fn(),
+  blockUser: jest.fn(),
 }));
 
 const mockedFetchPublicProfile = fetchPublicProfile as jest.Mock;
 const mockedRecommendProfile = recommendProfile as jest.Mock;
 const mockedCancelProfileRecommendation = cancelProfileRecommendation as jest.Mock;
+const mockedBlockUser = blockUser as jest.Mock;
 
 // 훅은 응답을 그대로 넘기기만 해서, 테스트에는 구분할 수 있는 값만 넣어요
 const detail = { nickname: '김기웃' };
@@ -185,5 +187,42 @@ describe('useRecommendProfile', () => {
       recommended: true,
       recommendationCount: 4,
     });
+  });
+});
+
+describe('useBlockUser', () => {
+  const detail = { nickname: '김기웃' };
+
+  it('keeps the stored profile while the screen is open and removes it when the screen closes', async () => {
+    mockedBlockUser.mockResolvedValue({ userId: 7, blocked: true });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.public(7), detail);
+
+    const { result, unmount } = await renderHook(() => useBlockUser(7), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    // 이전 화면으로 돌아가는 동안에는 지금 화면이 그대로 보여야 해요
+    expect(mockedBlockUser).toHaveBeenCalledWith(7);
+    expect(queryClient.getQueryData(profileKeys.public(7))).toEqual(detail);
+
+    await unmount();
+
+    expect(queryClient.getQueryData(profileKeys.public(7))).toBeUndefined();
+  });
+
+  it('keeps the stored profile when blocking fails', async () => {
+    mockedBlockUser.mockRejectedValue(new Error('server'));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.public(7), detail);
+
+    const { result, unmount } = await renderHook(() => useBlockUser(7), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync()).rejects.toThrow('server');
+    });
+    await unmount();
+
+    expect(queryClient.getQueryData(profileKeys.public(7))).toEqual(detail);
   });
 });

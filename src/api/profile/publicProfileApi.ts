@@ -1,6 +1,6 @@
 import { apiClient } from '../client';
 
-import type { RecommendationStatus } from './types';
+import type { BlockStatus, RecommendationStatus } from './types';
 
 const recommendationsPath = (userId: number) => `/api/profile/${userId}/recommendations`;
 
@@ -13,5 +13,11 @@ export async function recommendProfile(userId: number) {
 // 추천 취소. 여러 번 취소해도 괜찮아요
 export async function cancelProfileRecommendation(userId: number) {
   const response = await apiClient.delete<RecommendationStatus>(recommendationsPath(userId));
+  return response.data;
+}
+
+// 차단. 서로의 공개 프로필과 추천에 접근할 수 없게 돼요. 여러 번 보내도 괜찮아요
+export async function blockUser(userId: number) {
+  const response = await apiClient.post<BlockStatus>(`/api/users/${userId}/block`);
   return response.data;
 }

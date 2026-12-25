@@ -1,6 +1,6 @@
 import { apiClient } from '../../client';
-import { cancelProfileRecommendation, recommendProfile } from '../publicProfileApi';
-import type { RecommendationStatus } from '../types';
+import { blockUser, cancelProfileRecommendation, recommendProfile } from '../publicProfileApi';
+import type { BlockStatus, RecommendationStatus } from '../types';
 
 jest.mock('../../client', () => ({
   apiClient: { post: jest.fn(), delete: jest.fn() },
@@ -30,5 +30,15 @@ describe('cancelProfileRecommendation', () => {
 
     await expect(cancelProfileRecommendation(7)).resolves.toEqual(status);
     expect(mockedDelete).toHaveBeenCalledWith('/api/profile/7/recommendations');
+  });
+});
+
+describe('blockUser', () => {
+  it('blocks the user and returns the block status', async () => {
+    const status: BlockStatus = { userId: 7, blocked: true };
+    mockedPost.mockResolvedValue({ data: status });
+
+    await expect(blockUser(7)).resolves.toEqual(status);
+    expect(mockedPost).toHaveBeenCalledWith('/api/users/7/block');
   });
 });
