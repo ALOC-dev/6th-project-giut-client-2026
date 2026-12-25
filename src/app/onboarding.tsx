@@ -20,7 +20,7 @@ async function getPostLoginRoute(): Promise<'/' | '/student-verify'> {
   try {
     return (await getUniversityVerified()) ? '/' : '/student-verify';
   } catch {
-    return '/student-verify';
+    return '/';
   }
 }
 

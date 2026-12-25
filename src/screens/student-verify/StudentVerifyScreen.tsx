@@ -37,7 +37,6 @@ type StudentVerifyScreenProps = {
   onTerms?: () => void;
   onRequestCode?: (email: string) => Promise<StudentVerifyResult>;
   onVerify?: (email: string, code: string) => Promise<StudentVerifyResult>;
-  onVerified?: () => Promise<void> | void;
   onDone?: () => void;
   allowRemoval?: boolean;
   topInset?: number;
@@ -66,7 +65,6 @@ export default function StudentVerifyScreen({
   onTerms,
   onRequestCode,
   onVerify,
-  onVerified,
   onDone,
   allowRemoval = false,
   topInset = 0,
@@ -243,15 +241,13 @@ export default function StudentVerifyScreen({
       return;
     }
 
-    await Promise.resolve(onVerified?.()).catch(() => undefined);
-    if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
     stopTimer();
     clearStatusTimer();
     codeExpiresAtRef.current = null;
     setStep('done');
-  }, [canVerify, clearStatusTimer, code, email, onVerified, onVerify, stopTimer]);
+  }, [canVerify, clearStatusTimer, code, email, onVerify, stopTimer]);
 
   const goBack = useCallback(() => {
     if (step === 'code') {

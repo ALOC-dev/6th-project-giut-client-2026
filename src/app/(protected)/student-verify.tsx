@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,6 +13,8 @@ async function toVerifyResult(request: Promise<unknown>): Promise<StudentVerifyR
     await request;
     return { ok: true };
   } catch (error) {
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    if (status !== undefined && status >= 500) return { ok: false };
     return { ok: false, message: getApiErrorMessage(error) ?? undefined };
   }
 }
