@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getApiErrorMessage, sendUniversityEmailCode, verifyUniversityEmailCode } from '@/api';
+import { queryClient } from '@/api/queryClient';
 import { type StudentVerifyResult, StudentVerifyScreen } from '@/screens/student-verify';
 
 async function toVerifyResult(request: Promise<unknown>): Promise<StudentVerifyResult> {
@@ -23,8 +24,10 @@ function requestCode(email: string) {
   return toVerifyResult(sendUniversityEmailCode(email));
 }
 
-function verifyCode(email: string, code: string) {
-  return toVerifyResult(verifyUniversityEmailCode(email, code));
+async function verifyCode(email: string, code: string) {
+  const result = await toVerifyResult(verifyUniversityEmailCode(email, code));
+  if (result.ok) void queryClient.invalidateQueries();
+  return result;
 }
 
 export default function StudentVerifyRoute() {
