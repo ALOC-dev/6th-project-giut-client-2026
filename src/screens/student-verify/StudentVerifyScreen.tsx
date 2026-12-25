@@ -418,7 +418,6 @@ export default function StudentVerifyScreen({
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
                 autoComplete="sms-otp"
-                maxLength={6}
                 selection={{ start: code.length, end: code.length }}
                 autoFocus
                 caretHidden
