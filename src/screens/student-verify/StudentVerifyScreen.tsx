@@ -424,7 +424,6 @@ export default function StudentVerifyScreen({
                 autoComplete="sms-otp"
                 maxLength={6}
                 selection={{ start: code.length, end: code.length }}
-                contextMenuHidden
                 autoFocus
                 caretHidden
                 accessibilityLabel="인증코드 6자리"
