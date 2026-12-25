@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
 import { useMyProfile } from '@/api/profile';
+import { clearAuthTokens } from '@/auth';
 import type { ActivityType } from '@/screens/contests/contest';
 import { getContestDetails } from '@/screens/contests/detailMocks';
 import { HomeScreen } from '@/screens/home';
@@ -19,7 +20,10 @@ export default function HomeRoute() {
       params: { activity: activityType ?? 'ALL', key: String(Date.now()) },
     });
   }, []);
-  const openOnboarding = useCallback(() => router.push('/onboarding'), []);
+  const openOnboarding = useCallback(async () => {
+    await clearAuthTokens().catch(() => undefined);
+    router.replace('/onboarding');
+  }, []);
 
   return (
     <HomeScreen
