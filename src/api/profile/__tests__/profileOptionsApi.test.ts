@@ -1,7 +1,13 @@
 import { apiClient } from '../../client';
-import { createSkillTag, getProfileRoles, getSkillTags } from '../profileOptionsApi';
+import {
+  createSkillTag,
+  getDepartments,
+  getProfileRoles,
+  getSkillTags,
+} from '../profileOptionsApi';
 import type {
   CreateSkillTagResponse,
+  DepartmentList,
   ProfileRoleList,
   ProfileTagList,
   ProfileTagOption,
@@ -66,5 +72,23 @@ describe('createSkillTag', () => {
 
     await expect(createSkillTag(request)).resolves.toEqual(response);
     expect(mockedPost).toHaveBeenCalledWith('/api/profile/tags/skills', request);
+  });
+});
+
+describe('getDepartments', () => {
+  it('requests all departments and returns only the college list', async () => {
+    const departmentList: DepartmentList = {
+      colleges: [
+        {
+          code: 'ARTIFICIAL_INTELLIGENCE',
+          name: '인공지능융합대학',
+          departments: [{ code: 'COMPUTER_SCIENCE', name: '컴퓨터과학부' }],
+        },
+      ],
+    };
+    mockedGet.mockResolvedValue({ data: departmentList });
+
+    await expect(getDepartments()).resolves.toEqual(departmentList.colleges);
+    expect(mockedGet).toHaveBeenCalledWith('/api/departments');
   });
 });

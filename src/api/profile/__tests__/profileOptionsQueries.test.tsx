@@ -2,18 +2,30 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { createSkillTag, getProfileRoles, getSkillTags } from '../profileOptionsApi';
+import {
+  createSkillTag,
+  getDepartments,
+  getProfileRoles,
+  getSkillTags,
+} from '../profileOptionsApi';
 import {
   profileOptionKeys,
   useAllProfileRoles,
   useCreateSkillTag,
+  useDepartments,
   useProfileRoles,
   useSkillTags,
 } from '../profileOptionsQueries';
-import type { PrimaryRoleCode, ProfileRoleList, ProfileTagOption } from '../types';
+import type {
+  CollegeDepartments,
+  PrimaryRoleCode,
+  ProfileRoleList,
+  ProfileTagOption,
+} from '../types';
 
 jest.mock('../profileOptionsApi', () => ({
   createSkillTag: jest.fn(),
+  getDepartments: jest.fn(),
   getProfileRoles: jest.fn(),
   getSkillTags: jest.fn(),
 }));
@@ -21,6 +33,7 @@ jest.mock('../profileOptionsApi', () => ({
 const mockedGetProfileRoles = getProfileRoles as jest.Mock;
 const mockedGetSkillTags = getSkillTags as jest.Mock;
 const mockedCreateSkillTag = createSkillTag as jest.Mock;
+const mockedGetDepartments = getDepartments as jest.Mock;
 
 const developmentRoles: ProfileRoleList = {
   primaryRole: 'DEVELOPMENT',
@@ -149,6 +162,40 @@ describe('useSkillTags', () => {
     expect(second.result.current.data).toEqual([react]);
     expect(second.result.current.isFetching).toBe(false);
     expect(mockedGetSkillTags).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useDepartments', () => {
+  const colleges: CollegeDepartments[] = [
+    {
+      code: 'ARTIFICIAL_INTELLIGENCE',
+      name: '인공지능융합대학',
+      departments: [{ code: 'COMPUTER_SCIENCE', name: '컴퓨터과학부' }],
+    },
+  ];
+
+  it('loads departments grouped by college', async () => {
+    mockedGetDepartments.mockResolvedValue(colleges);
+    const { queryClient, wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useDepartments(), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual(colleges));
+    expect(queryClient.getQueryData(profileOptionKeys.departments())).toEqual(colleges);
+  });
+
+  it('uses stored departments without requesting again when opened later', async () => {
+    mockedGetDepartments.mockResolvedValue(colleges);
+    const { wrapper } = createWrapper();
+
+    const first = await renderHook(() => useDepartments(), { wrapper });
+    await waitFor(() => expect(first.result.current.data).toEqual(colleges));
+    await first.unmount();
+
+    const second = await renderHook(() => useDepartments(), { wrapper });
+    expect(second.result.current.data).toEqual(colleges);
+    expect(second.result.current.isFetching).toBe(false);
+    expect(mockedGetDepartments).toHaveBeenCalledTimes(1);
   });
 });
 

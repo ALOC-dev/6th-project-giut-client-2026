@@ -51,6 +51,11 @@ describe('toUpdateProfileRequest', () => {
     expect(request.bio).toBe('바꾼 자기소개');
   });
 
+  it('sends 5학년+ and 졸업 as they are', () => {
+    expect(toUpdateProfileRequest(original, { ...form, grade: 5 }).grade).toBe(5);
+    expect(toUpdateProfileRequest(original, { ...form, grade: 6 }).grade).toBe(6);
+  });
+
   it('keeps values that the screen does not edit', () => {
     const request = toUpdateProfileRequest(original, form);
 

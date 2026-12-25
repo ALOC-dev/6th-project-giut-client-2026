@@ -1,12 +1,13 @@
 import { apiClient } from '../../client';
-import { getMyProfile, updateMyProfile } from '../profileApi';
-import type { MyProfile, UpdateMyProfileRequest } from '../types';
+import { createMyProfile, getMyProfile, updateMyProfile } from '../profileApi';
+import type { CreateMyProfileRequest, MyProfile, UpdateMyProfileRequest } from '../types';
 
 jest.mock('../../client', () => ({
-  apiClient: { get: jest.fn(), put: jest.fn() },
+  apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn() },
 }));
 
 const mockedGet = apiClient.get as jest.Mock;
+const mockedPost = apiClient.post as jest.Mock;
 const mockedPut = apiClient.put as jest.Mock;
 
 const myProfile: MyProfile = {
@@ -55,6 +56,27 @@ describe('getMyProfile', () => {
     mockedGet.mockRejectedValue(error);
 
     await expect(getMyProfile()).rejects.toBe(error);
+  });
+});
+
+describe('createMyProfile', () => {
+  it('sends the request body and returns the created profile', async () => {
+    const request: CreateMyProfileRequest = {
+      nickname: '김기웃',
+      department: 'COMPUTER_SCIENCE',
+      grade: 3,
+      activityStatus: 'LOOKING_FOR_TEAM',
+      primaryRoles: ['DEVELOPMENT'],
+      roles: ['BACKEND_DEVELOPER'],
+      searchable: true,
+      skillTagIds: [],
+      interestTagIds: [],
+      bio: '',
+    };
+    mockedPost.mockResolvedValue({ data: myProfile });
+
+    await expect(createMyProfile(request)).resolves.toEqual(myProfile);
+    expect(mockedPost).toHaveBeenCalledWith('/api/userprofile/me/profile', request);
   });
 });
 

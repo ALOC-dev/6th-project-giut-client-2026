@@ -1,6 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
-import { getMyProfile, updateMyProfile } from './profileApi';
+import { getApiErrorStatus } from '../errors';
+
+import { createMyProfile, getMyProfile, updateMyProfile } from './profileApi';
+import type { CreateMyProfileRequest, MyProfile } from './types';
+
+const PROFILE_ALREADY_EXISTS = 409;
 
 // 저장소에서 프로필 데이터를 찾는 이름표
 export const profileKeys = {
@@ -18,17 +23,39 @@ export function useMyProfile() {
   });
 }
 
-// 내 프로필 수정. 성공하면 서버가 돌려준 새 프로필로 저장소를 바로 바꿔요
+// 서버가 돌려준 새 프로필로 저장소를 바로 바꿔요
 // 그래서 같은 데이터를 쓰는 마이페이지, 홈도 조회 응답을 기다리지 않고 바로 새 값을 보여줘요
+async function storeMyProfile(queryClient: QueryClient, myProfile: MyProfile) {
+  // 저장 전에 출발한 조회가 늦게 도착해서 옛 프로필로 덮어쓰지 않게 먼저 취소해요
+  await queryClient.cancelQueries({ queryKey: profileKeys.me() });
+  queryClient.setQueryData(profileKeys.me(), myProfile);
+}
+
+// 내 프로필 만들기. 성공하면 만들어진 프로필로 저장소를 바로 바꿔요
+// 이미 프로필이 있으면(409) 실패로 보지 않고 지금 프로필을 받아 와요
+// 예: 첫 요청은 서버에서 성공했는데 응답만 못 받아서 다시 누른 경우. 실패로 두면 계속 409라 화면에 갇혀요
+export function useCreateMyProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (request: CreateMyProfileRequest) => {
+      try {
+        return await createMyProfile(request);
+      } catch (error) {
+        if (getApiErrorStatus(error) === PROFILE_ALREADY_EXISTS) return getMyProfile();
+        throw error;
+      }
+    },
+    onSuccess: (myProfile) => storeMyProfile(queryClient, myProfile),
+  });
+}
+
+// 내 프로필 수정. 성공하면 새 프로필로 저장소를 바로 바꿔요
 export function useUpdateMyProfile() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: updateMyProfile,
-    onSuccess: async (myProfile) => {
-      // 저장 전에 출발한 조회가 늦게 도착해서 옛 프로필로 덮어쓰지 않게 먼저 취소해요
-      await queryClient.cancelQueries({ queryKey: profileKeys.me() });
-      queryClient.setQueryData(profileKeys.me(), myProfile);
-    },
+    onSuccess: (myProfile) => storeMyProfile(queryClient, myProfile),
   });
 }

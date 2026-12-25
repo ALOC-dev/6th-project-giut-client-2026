@@ -1,7 +1,8 @@
 import { usePreventRemove } from 'expo-router';
 import { CaretLeftIcon } from 'phosphor-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -11,12 +12,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { CreateMyProfileRequest } from '@/api/profile';
 import { Button, Press, Text } from '@/components/ui';
 import type { ProfileTag } from '@/screens/mypage/myProfile';
 import {
   confirmLeave,
   type ActivityStatus,
+  type College,
   type Department,
+  type RoleOptions,
   type RoleSelection,
 } from '@/screens/profile-edit';
 // TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
@@ -24,6 +28,7 @@ import { StepTransition } from '@/screens/team-create/TeamCreateParts';
 import { color, space } from '@/theme';
 
 import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone';
+import { toCreateProfileRequest } from './profileCreateRequest';
 import { StepBio } from './StepBio';
 import { StepDepartment } from './StepDepartment';
 import { StepName } from './StepName';
@@ -33,6 +38,8 @@ import { StepRole } from './StepRole';
 import { StepSkill } from './StepSkill';
 import { PROFILE_CREATE_STEPS, STEP_COUNT, type ProfileCreateStepKey } from './steps';
 
+export type CreateProfileResult = 'created' | 'verification-required';
+
 const LEAVE_TEXT = {
   title: '프로필 만들기를 그만둘까요?',
   message: '입력한 내용은 저장되지 않아요',
@@ -40,12 +47,30 @@ const LEAVE_TEXT = {
 };
 
 type ProfileCreateScreenProps = {
+  colleges: College[]; // 단과대별로 고를 수 있는 학과
+  roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
+  skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
+  // 직접 입력한 기술 스택 추가. 실패하면 던지고, 안내는 기술 스택 선택이 해요
+  onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
+  // 프로필 만들기 요청. 다시 시도하면 될 수 있는 실패는 던지고, 안내는 이 화면이 해요
+  // 학생 인증이 안 돼서 다시 시도해도 안 되는 경우는 'verification-required'를 돌려줘요
+  onCreateProfile: (request: CreateMyProfileRequest) => Promise<CreateProfileResult>;
+  onPressVerify: () => void; // 학생 인증 화면으로
   onPressPortfolio: () => void;
   onPressHome: () => void;
 };
 
 // 프로필 만들기. 이름 → 학과·학년 → 역할 → 기술 스택 → 자기소개 → 사진·상태 → 완성
-export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCreateScreenProps) {
+export function ProfileCreateScreen({
+  colleges,
+  roleOptions,
+  skillOptions,
+  onCreateSkill,
+  onCreateProfile,
+  onPressVerify,
+  onPressPortfolio,
+  onPressHome,
+}: ProfileCreateScreenProps) {
   const insets = useSafeAreaInsets();
 
   // 1~6은 입력 단계, 7은 완성 화면
@@ -69,11 +94,19 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
   const [skills, setSkills] = useState<ProfileTag[]>([]);
   const [bio, setBio] = useState('');
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>('LOOKING_FOR_TEAM');
+  // 프로필 만들기 요청을 보내는 중. 두 번 보내지 않게, 그동안은 단계도 못 옮겨요
+  // state는 버튼 모양(로딩)용이고, 화면이 다시 그려지기 전의 빠른 두 번 누름은 ref로 막아요
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   // 안드로이드 뒤로 가기: 2단계부터는 이전 단계로, 1단계에서 입력한 게 있으면 확인 창을 띄워요
   const [leaving, setLeaving] = useState(false);
+  // 학생 인증 화면으로 가는 중. 뒤로 가기 막기가 풀린 뒤에 이동해요
+  const [goingToVerify, setGoingToVerify] = useState(false);
   const hasInput = name.trim().length > 0;
-  usePreventRemove(!completed && !leaving && (step > 1 || hasInput), ({ repeat }) => {
+  const preventLeave = !completed && !leaving && !goingToVerify && (step > 1 || hasInput);
+  usePreventRemove(preventLeave, ({ repeat }) => {
+    if (submitting) return;
     if (step > 1) {
       moveTo(step - 1);
       return;
@@ -83,6 +116,17 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
       repeat();
     }, LEAVE_TEXT);
   });
+
+  // 막기를 푼 화면이 그려진 뒤에 이동해야 이동이 막히지 않아요 (학생 인증 라우트와 같은 방식)
+  useEffect(() => {
+    if (goingToVerify) onPressVerify();
+  }, [goingToVerify, onPressVerify]);
+
+  const alertNeedVerification = () =>
+    Alert.alert('학생 인증이 필요해요', '학생 인증을 마치면 프로필을 만들 수 있어요', [
+      { text: '닫기', style: 'cancel' },
+      { text: '인증하러 가기', onPress: () => setGoingToVerify(true) },
+    ]);
 
   // 단계마다 다음 버튼이 켜지는 조건
   const canContinueByStep: Partial<Record<ProfileCreateStepKey, boolean>> = {
@@ -96,10 +140,41 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
   };
   const canContinue = canContinueByStep[current.key] ?? true;
 
-  const handleNext = () => {
-    if (!canContinue) return;
-    // TODO: 6단계에서 넘어갈 때 프로필 생성 요청
-    moveTo(step + 1);
+  const handleNext = async () => {
+    if (!canContinue || submitting) return;
+    if (step < STEP_COUNT) {
+      moveTo(step + 1);
+      return;
+    }
+
+    // 마지막 단계: 프로필을 만들고, 성공하면 완성 화면으로
+    // 학과와 학년은 2단계에서 골라야 넘어오지만, 타입에는 없을 수도 있어서 한 번 더 확인해요
+    if (!department || grade === undefined || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      const result = await onCreateProfile(
+        toCreateProfileRequest({
+          name,
+          department,
+          grade,
+          roleSelection,
+          skills,
+          bio,
+          activityStatus,
+        }),
+      );
+      if (result === 'verification-required') {
+        alertNeedVerification();
+        return;
+      }
+      moveTo(step + 1);
+    } catch {
+      Alert.alert('프로필을 만들지 못했어요', '잠시 후 다시 시도해 주세요');
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   // 나중에 할게요: 고르지 않아도 다음 단계로 넘어가요. 이미 고른 건 그대로 둬요
@@ -108,10 +183,11 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
   const renderStep = () => {
     switch (current.key) {
       case 'name':
-        return <StepName value={name} onChange={setName} onSubmit={handleNext} />;
+        return <StepName value={name} onChange={setName} onSubmit={() => void handleNext()} />;
       case 'department':
         return (
           <StepDepartment
+            colleges={colleges}
             department={department}
             grade={grade}
             onChangeDepartment={setDepartment}
@@ -119,9 +195,17 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
           />
         );
       case 'role':
-        return <StepRole value={roleSelection} onChange={setRoleSelection} />;
+        return <StepRole options={roleOptions} value={roleSelection} onChange={setRoleSelection} />;
       case 'skill':
-        return <StepSkill value={skills} onChange={setSkills} />;
+        return (
+          <StepSkill
+            options={skillOptions}
+            value={skills}
+            onChange={setSkills}
+            // 역할 단계에서 세부 역할을 하나 이상 골라야 넘어오니, 여기서는 항상 세부 역할이 있어요
+            onCreate={(name) => onCreateSkill(name, roleSelection.roles)}
+          />
+        );
       case 'bio':
         return <StepBio value={bio} onChange={setBio} />;
       case 'photo':
@@ -152,6 +236,7 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
             {step > 1 && (
               <Press
                 onPress={() => moveTo(step - 1)}
+                disabled={submitting}
                 accessibilityRole="button"
                 accessibilityLabel="이전 단계로 이동"
                 style={S.backButton}
@@ -207,7 +292,8 @@ export function ProfileCreateScreen({ onPressPortfolio, onPressHome }: ProfileCr
               <Button
                 label={step === STEP_COUNT ? '프로필 완성하기' : '다음'}
                 disabled={!canContinue}
-                onPress={handleNext}
+                loading={submitting}
+                onPress={() => void handleNext()}
               />
             </>
           )}

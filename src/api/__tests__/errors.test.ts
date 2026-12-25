@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 
-import { getApiErrorMessage } from '../errors';
+import { getApiErrorMessage, getApiErrorStatus } from '../errors';
 
 function axiosErrorWith(data: unknown, status = 400) {
   const config = { headers: new AxiosHeaders() };
@@ -30,5 +30,19 @@ describe('getApiErrorMessage', () => {
   it('returns null for errors that are not from axios', () => {
     expect(getApiErrorMessage(new Error('boom'))).toBeNull();
     expect(getApiErrorMessage(undefined)).toBeNull();
+  });
+});
+
+describe('getApiErrorStatus', () => {
+  it('returns the status code of the server response', () => {
+    expect(getApiErrorStatus(axiosErrorWith({ code: 409 }, 409))).toBe(409);
+  });
+
+  it('returns null when there is no server response', () => {
+    expect(getApiErrorStatus(new AxiosError('Network Error', 'ERR_NETWORK'))).toBeNull();
+  });
+
+  it('returns null for errors that are not from axios', () => {
+    expect(getApiErrorStatus(new Error('boom'))).toBeNull();
   });
 });
