@@ -107,8 +107,13 @@ export default function ContestListRoute() {
       const controller = new AbortController();
       abortRef.current = controller;
 
-      if (refresh) setRefreshing(true);
-      else setLoading(true);
+      if (refresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+        setContests([]);
+        setHasNext(false);
+      }
       setLoadError(false);
 
       try {

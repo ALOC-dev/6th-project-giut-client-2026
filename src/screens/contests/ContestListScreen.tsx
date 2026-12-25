@@ -313,7 +313,7 @@ export function ContestListScreen({
         ListHeaderComponent={
           <View style={screenStyles.countRow}>
             <Text variant="body" color="textSecondary">
-              총 <Text variant="bodyStrong">{totalCount}</Text>건
+              총 <Text variant="bodyStrong">{loading ? '-' : totalCount}</Text>건
             </Text>
             <View style={screenStyles.controls}>
               <Pressable
