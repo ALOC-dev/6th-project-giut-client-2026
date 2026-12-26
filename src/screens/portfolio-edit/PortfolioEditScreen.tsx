@@ -1,13 +1,17 @@
+import { usePreventRemove } from 'expo-router';
 import { ImageIcon, PlusIcon, StarIcon } from 'phosphor-react-native';
-import { useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, Image, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RepresentativeSaveError } from '@/api/portfolio';
 import type { PortfolioItem } from '@/api/profile';
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { CheckIcon } from '@/components/icons';
 import { Button, Press, Text, Toast, useToast } from '@/components/ui';
 import { color, space } from '@/theme';
+// profile-edit 묶음(index)은 제스처 라이브러리까지 불러와서 파일을 바로 불러와요
+import { confirmLeave } from '@/screens/profile-edit/confirmLeave';
 import { formatMonthPeriod } from '@/utils/date';
 
 import { S } from './PortfolioEditScreen.styles';
@@ -17,17 +21,28 @@ import {
   MAX_SHOWCASE,
   setShowcaseRepresentative,
   toggleShowcase,
+  type ShowcaseDraft,
 } from './showcaseDraft';
 
 type PortfolioEditScreenProps = {
   items: PortfolioItem[]; // 내 포트폴리오 전체 (숨긴 항목 포함, 서버가 준 최신 등록순)
   onPressAdd?: () => void; // TODO: 포트폴리오 추가 화면을 만들면 연결. 없으면 "준비 중" 안내
   onPressItem?: (item: PortfolioItem) => void; // TODO: 포트폴리오 수정 화면을 만들면 연결
+  // 저장 요청만 해요. 성공하면 onDone으로 화면을 닫아요
+  // 공개 목록은 저장됐는데 대표만 실패하면 RepresentativeSaveError를 던져요
+  onSave: (draft: ShowcaseDraft) => Promise<void>;
+  onDone: () => void;
 };
 
 // 포트폴리오 편집. 공개 프로필에 보일 포트폴리오(최대 6개)와 대표 포트폴리오를 정해요
 // 체크와 별은 화면 안에서만 바뀌고, 저장하기를 눌러야 서버에 보내요
-export function PortfolioEditScreen({ items, onPressAdd, onPressItem }: PortfolioEditScreenProps) {
+export function PortfolioEditScreen({
+  items,
+  onPressAdd,
+  onPressItem,
+  onSave,
+  onDone,
+}: PortfolioEditScreenProps) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
 
@@ -41,6 +56,51 @@ export function PortfolioEditScreen({ items, onPressAdd, onPressItem }: Portfoli
     .map((id) => byId.get(id))
     .filter((item): item is PortfolioItem => item !== undefined);
   const archived = items.filter((item) => !draft.showcaseIds.includes(item.id));
+
+  const [saving, setSaving] = useState(false);
+  // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
+  const savingRef = useRef(false);
+
+  // 바뀐 게 있으면 뒤로 가기, 쓸어서 닫기 모두 확인 창을 먼저 띄워요
+  // 저장 중에는 나가지 못하게 막아요. 먼저 닫힌 뒤 저장이 끝나면 이전 화면까지 닫히기 때문이에요
+  const [leaving, setLeaving] = useState(false);
+  const disablePrevention = usePreventRemove(saving || (changed && !leaving), ({ repeat }) => {
+    if (savingRef.current) return;
+    confirmLeave(() => {
+      setLeaving(true);
+      repeat();
+    });
+  });
+
+  const handleSave = async () => {
+    if (!changed || savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+
+    try {
+      await onSave(draft);
+    } catch (error) {
+      // 실패하면 확인 창 보호는 그대로 두고 다시 누를 수 있게 해요
+      savingRef.current = false;
+      setSaving(false);
+      if (error instanceof RepresentativeSaveError) {
+        Alert.alert(
+          '대표 포트폴리오를 바꾸지 못했어요',
+          '프로필에 보이는 포트폴리오는 저장됐어요. 잠시 후 다시 시도해 주세요',
+        );
+      } else {
+        Alert.alert('저장하지 못했어요', '잠시 후 다시 시도해 주세요');
+      }
+      return;
+    }
+
+    // 저장에 성공했을 때만 확인 창 없이 나가요
+    savingRef.current = false;
+    setSaving(false);
+    setLeaving(true);
+    disablePrevention();
+    onDone();
+  };
 
   const handleToggle = (item: PortfolioItem) => {
     const next = toggleShowcase(draft, item.id);
@@ -114,8 +174,12 @@ export function PortfolioEditScreen({ items, onPressAdd, onPressItem }: Portfoli
       </ScrollView>
 
       <View style={[S.footer, { paddingBottom: Math.max(insets.bottom, space[3]) }]}>
-        {/* TODO(3단계): 저장 연결 */}
-        <Button label="저장하기" disabled={!changed} onPress={() => {}} />
+        <Button
+          label="저장하기"
+          disabled={!changed}
+          loading={saving}
+          onPress={() => void handleSave()}
+        />
       </View>
 
       <Toast {...toast.props} />
@@ -224,7 +288,7 @@ function PortfolioEditRow({
         <Press
           onPress={onPressStar}
           accessibilityRole="button"
-          accessibilityLabel={representative ? '대표 포트폴리오' : '대표로 지정'}
+          accessibilityLabel={`${item.title}, ${representative ? '대표 포트폴리오' : '대표로 지정'}`}
           accessibilityState={{ selected: representative }}
           style={S.starButton}
         >

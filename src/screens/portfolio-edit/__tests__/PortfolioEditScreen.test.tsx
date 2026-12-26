@@ -1,6 +1,8 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { RepresentativeSaveError } from '@/api/portfolio';
 import type { PortfolioItem } from '@/api/profile';
 
 import { PortfolioEditScreen } from '../PortfolioEditScreen';
@@ -9,7 +11,10 @@ import { PortfolioEditScreen } from '../PortfolioEditScreen';
 // 테스트 환경에서는 제스처 라이브러리가 동작하지 않고 이 테스트에서 쓰지도 않아서 비워요
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn() },
+  usePreventRemove: () => () => {},
+}));
 
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -46,13 +51,26 @@ const portfolio = (
   representative,
 });
 
-function renderScreen(items: PortfolioItem[]) {
-  return render(
+function renderScreen(
+  items: PortfolioItem[],
+  onSave: jest.Mock = jest.fn().mockResolvedValue(undefined),
+) {
+  const onDone = jest.fn();
+  const result = render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
-      <PortfolioEditScreen items={items} />
+      <PortfolioEditScreen items={items} onSave={onSave} onDone={onDone} />
     </SafeAreaProvider>,
   );
+  return { onSave, onDone, result };
 }
+
+beforeEach(() => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 const checkbox = (title: string) => ({ name: `${title}, 프로필에 보이기` });
 
@@ -64,7 +82,7 @@ describe('PortfolioEditScreen', () => {
   ];
 
   it('shows showcased and archived items with the count', async () => {
-    const { getByText, getByRole, getByLabelText } = await renderScreen(items);
+    const { getByText, getByRole, getByLabelText } = await renderScreen(items).result;
 
     expect(getByText('노출 중 2')).toBeTruthy();
     expect(getByText('보관함 1')).toBeTruthy();
@@ -73,11 +91,11 @@ describe('PortfolioEditScreen', () => {
     expect(getByRole('checkbox', checkbox('ESG 챌린지')).props.accessibilityState.checked).toBe(
       false,
     );
-    expect(getByRole('button', { name: '대표 포트폴리오' })).toBeTruthy();
+    expect(getByRole('button', { name: '찾아줘, 대표 포트폴리오' })).toBeTruthy();
   });
 
   it('enables saving only while something is changed', async () => {
-    const { getByRole } = await renderScreen(items);
+    const { getByRole } = await renderScreen(items).result;
     const save = () => getByRole('button', { name: '저장하기' });
 
     expect(save().props.accessibilityState.disabled).toBe(true);
@@ -93,20 +111,21 @@ describe('PortfolioEditScreen', () => {
   });
 
   it('moves the star to another showcased item', async () => {
-    const { getByRole, getAllByRole } = await renderScreen(items);
+    const { getByRole, getAllByRole } = await renderScreen(items).result;
 
-    await fireEvent.press(getByRole('button', { name: '대표로 지정' }));
+    await fireEvent.press(getByRole('button', { name: '서울 따릉이, 대표로 지정' }));
 
-    expect(getAllByRole('button', { name: '대표 포트폴리오' })).toHaveLength(1);
+    expect(getAllByRole('button', { name: /대표 포트폴리오$/ })).toHaveLength(1);
+    expect(getByRole('button', { name: '서울 따릉이, 대표 포트폴리오' })).toBeTruthy();
     expect(getByRole('button', { name: '저장하기' }).props.accessibilityState.disabled).toBe(false);
   });
 
   it('removes the star when the representative is archived', async () => {
-    const { getByRole, queryByRole } = await renderScreen(items);
+    const { getByRole, queryByRole } = await renderScreen(items).result;
 
     await fireEvent.press(getByRole('checkbox', checkbox('찾아줘')));
 
-    expect(queryByRole('button', { name: '대표 포트폴리오' })).toBeNull();
+    expect(queryByRole('button', { name: /대표 포트폴리오$/ })).toBeNull();
     expect(getByRole('checkbox', checkbox('찾아줘')).props.accessibilityState.checked).toBe(false);
   });
 
@@ -117,7 +136,7 @@ describe('PortfolioEditScreen', () => {
       ),
       portfolio(7, '일곱 번째', null),
     ];
-    const { getByRole, getByText } = await renderScreen(many);
+    const { getByRole, getByText } = await renderScreen(many).result;
 
     await fireEvent.press(getByRole('checkbox', checkbox('일곱 번째')));
 
@@ -128,11 +147,74 @@ describe('PortfolioEditScreen', () => {
   });
 
   it('keeps the sections and guides to add one when there is no portfolio', async () => {
-    const { getByText, getByRole } = await renderScreen([]);
+    const { getByText, getByRole } = await renderScreen([]).result;
 
     expect(getByText('노출 중 0')).toBeTruthy();
     expect(getByText('보관함 0')).toBeTruthy();
     expect(getByText(/아직 포트폴리오가 없어요/)).toBeTruthy();
     expect(getByRole('button', { name: '새 포트폴리오 추가' })).toBeTruthy();
+  });
+
+  it('saves the showcase and the representative, then closes', async () => {
+    const { result, onSave, onDone } = renderScreen(items);
+    const { getByRole } = await result;
+
+    await fireEvent.press(getByRole('checkbox', checkbox('ESG 챌린지')));
+    await fireEvent.press(getByRole('button', { name: '서울 따릉이, 대표로 지정' }));
+    await fireEvent.press(getByRole('button', { name: '저장하기' }));
+
+    expect(onSave).toHaveBeenCalledWith({ showcaseIds: [1, 2, 3], representativeId: 2 });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends one save even when pressed again while saving', async () => {
+    let finish: () => void = () => {};
+    const onSave = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { result, onDone } = renderScreen(items, onSave);
+    const { getByRole } = await result;
+
+    await fireEvent.press(getByRole('checkbox', checkbox('ESG 챌린지')));
+    await fireEvent.press(getByRole('button', { name: '저장하기' }));
+    await fireEvent.press(getByRole('button', { name: '저장하기' }));
+    await act(async () => finish());
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays and tells when saving fails', async () => {
+    const { result, onDone } = renderScreen(
+      items,
+      jest.fn().mockRejectedValue(new Error('server')),
+    );
+    const { getByRole } = await result;
+
+    await fireEvent.press(getByRole('checkbox', checkbox('ESG 챌린지')));
+    await fireEvent.press(getByRole('button', { name: '저장하기' }));
+
+    expect(Alert.alert).toHaveBeenCalledWith('저장하지 못했어요', '잠시 후 다시 시도해 주세요');
+    expect(onDone).not.toHaveBeenCalled();
+    // 다시 누를 수 있어요
+    expect(getByRole('button', { name: '저장하기' }).props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('tells separately when only the representative failed', async () => {
+    const failure = new RepresentativeSaveError(new Error('server'));
+    const { result, onDone } = renderScreen(items, jest.fn().mockRejectedValue(failure));
+    const { getByRole } = await result;
+
+    await fireEvent.press(getByRole('button', { name: '서울 따릉이, 대표로 지정' }));
+    await fireEvent.press(getByRole('button', { name: '저장하기' }));
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      '대표 포트폴리오를 바꾸지 못했어요',
+      '프로필에 보이는 포트폴리오는 저장됐어요. 잠시 후 다시 시도해 주세요',
+    );
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

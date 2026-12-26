@@ -1,4 +1,6 @@
-import { useMyPortfolioItems } from '@/api/portfolio';
+import { router } from 'expo-router';
+
+import { useMyPortfolioItems, useSavePortfolioShowcase } from '@/api/portfolio';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { PortfolioEditScreen } from '@/screens/portfolio-edit';
 
@@ -6,6 +8,7 @@ import { PortfolioEditScreen } from '@/screens/portfolio-edit';
 // 마이페이지와 같은 포트폴리오 목록을 써서, 마이페이지에서 들어오면 로딩 없이 바로 보여요
 export default function PortfolioEditRoute() {
   const { data: portfolioItems, isError, refetch } = useMyPortfolioItems();
+  const { mutateAsync: saveShowcase } = useSavePortfolioShowcase();
 
   if (!portfolioItems) {
     if (!isError) return <LoadingView accessibilityLabel="포트폴리오 불러오는 중" />;
@@ -18,5 +21,13 @@ export default function PortfolioEditRoute() {
     );
   }
 
-  return <PortfolioEditScreen items={portfolioItems} />;
+  return (
+    <PortfolioEditScreen
+      items={portfolioItems}
+      onSave={async (draft) => {
+        await saveShowcase(draft);
+      }}
+      onDone={() => router.back()}
+    />
+  );
 }
