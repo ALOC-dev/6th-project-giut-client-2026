@@ -8,9 +8,7 @@ import { color, radius, space } from '@/theme';
 type ProfilePhotoSheetProps = {
   visible: boolean;
   onClose: () => void;
-  // 메뉴가 다 닫힌 뒤에 불러요. 사진 선택 화면은 메뉴가 닫힌 다음에 열어야 해요
-  onDismiss: () => void;
-  onPressAlbum: () => void;
+  onPressAlbum: () => void; // 메뉴는 닫지 않아요. 사진을 고른 뒤에 화면이 닫아요
   onPressDefault?: () => void; // 없으면 "기본 이미지로 변경"을 숨겨요 (사진이 없을 때)
 };
 
@@ -18,17 +16,11 @@ type ProfilePhotoSheetProps = {
 export function ProfilePhotoSheet({
   visible,
   onClose,
-  onDismiss,
   onPressAlbum,
   onPressDefault,
 }: ProfilePhotoSheetProps) {
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      onDismiss={onDismiss}
-      accessibilityLabel="프로필 사진 편집 메뉴"
-    >
+    <BottomSheet visible={visible} onClose={onClose} accessibilityLabel="프로필 사진 편집 메뉴">
       <SheetRow
         label="앨범에서 선택"
         icon={<ImageIcon size={20} color={color.ink} />}
