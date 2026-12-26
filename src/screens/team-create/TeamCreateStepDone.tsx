@@ -6,7 +6,7 @@ import { LinkIcon } from '@/components/icons';
 import { Text } from '@/components/ui';
 import { radius, space } from '@/theme';
 
-import { CREATE_COLOR, ROLE_COLOR, ROLE_TINT, ROLE_OPTIONS, TEAM_ROLES } from './constants';
+import { CREATE_COLOR, ROLE_COLOR, ROLE_TINT, TEAM_ROLES } from './constants';
 import {
   FigureBox,
   PersonFigure,
@@ -45,10 +45,8 @@ export function TeamCreateStepDone({ api, shareUrl = 'giut.app/team/preview', on
   const openRoles = useMemo(
     () =>
       TEAM_ROLES.flatMap((role) => {
-        const positions = ROLE_OPTIONS[role]
-          .map(
-            (position) => [position, api.draft.recruit[recruitKey(role, position)] ?? 0] as const,
-          )
+        const positions = api.roleOptions[role]
+          .map(({ code, name }) => [name, api.draft.recruit[recruitKey(role, code)] ?? 0] as const)
           .filter(([, count]) => count > 0);
         if (!positions.length) return [];
         return [
@@ -59,7 +57,7 @@ export function TeamCreateStepDone({ api, shareUrl = 'giut.app/team/preview', on
           },
         ];
       }),
-    [api.draft.recruit],
+    [api.draft.recruit, api.roleOptions],
   );
 
   return (

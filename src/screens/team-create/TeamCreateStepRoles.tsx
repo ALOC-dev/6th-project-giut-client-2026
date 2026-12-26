@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import type { CodeName } from '@/api/profile';
 import { ChevronIcon } from '@/components/icons';
 import { Text } from '@/components/ui';
 import { radius, shadow, space } from '@/theme';
@@ -10,7 +11,6 @@ import {
   CREATE_COLOR,
   ROLE_COLOR,
   ROLE_DESCRIPTION,
-  ROLE_OPTIONS,
   ROLE_TINT,
   TEAM_ROLES,
   type TeamRole,
@@ -29,7 +29,7 @@ export function TeamCreateStepRoles({ api }: { api: TeamDraftApi }) {
   const { myRole, myPosition, recruitRoles } = api.draft;
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [gridWidth, setGridWidth] = useState(0);
-  const roleLabel = myPosition ?? (myRole ? `${myRole} · ?` : '?');
+  const roleLabel = myPosition ? api.positionName(myPosition) : myRole ? `${myRole} · ?` : '?';
   const crewText = recruitRoles.length
     ? `나 + ${recruitRoles.join(' · ')}`
     : '함께할 직군을 골라주세요';
@@ -80,6 +80,7 @@ export function TeamCreateStepRoles({ api }: { api: TeamDraftApi }) {
                   <View style={styles.dropdownPadding}>
                     <PositionDropdown
                       role={myRole}
+                      options={api.roleOptions[myRole]}
                       value={myPosition}
                       open={dropdownOpen}
                       onToggle={() => setDropdownOpen((current) => !current)}
@@ -239,12 +240,14 @@ function PanelNotch({ index, gridWidth }: { index: number; gridWidth: number }) 
 
 function PositionDropdown({
   role,
+  options,
   value,
   open,
   onToggle,
   onPick,
 }: {
   role: TeamRole;
+  options: CodeName[];
   value: string | null;
   open: boolean;
   onToggle: () => void;
@@ -279,7 +282,7 @@ function PositionDropdown({
           ]}
         />
         <Text variant={value ? 'label' : 'body'} numberOfLines={1} style={styles.dropdownText}>
-          {value ?? '세부 역할을 선택해주세요'}
+          {options.find(({ code }) => code === value)?.name ?? '세부 역할을 선택해주세요'}
         </Text>
         <Animated.View
           style={{
@@ -300,15 +303,15 @@ function PositionDropdown({
       {open ? (
         <FadeUp duration={200}>
           <View style={styles.dropdownMenu} accessibilityRole="radiogroup">
-            {ROLE_OPTIONS[role].map((position) => {
-              const selected = value === position;
+            {options.map(({ code, name }) => {
+              const selected = value === code;
               return (
                 <Pressable
-                  key={position}
-                  onPress={() => onPick(position)}
+                  key={code}
+                  onPress={() => onPick(code)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
-                  accessibilityLabel={position}
+                  accessibilityLabel={name}
                   style={({ pressed }) => [
                     styles.dropdownItem,
                     selected && { backgroundColor: ROLE_TINT[role] },
@@ -319,7 +322,7 @@ function PositionDropdown({
                     variant={selected ? 'bodyStrong' : 'body'}
                     style={{ color: selected ? ROLE_COLOR[role] : CREATE_COLOR.body }}
                   >
-                    {position}
+                    {name}
                   </Text>
                   <Text
                     variant="bodyStrong"

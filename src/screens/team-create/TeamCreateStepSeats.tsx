@@ -7,14 +7,7 @@ import { AlertCircleIcon, MinusIcon, PlusIcon } from '@/components/icons';
 import { Text } from '@/components/ui';
 import { radius, space } from '@/theme';
 
-import {
-  CREATE_COLOR,
-  MAX_RECRUIT,
-  ROLE_COLOR,
-  ROLE_OPTIONS,
-  ROLE_TINT,
-  type TeamRole,
-} from './constants';
+import { CREATE_COLOR, MAX_RECRUIT, ROLE_COLOR, ROLE_TINT, type TeamRole } from './constants';
 import { bakeKeyframes, playOnce, StepBody, TEAM_CREATE_EASING } from './TeamCreateParts';
 import { TRAIN_COLOR, TrainIllustration } from './TrainIllustration';
 import { recruitKey, type TeamDraftApi } from './useTeamDraft';
@@ -33,8 +26,8 @@ export function TeamCreateStepSeats({ api }: { api: TeamDraftApi }) {
   const activeRole = pickedRole && recruitRoles.includes(pickedRole) ? pickedRole : recruitRoles[0];
   const full = api.total >= MAX_RECRUIT;
   const countForRole = (role: TeamRole) =>
-    ROLE_OPTIONS[role].reduce(
-      (sum, position) => sum + (recruit[recruitKey(role, position)] ?? 0),
+    api.roleOptions[role].reduce(
+      (sum, { code }) => sum + (recruit[recruitKey(role, code)] ?? 0),
       0,
     );
 
@@ -100,8 +93,8 @@ export function TeamCreateStepSeats({ api }: { api: TeamDraftApi }) {
 
         <View style={styles.positionList}>
           {activeRole
-            ? ROLE_OPTIONS[activeRole].map((position) => {
-                const key = recruitKey(activeRole, position);
+            ? api.roleOptions[activeRole].map(({ code, name: position }) => {
+                const key = recruitKey(activeRole, code);
                 const count = recruit[key] ?? 0;
                 return (
                   <View
