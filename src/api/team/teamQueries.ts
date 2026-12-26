@@ -61,13 +61,12 @@ export function useCreateTeam() {
 
   return useMutation({
     mutationFn: createTeam,
-    onSuccess: (team) =>
-      Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: teamKeys.competitionList(team.competitionId),
-        }),
-        queryClient.invalidateQueries({ queryKey: profileKeys.me() }),
-      ]),
+    onSuccess: (team) => {
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.competitionList(team.competitionId),
+      });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
   });
 }
 
