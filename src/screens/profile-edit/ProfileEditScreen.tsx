@@ -323,6 +323,15 @@ export function ProfileEditScreen({
         visible={photoSheetOpen}
         onClose={() => setPhotoSheetOpen(false)}
         onPressAlbum={() => void pickFromAlbum()}
+        // 지금 보이는 사진이 있을 때만 보여요. 저장하면 사진 주소를 null로 보내요
+        onPressDefault={
+          photo.preview
+            ? () => {
+                photo.selectDefault();
+                setPhotoSheetOpen(false);
+              }
+            : undefined
+        }
       />
     </View>
   );

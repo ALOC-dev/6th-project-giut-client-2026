@@ -3,7 +3,8 @@ import { useRef, useState } from 'react';
 // 편집 중인 프로필 사진
 // - keep: 처음 사진 그대로 (안 바꿈)
 // - new: 앨범에서 새로 고른 사진. 휴대폰 안의 경로라 미리보기에만 써요
-type PhotoChange = { type: 'keep' } | { type: 'new'; localUri: string };
+// - default: 기본 이미지로 바꿈 (저장할 때 사진 주소를 null로 보내요)
+type PhotoChange = { type: 'keep' } | { type: 'new'; localUri: string } | { type: 'default' };
 
 const KEEP: PhotoChange = { type: 'keep' };
 
@@ -18,13 +19,15 @@ export function useProfilePhoto(
   // 다시 올리면 같은 사진이 두 장 생기고 하루 업로드 횟수도 줄어요
   const uploaded = useRef<{ localUri: string; imageUrl: string } | null>(null);
 
-  // 화면에 보여줄 사진 (휴대폰 안의 경로일 수도 있어요)
-  const preview = photo.type === 'new' ? photo.localUri : originalUrl;
+  // 화면에 보여줄 사진 (휴대폰 안의 경로일 수도 있어요). null이면 기본 이미지
+  const preview =
+    photo.type === 'new' ? photo.localUri : photo.type === 'default' ? null : originalUrl;
 
   // 저장할 때 보낼 사진 주소를 정해요. 새로 고른 사진이 있을 때만 올려요
   // 올리기에 실패하면 에러를 그대로 던져요 (저장하지 않아요)
   const resolveUrl = async (): Promise<string | null> => {
     if (photo.type === 'keep') return originalUrl;
+    if (photo.type === 'default') return null;
     if (uploaded.current?.localUri === photo.localUri) return uploaded.current.imageUrl;
 
     const imageUrl = await upload(photo.localUri);
@@ -36,6 +39,8 @@ export function useProfilePhoto(
     preview,
     changed: photo.type !== 'keep',
     select: (localUri: string) => setPhoto({ type: 'new', localUri }),
+    // 처음부터 사진이 없었다면 기본 이미지로 바꾸는 건 처음 상태로 돌아가는 것과 같아요
+    selectDefault: () => setPhoto(originalUrl === null ? KEEP : { type: 'default' }),
     resolveUrl,
   };
 }

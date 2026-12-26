@@ -84,4 +84,46 @@ describe('useProfilePhoto', () => {
     await expect(result.current.resolveUrl()).resolves.toBe(UPLOADED);
     expect(upload).toHaveBeenCalledTimes(2);
   });
+
+  it('changes to the default image without uploading and sends null', async () => {
+    const { result, upload } = await setup();
+
+    await act(async () => result.current.selectDefault());
+
+    expect(result.current.changed).toBe(true);
+    expect(result.current.preview).toBeNull();
+    await expect(result.current.resolveUrl()).resolves.toBeNull();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('drops a picked photo when changing to the default image', async () => {
+    const { result, upload } = await setup();
+    await act(async () => result.current.select(PICKED));
+
+    await act(async () => result.current.selectDefault());
+
+    expect(result.current.preview).toBeNull();
+    await expect(result.current.resolveUrl()).resolves.toBeNull();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('can pick a new photo after changing to the default image', async () => {
+    const { result } = await setup();
+    await act(async () => result.current.selectDefault());
+
+    await act(async () => result.current.select(PICKED));
+
+    expect(result.current.preview).toBe(PICKED);
+    await expect(result.current.resolveUrl()).resolves.toBe(UPLOADED);
+  });
+
+  it('counts the default image as no change when there was no photo from the start', async () => {
+    const { result } = await setup(null);
+    await act(async () => result.current.select(PICKED));
+
+    await act(async () => result.current.selectDefault());
+
+    expect(result.current.changed).toBe(false);
+    expect(result.current.preview).toBeNull();
+  });
 });
