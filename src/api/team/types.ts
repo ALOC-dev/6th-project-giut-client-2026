@@ -1,0 +1,100 @@
+export type TeamActivityMode = 'ONLINE' | 'OFFLINE' | 'HYBRID';
+export type TeamMeetingPlace = 'CAMPUS' | 'SEOUL' | 'METROPOLITAN_AREA' | 'ANYWHERE';
+export type TeamCollaborationTool = 'DISCORD' | 'ZOOM' | 'GOOGLE_MEET' | 'NOTION' | 'SLACK';
+export type TeamStatus = 'RECRUITING' | 'CLOSED' | 'ARCHIVED';
+
+export type TeamRecruitmentRequest = {
+  roleCode: string;
+  requiredCount: number;
+};
+
+export type TeamApplicationQuestionRequest = {
+  question: string;
+  required: boolean;
+};
+
+export type CreateTeamRequest = {
+  competitionId: number;
+  name: string;
+  description?: string;
+  leaderRoleCode: string;
+  activityMode: TeamActivityMode;
+  maxMemberCount: number;
+  weeklyMeetingCount: number;
+  meetingPlace?: TeamMeetingPlace;
+  collaborationTools?: TeamCollaborationTool[];
+  recruitments: TeamRecruitmentRequest[];
+  applicationQuestions: TeamApplicationQuestionRequest[];
+};
+
+export type TeamRecruitment = {
+  recruitmentId: number;
+  roleCode: string;
+  requiredCount: number;
+  filledCount: number;
+};
+
+export type TeamApplicationQuestion = {
+  questionId: number;
+  question: string;
+  required: boolean;
+  displayOrder: number;
+};
+
+export type CreateTeamResponse = {
+  teamId: number;
+  competitionId: number;
+  leaderUserId: number;
+  leaderRoleCode: string | null;
+  collaborationTools: TeamCollaborationTool[];
+  name: string;
+  status: TeamStatus;
+  weeklyMeetingCount: number;
+  meetingPlace: TeamMeetingPlace | null;
+  recruitments: TeamRecruitment[];
+  createdAt: string;
+  applicationQuestions: TeamApplicationQuestion[];
+};
+
+export type TeamSummary = {
+  teamId: number;
+  competitionId: number;
+  leaderUserId: number;
+  name: string;
+  activityMode: TeamActivityMode;
+  maxMemberCount: number;
+  currentMemberCount: number;
+  status: TeamStatus;
+  createdAt: string;
+  scrapped: boolean;
+};
+
+export type TeamPage = {
+  teams: TeamSummary[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+export type CompetitionTeamListParams = {
+  competitionId: number;
+  page?: number;
+  size?: number;
+};
+
+export type TeamDetail = TeamSummary & {
+  description: string | null;
+  weeklyMeetingCount: number;
+  meetingPlace: TeamMeetingPlace | null;
+  recruitments: TeamRecruitment[];
+  applicationQuestions: TeamApplicationQuestion[];
+  leaderRoleCode: string | null;
+  collaborationTools: TeamCollaborationTool[];
+};
+
+export type TeamScrapResponse = {
+  teamId: number;
+  scrapped: boolean;
+};
