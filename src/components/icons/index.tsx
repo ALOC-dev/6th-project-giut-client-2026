@@ -294,10 +294,12 @@ export function AnimatedBookmarkIcon({
   saved,
   size = ANIMATED_BOOKMARK_BASE_SIZE,
   idleColor,
+  strokeWidth,
 }: {
   saved: boolean;
   size?: number;
   idleColor?: string;
+  strokeWidth?: number;
 }) {
   const ratio = size / ANIMATED_BOOKMARK_BASE_SIZE;
   const { reduced, easing, duration } = useMotion();
@@ -352,7 +354,12 @@ export function AnimatedBookmarkIcon({
         <BookmarkBurstDot key={index} dx={dot.dx * ratio} dy={dot.dy * ratio} progress={burst} />
       ))}
       <Animated.View style={iconStyle}>
-        <BookmarkIcon size={size} filled={saved} color={saved ? undefined : idleColor} />
+        <BookmarkIcon
+          size={size}
+          filled={saved}
+          color={saved ? undefined : idleColor}
+          strokeWidth={strokeWidth}
+        />
       </Animated.View>
     </View>
   );
