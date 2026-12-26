@@ -42,14 +42,16 @@ function ContestDetailContent({ id }: { id: string }) {
   const scrapPendingRef = useRef(false);
   const { show: showToast, props: toastProps } = useToast();
 
-  const teamsQuery = useCompetitionTeams(Number(id));
-  const roles = useAllProfileRoles();
+  const contest = state.status === 'ready' ? state.contest : null;
+  const isTeamable = Boolean(contest) && contest?.participationType !== 'individual';
+
+  const teamsQuery = useCompetitionTeams(Number(id), { enabled: isTeamable });
+  const roles = useAllProfileRoles({ enabled: isTeamable });
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
-  const { mutate: setTeamScrap } = useSetTeamScrap();
+  const { mutateAsync: setTeamScrap } = useSetTeamScrap();
   const teamScrapPendingRef = useRef(new Set<string>());
 
-  const contest = state.status === 'ready' ? state.contest : null;
   const teams = useMemo(
     () =>
       contest && teamsQuery.data && !waitingRoles
@@ -113,14 +115,9 @@ function ContestDetailContent({ id }: { id: string }) {
       pending.add(team.id);
       const next = !team.bookmarked;
 
-      setTeamScrap(
-        { competitionId: Number(id), teamId: Number(team.id), scrapped: next },
-        {
-          onError: () =>
-            showToast(next ? '팀을 저장하지 못했어요.' : '팀 저장을 해제하지 못했어요.'),
-          onSettled: () => pending.delete(team.id),
-        },
-      );
+      setTeamScrap({ competitionId: Number(id), teamId: Number(team.id), scrapped: next })
+        .catch(() => showToast(next ? '팀을 저장하지 못했어요.' : '팀 저장을 해제하지 못했어요.'))
+        .finally(() => pending.delete(team.id));
     },
     [id, setTeamScrap, showToast],
   );

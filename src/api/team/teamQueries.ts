@@ -45,10 +45,14 @@ async function fetchCompetitionTeams(
   };
 }
 
-export function useCompetitionTeams(competitionId: number) {
+export function useCompetitionTeams(
+  competitionId: number,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: teamKeys.competitionList(competitionId),
     queryFn: ({ signal }) => fetchCompetitionTeams(competitionId, signal),
+    enabled,
   });
 }
 
