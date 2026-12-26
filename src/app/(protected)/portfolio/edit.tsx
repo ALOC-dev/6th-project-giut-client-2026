@@ -28,6 +28,7 @@ export default function PortfolioEditRoute() {
   return (
     <PortfolioEditScreen
       items={portfolioItems}
+      onPressAdd={() => router.push('/portfolio/new')}
       onSave={async (draft) => {
         await saveShowcase(draft);
       }}

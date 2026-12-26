@@ -102,6 +102,14 @@ export default function ProtectedLayout() {
           gestureEnabled: false,
         }}
       />
+      <Stack.Screen
+        name="portfolio/new"
+        options={{
+          presentation: 'fullScreenModal',
+          animation: 'slide_from_bottom',
+          gestureEnabled: false,
+        }}
+      />
     </Stack>
   );
 }
