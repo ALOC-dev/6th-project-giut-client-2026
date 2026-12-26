@@ -43,9 +43,9 @@ export function useProfileRoles(primaryRole: PrimaryRoleCode) {
 // 큰 역할 4개의 세부 역할을 한꺼번에 받아요 (큰 역할마다 요청 하나씩, 동시에 보내요)
 // data: 4개가 모두 도착하면 큰 역할 코드별 세부 역할 목록, 하나라도 없으면 undefined
 // refetch: 아직 못 받은 큰 역할만 다시 요청해요
-export function useAllProfileRoles() {
+export function useAllProfileRoles({ enabled = true }: { enabled?: boolean } = {}) {
   return useQueries({
-    queries: PRIMARY_ROLE_CODES.map(profileRolesQueryOptions),
+    queries: PRIMARY_ROLE_CODES.map((code) => ({ ...profileRolesQueryOptions(code), enabled })),
     combine: (results) => {
       const isReady = results.every(({ data }) => data);
       const data = isReady

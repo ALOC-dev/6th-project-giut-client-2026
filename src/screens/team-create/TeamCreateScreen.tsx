@@ -15,7 +15,7 @@ import { ChevronIcon } from '@/components/icons';
 import { Text, Toast, useToast } from '@/components/ui';
 import { color, radius, space } from '@/theme';
 
-import { CREATE_COLOR, DEFAULT_QUESTIONS, STEP_TITLES } from './constants';
+import { CREATE_COLOR, DEFAULT_QUESTIONS, STEP_TITLES, type TeamRoleOptions } from './constants';
 import { StepTransition } from './TeamCreateParts';
 import { TeamCreateStepActivity } from './TeamCreateStepActivity';
 import { TeamCreateStepDone } from './TeamCreateStepDone';
@@ -25,9 +25,13 @@ import { TeamCreateStepRoles } from './TeamCreateStepRoles';
 import { TeamCreateStepSeats } from './TeamCreateStepSeats';
 import { useTeamDraft, type TeamDraft } from './useTeamDraft';
 
+const DEFAULT_SUBMIT_ERROR = '팀을 등록하지 못했어요. 잠시 후 다시 시도해주세요.';
+
 type TeamCreateScreenProps = {
+  roleOptions: TeamRoleOptions;
   onExit: () => void;
   onSubmit?: (draft: TeamDraft) => Promise<{ shareUrl?: string } | void> | void;
+  getSubmitErrorMessage?: (error: unknown) => string | null;
   onDone: (draft: TeamDraft) => void;
   onCopyLink?: (url: string) => void | Promise<void>;
 };
@@ -40,10 +44,17 @@ const STEPS = [
   TeamCreateStepIntro,
 ] as const;
 
-export function TeamCreateScreen({ onExit, onSubmit, onDone, onCopyLink }: TeamCreateScreenProps) {
+export function TeamCreateScreen({
+  roleOptions,
+  onExit,
+  onSubmit,
+  getSubmitErrorMessage,
+  onDone,
+  onCopyLink,
+}: TeamCreateScreenProps) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const draftApi = useTeamDraft();
+  const draftApi = useTeamDraft(roleOptions);
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [direction, setDirection] = useState<'right' | 'left'>('right');
   const [submitting, setSubmitting] = useState(false);
@@ -175,9 +186,9 @@ export function TeamCreateScreen({ onExit, onSubmit, onDone, onCopyLink }: TeamC
         setSubmitting(true);
         const result = await onSubmit?.(draft);
         if (result?.shareUrl) setShareUrl(result.shareUrl);
-      } catch {
+      } catch (error) {
         submitLockRef.current = false;
-        toast.show('팀을 등록하지 못했어요. 잠시 후 다시 시도해주세요.');
+        toast.show(getSubmitErrorMessage?.(error) ?? DEFAULT_SUBMIT_ERROR);
         return;
       } finally {
         setSubmitting(false);

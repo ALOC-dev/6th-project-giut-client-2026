@@ -1,16 +1,21 @@
 import { isAxiosError } from 'axios';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getCompetitionDetail, setCompetitionScrap } from '@/api';
+import { useAllProfileRoles } from '@/api/profile';
+import { useCompetitionTeams, useSetTeamScrap } from '@/api/team';
 import { useToast } from '@/components/ui';
 import {
   ContestDetailErrorScreen,
   ContestDetailLoadingScreen,
   ContestDetailScreen,
   ContestNotFoundScreen,
+  toRecruitingTeam,
+  toRoleLookup,
 } from '@/screens/contest-detail';
 import type { ContestDetailView } from '@/screens/contests/contestDetail';
+import type { Team } from '@/screens/teams';
 
 type DetailState =
   | { status: 'loading' }
@@ -19,7 +24,7 @@ type DetailState =
   | { status: 'ready'; contest: ContestDetailView };
 
 const NOT_FOUND_STATUSES = new Set([400, 404]);
-const NO_TEAMS: never[] = [];
+const EMPTY_ROLES = { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] };
 
 export default function ContestDetailRoute() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
@@ -36,6 +41,31 @@ function ContestDetailContent({ id }: { id: string }) {
   const [loadKey, setLoadKey] = useState(0);
   const scrapPendingRef = useRef(false);
   const { show: showToast, props: toastProps } = useToast();
+
+  const contest = state.status === 'ready' ? state.contest : null;
+  const isTeamable = Boolean(contest) && contest?.participationType !== 'individual';
+
+  const teamsQuery = useCompetitionTeams(Number(id), { enabled: isTeamable });
+  const roles = useAllProfileRoles({ enabled: isTeamable });
+  const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
+  const waitingRoles = !roles.data && !roles.isError;
+  const { mutateAsync: setTeamScrap } = useSetTeamScrap();
+  const teamScrapPendingRef = useRef(new Set<string>());
+
+  const teams = useMemo(
+    () =>
+      contest && teamsQuery.data && !waitingRoles
+        ? teamsQuery.data.teams.map((team) => toRecruitingTeam(team, contest, roleLookup))
+        : [],
+    [contest, teamsQuery.data, waitingRoles, roleLookup],
+  );
+  const teamsStatus = teamsQuery.data
+    ? waitingRoles
+      ? 'loading'
+      : 'ready'
+    : teamsQuery.isError
+      ? 'error'
+      : 'loading';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,6 +108,20 @@ function ContestDetailContent({ id }: { id: string }) {
       });
   }, [bookmarked, id, showToast]);
 
+  const toggleTeamBookmark = useCallback(
+    (team: Team) => {
+      const pending = teamScrapPendingRef.current;
+      if (pending.has(team.id)) return;
+      pending.add(team.id);
+      const next = !team.bookmarked;
+
+      setTeamScrap({ competitionId: Number(id), teamId: Number(team.id), scrapped: next })
+        .catch(() => showToast(next ? '팀을 저장하지 못했어요.' : '팀 저장을 해제하지 못했어요.'))
+        .finally(() => pending.delete(team.id));
+    },
+    [id, setTeamScrap, showToast],
+  );
+
   const createTeam = useCallback(
     () => router.push({ pathname: '/team/create', params: { contestId: id } }),
     [id],
@@ -90,7 +134,11 @@ function ContestDetailContent({ id }: { id: string }) {
   return (
     <ContestDetailScreen
       contest={state.contest}
-      teams={NO_TEAMS}
+      teams={teams}
+      teamCount={teamsQuery.data?.totalElements ?? 0}
+      teamsStatus={teamsStatus}
+      onRetryTeams={() => void teamsQuery.refetch()}
+      onToggleTeamBookmark={toggleTeamBookmark}
       bookmarked={bookmarked}
       toast={toastProps}
       onToggleBookmark={toggleBookmark}

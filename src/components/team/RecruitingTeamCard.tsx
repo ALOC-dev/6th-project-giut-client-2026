@@ -1,6 +1,6 @@
-import { BookmarkSimpleIcon } from 'phosphor-react-native';
 import { View } from 'react-native';
 
+import { AnimatedBookmarkIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { color, role } from '@/theme';
 import { getRecruitingCounts, isTeamClosed, ROLE_LABEL, type Team } from '@/screens/teams';
@@ -18,6 +18,9 @@ type RecruitingTeamCardProps = {
 };
 
 const DASH_COUNT = 14;
+const BOOKMARK_SIZE = 20;
+const BOOKMARK_STROKE_PX = 1;
+const ICON_VIEWBOX = 24;
 const APPLY_BUTTON_HEIGHT = 32;
 
 // "A해요. B해요!" → "A해요." (마침표·느낌표·물음표 뒤 공백이나 끝에서 자름)
@@ -52,10 +55,11 @@ export function RecruitingTeamCard({
               accessibilityState={{ selected: bookmarked }}
               touchSize={20}
             >
-              <BookmarkSimpleIcon
-                size={20}
-                color={bookmarked ? color.brand : color.textFaint}
-                weight={bookmarked ? 'fill' : 'regular'}
+              <AnimatedBookmarkIcon
+                saved={bookmarked}
+                size={BOOKMARK_SIZE}
+                idleColor={color.textFaint}
+                strokeWidth={(BOOKMARK_STROKE_PX * ICON_VIEWBOX) / BOOKMARK_SIZE}
               />
             </Press>
           </View>
@@ -74,9 +78,9 @@ export function RecruitingTeamCard({
             </View>
           ) : (
             getRecruitingCounts(team).map(({ role: key, count }) => (
-              <View key={key} style={[S.roleChip, { backgroundColor: role[key].tint }]}>
+              <View key={key} style={S.roleChip}>
                 <Text variant="badge" color={role[key].text} style={S.roleText}>
-                  {ROLE_LABEL[key]} {count}명
+                  {ROLE_LABEL[key]} {count}명 모집
                 </Text>
               </View>
             ))

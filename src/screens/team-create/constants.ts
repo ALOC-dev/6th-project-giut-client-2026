@@ -1,3 +1,4 @@
+import type { CodeName, PrimaryRoleCode } from '@/api/profile';
 import { color, role } from '@/theme';
 
 export type TeamRole = '개발' | '디자인' | '기획' | '마케팅';
@@ -5,12 +6,25 @@ export type ActivityMode = '온라인' | '오프라인' | '온·오프 혼합';
 
 export const TEAM_ROLES: TeamRole[] = ['개발', '디자인', '기획', '마케팅'];
 
-export const ROLE_OPTIONS: Record<TeamRole, string[]> = {
-  개발: ['프론트엔드', '백엔드', 'iOS', 'Android', 'AI/데이터'],
-  디자인: ['UI/UX', '그래픽', 'BX/브랜딩', '영상/모션'],
-  기획: ['서비스 기획', 'PM', '사업 기획'],
-  마케팅: ['퍼포먼스', '콘텐츠', 'SNS', '그로스'],
+export const TEAM_ROLE_CODE: Record<TeamRole, PrimaryRoleCode> = {
+  개발: 'DEVELOPMENT',
+  디자인: 'DESIGN',
+  기획: 'PLANNING',
+  마케팅: 'MARKETING',
 };
+
+export type TeamRoleOptions = Record<TeamRole, CodeName[]>;
+
+export function toTeamRoleOptions(
+  rolesByCode: Record<PrimaryRoleCode, CodeName[]>,
+): TeamRoleOptions {
+  return {
+    개발: rolesByCode[TEAM_ROLE_CODE.개발],
+    디자인: rolesByCode[TEAM_ROLE_CODE.디자인],
+    기획: rolesByCode[TEAM_ROLE_CODE.기획],
+    마케팅: rolesByCode[TEAM_ROLE_CODE.마케팅],
+  };
+}
 
 export const ROLE_DESCRIPTION: Record<TeamRole, string> = {
   개발: '프론트엔드 · 백엔드 · 앱',

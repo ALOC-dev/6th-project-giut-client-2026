@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { RecruitingTeamCard } from '@/components/team/RecruitingTeamCard';
@@ -9,21 +8,10 @@ import type { Team } from '@/screens/teams';
 
 type RecruitingTeamListProps = {
   teams: Team[];
+  onToggleBookmark: (team: Team) => void;
 };
 
-export function RecruitingTeamList({ teams }: RecruitingTeamListProps) {
-  // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
-  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
-
-  const toggleBookmark = (teamId: string) => {
-    setBookmarkedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(teamId)) next.delete(teamId);
-      else next.add(teamId);
-      return next;
-    });
-  };
-
+export function RecruitingTeamList({ teams, onToggleBookmark }: RecruitingTeamListProps) {
   const goTeam = (teamId: string) =>
     router.push({ pathname: '/team/[id]', params: { id: teamId } });
 
@@ -47,9 +35,9 @@ export function RecruitingTeamList({ teams }: RecruitingTeamListProps) {
         <RecruitingTeamCard
           key={team.id}
           team={team}
-          bookmarked={bookmarkedIds.has(team.id)}
+          bookmarked={team.bookmarked ?? false}
           onPress={() => goTeam(team.id)}
-          onPressBookmark={() => toggleBookmark(team.id)}
+          onPressBookmark={() => onToggleBookmark(team)}
           onPressApply={() => goApply(team.id)}
         />
       ))}

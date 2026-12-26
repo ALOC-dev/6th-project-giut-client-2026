@@ -4,10 +4,10 @@ import {
   DEFAULT_QUESTIONS,
   MAX_RECRUIT,
   MAX_TEAM_NAME_LENGTH,
-  ROLE_OPTIONS,
   TEAM_ROLES,
   type ActivityMode,
   type TeamRole,
+  type TeamRoleOptions,
 } from './constants';
 
 export type TeamDraft = {
@@ -46,7 +46,7 @@ export const hasDuplicateQuestions = (questions: string[]) => {
   return new Set(normalizedQuestions).size !== normalizedQuestions.length;
 };
 
-export function useTeamDraft() {
+export function useTeamDraft(roleOptions: TeamRoleOptions) {
   const [draft, setDraft] = useState<TeamDraft>(emptyDraft);
   const [warningKey, setWarningKey] = useState(0);
 
@@ -58,15 +58,19 @@ export function useTeamDraft() {
   const people = useMemo(() => {
     const result: { key: string; role: TeamRole }[] = [];
     TEAM_ROLES.forEach((role) =>
-      ROLE_OPTIONS[role].forEach((position) => {
-        const count = draft.recruit[recruitKey(role, position)] ?? 0;
+      roleOptions[role].forEach(({ code }) => {
+        const count = draft.recruit[recruitKey(role, code)] ?? 0;
         for (let index = 0; index < count; index += 1) {
-          result.push({ key: `${recruitKey(role, position)}-${index}`, role });
+          result.push({ key: `${recruitKey(role, code)}-${index}`, role });
         }
       }),
     );
     return result;
-  }, [draft.recruit]);
+  }, [draft.recruit, roleOptions]);
+
+  const positionName = (code: string) =>
+    TEAM_ROLES.flatMap((role) => roleOptions[role]).find((option) => option.code === code)?.name ??
+    code;
 
   const canContinue = (step: number) => {
     switch (step) {
@@ -78,9 +82,7 @@ export function useTeamDraft() {
         return (
           draft.recruitRoles.length > 0 &&
           draft.recruitRoles.every((role) =>
-            ROLE_OPTIONS[role].some(
-              (position) => (draft.recruit[recruitKey(role, position)] ?? 0) > 0,
-            ),
+            roleOptions[role].some(({ code }) => (draft.recruit[recruitKey(role, code)] ?? 0) > 0),
           )
         );
       case 4:
@@ -159,6 +161,8 @@ export function useTeamDraft() {
 
   return {
     draft,
+    roleOptions,
+    positionName,
     total,
     people,
     warningKey,

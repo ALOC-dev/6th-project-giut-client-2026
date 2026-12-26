@@ -137,6 +137,17 @@ describe('useAllProfileRoles', () => {
     expect(mockedGetProfileRoles).toHaveBeenCalledTimes(1);
     expect(mockedGetProfileRoles).toHaveBeenCalledWith('DESIGN');
   });
+
+  it('does not request anything while disabled', async () => {
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useAllProfileRoles({ enabled: false }), {
+      wrapper,
+    });
+
+    expect(result.current.data).toBeUndefined();
+    expect(mockedGetProfileRoles).not.toHaveBeenCalled();
+  });
 });
 
 describe('useSkillTags', () => {

@@ -27,6 +27,7 @@ export type CooperationTool = '디스코드' | '줌' | '구글 밋' | '노션' |
 
 export type Team = {
   id: string;
+  bookmarked?: boolean;
   contestId: string;
   name: string;
   capacity: number;

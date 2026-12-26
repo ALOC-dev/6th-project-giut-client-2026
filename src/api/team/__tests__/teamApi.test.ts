@@ -1,0 +1,108 @@
+import { apiClient } from '../../client';
+import { createTeam, getCompetitionTeams, getTeamDetail, setTeamScrap } from '../teamApi';
+import type { CreateTeamRequest, CreateTeamResponse } from '../types';
+
+jest.mock('../../client', () => ({
+  apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
+}));
+
+const mockedGet = apiClient.get as jest.Mock;
+const mockedPost = apiClient.post as jest.Mock;
+const mockedDelete = apiClient.delete as jest.Mock;
+
+const request: CreateTeamRequest = {
+  competitionId: 1,
+  name: '기웃 백엔드팀',
+  leaderRoleCode: 'FRONTEND_DEVELOPER',
+  activityMode: 'HYBRID',
+  maxMemberCount: 3,
+  weeklyMeetingCount: 1,
+  meetingPlace: 'CAMPUS',
+  collaborationTools: ['DISCORD'],
+  recruitments: [{ roleCode: 'BACKEND_DEVELOPER', requiredCount: 2 }],
+  applicationQuestions: [{ question: '이 팀에 지원한 이유를 알려주세요.', required: true }],
+};
+
+const response: CreateTeamResponse = {
+  teamId: 7,
+  competitionId: 1,
+  leaderUserId: 12,
+  leaderRoleCode: 'FRONTEND_DEVELOPER',
+  collaborationTools: ['DISCORD'],
+  name: '기웃 백엔드팀',
+  status: 'RECRUITING',
+  weeklyMeetingCount: 1,
+  meetingPlace: 'CAMPUS',
+  recruitments: [
+    { recruitmentId: 1, roleCode: 'BACKEND_DEVELOPER', requiredCount: 2, filledCount: 0 },
+  ],
+  createdAt: '2026-09-08T10:30:00Z',
+  applicationQuestions: [
+    {
+      questionId: 1,
+      question: '이 팀에 지원한 이유를 알려주세요.',
+      required: true,
+      displayOrder: 1,
+    },
+  ],
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+describe('createTeam', () => {
+  it('posts the request and returns the response body as is', async () => {
+    mockedPost.mockResolvedValue({ data: response });
+
+    await expect(createTeam(request)).resolves.toEqual(response);
+    expect(mockedPost).toHaveBeenCalledWith('/api/teams', request);
+  });
+
+  it('passes request errors through', async () => {
+    const error = new Error('network');
+    mockedPost.mockRejectedValue(error);
+
+    await expect(createTeam(request)).rejects.toBe(error);
+  });
+});
+
+describe('getCompetitionTeams', () => {
+  it('requests the recruiting teams of a competition', async () => {
+    const page = { teams: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false };
+    mockedGet.mockResolvedValue({ data: page });
+
+    await expect(getCompetitionTeams({ competitionId: 3, page: 0, size: 10 })).resolves.toEqual(
+      page,
+    );
+    expect(mockedGet).toHaveBeenCalledWith('/api/teams', {
+      params: { competitionId: 3, page: 0, size: 10 },
+      signal: undefined,
+    });
+  });
+});
+
+describe('getTeamDetail', () => {
+  it('requests a team by id', async () => {
+    mockedGet.mockResolvedValue({ data: { teamId: 7 } });
+
+    await expect(getTeamDetail(7)).resolves.toEqual({ teamId: 7 });
+    expect(mockedGet).toHaveBeenCalledWith('/api/teams/7', { signal: undefined });
+  });
+});
+
+describe('setTeamScrap', () => {
+  it('saves a team with POST and returns the confirmed state', async () => {
+    mockedPost.mockResolvedValue({ data: { teamId: 7, scrapped: true } });
+
+    await expect(setTeamScrap(7, true)).resolves.toBe(true);
+    expect(mockedPost).toHaveBeenCalledWith('/api/teams/7/scrap');
+  });
+
+  it('removes a team with DELETE', async () => {
+    mockedDelete.mockResolvedValue({ data: { teamId: 7, scrapped: false } });
+
+    await expect(setTeamScrap(7, false)).resolves.toBe(false);
+    expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7/scrap');
+  });
+});
