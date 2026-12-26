@@ -5,3 +5,16 @@ import type { PortfolioItem } from '../profile/types';
 export type PortfolioItemListResponse = {
   portfolioItems: PortfolioItem[];
 };
+
+// 공개 포트폴리오 목록 설정 응답 (PUT /api/users/me/portfolio-items/showcase)
+// portfolioItems는 공개로 정한 항목들이에요 (숨긴 항목은 없어요)
+export type PortfolioShowcaseResponse = {
+  portfolioItems: PortfolioItem[];
+  representativePortfolioItemId: number | null;
+};
+
+// 대표 포트폴리오 지정 응답 (PATCH /api/users/me/portfolio-items/{id}/representative)
+export type RepresentativePortfolioResponse = {
+  portfolioItemId: number;
+  representative: boolean;
+};
