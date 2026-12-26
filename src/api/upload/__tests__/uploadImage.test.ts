@@ -28,7 +28,7 @@ jest.mock('expo-image-manipulator', () => ({
   },
 }));
 
-const mockFile = { size: 0, upload: jest.fn() };
+const mockFile = { size: 0, exists: true, upload: jest.fn(), delete: jest.fn() };
 jest.mock('expo-file-system', () => ({
   UploadType: { BINARY_CONTENT: 0 },
   File: jest.fn(() => mockFile),
@@ -52,6 +52,7 @@ beforeEach(() => {
     height: 1080,
   });
   mockFile.size = 812345;
+  mockFile.exists = true;
   mockFile.upload.mockResolvedValue({ status: 200, body: '', headers: {} });
   mockedPost.mockResolvedValue({ data: presigned });
 });
@@ -134,5 +135,60 @@ describe('uploadImage', () => {
 
     await expect(uploadImage('file:///photos/picked.jpg', 'PROFILE')).rejects.toThrow('429');
     expect(mockFile.upload).not.toHaveBeenCalled();
+  });
+
+  describe('removes the compressed file from the cache', () => {
+    it('after a successful upload', async () => {
+      await uploadImage('file:///photos/picked.jpg', 'PROFILE');
+
+      expect(mockFile.delete).toHaveBeenCalledTimes(1);
+      // 올린 다음에 지워요
+      expect(mockFile.upload.mock.invocationCallOrder[0]).toBeLessThan(
+        mockFile.delete.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('when the photo is too large', async () => {
+      mockFile.size = MAX_UPLOAD_FILE_SIZE + 1;
+
+      await expect(uploadImage('file:///photos/huge.jpg', 'PROFILE')).rejects.toBeInstanceOf(
+        ImageTooLargeError,
+      );
+      expect(mockFile.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it('when the server refuses to give an upload address', async () => {
+      mockedPost.mockRejectedValue(new Error('429'));
+
+      await expect(uploadImage('file:///photos/picked.jpg', 'PROFILE')).rejects.toThrow('429');
+      expect(mockFile.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it('when S3 rejects the upload', async () => {
+      mockFile.upload.mockResolvedValue({ status: 403, body: 'AccessDenied', headers: {} });
+
+      await expect(uploadImage('file:///photos/picked.jpg', 'PROFILE')).rejects.toBeInstanceOf(
+        ImageUploadFailedError,
+      );
+      expect(mockFile.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the upload result when deleting fails', async () => {
+      mockFile.delete.mockImplementation(() => {
+        throw new Error('cannot delete');
+      });
+
+      await expect(uploadImage('file:///photos/picked.jpg', 'PROFILE')).resolves.toBe(
+        presigned.imageUrl,
+      );
+    });
+
+    it('does not delete a file that is already gone', async () => {
+      mockFile.exists = false;
+
+      await uploadImage('file:///photos/picked.jpg', 'PROFILE');
+
+      expect(mockFile.delete).not.toHaveBeenCalled();
+    });
   });
 });

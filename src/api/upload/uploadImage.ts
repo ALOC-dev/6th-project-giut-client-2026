@@ -54,23 +54,39 @@ async function compressImage(localUri: string, purpose: UploadPurpose) {
 // S3에 올릴 때는 기웃 API의 Authorization 헤더를 넣지 않아서 apiClient를 쓰지 않아요
 export async function uploadImage(localUri: string, purpose: UploadPurpose) {
   const file = new File(await compressImage(localUri, purpose));
-  if (file.size > MAX_UPLOAD_FILE_SIZE) throw new ImageTooLargeError();
+  try {
+    if (file.size > MAX_UPLOAD_FILE_SIZE) throw new ImageTooLargeError();
 
-  const contentType = 'image/jpeg';
-  const { uploadUrl, imageUrl } = await requestPresignedUrl({
-    purpose,
-    contentType,
-    fileSize: file.size,
-  });
+    const contentType = 'image/jpeg';
+    const { uploadUrl, imageUrl } = await requestPresignedUrl({
+      purpose,
+      contentType,
+      fileSize: file.size,
+    });
 
-  const result = await file.upload(uploadUrl, {
-    httpMethod: 'PUT',
-    uploadType: UploadType.BINARY_CONTENT,
-    headers: { 'Content-Type': contentType },
-  });
-  if (result.status < 200 || result.status >= 300) {
-    throw new ImageUploadFailedError(result.status);
+    // 2xx가 아닌 응답도 실패로 던지지 않고 status로 돌려줘서 직접 확인해요
+    const result = await file.upload(uploadUrl, {
+      httpMethod: 'PUT',
+      uploadType: UploadType.BINARY_CONTENT,
+      headers: { 'Content-Type': contentType },
+    });
+    if (result.status < 200 || result.status >= 300) {
+      throw new ImageUploadFailedError(result.status);
+    }
+
+    return imageUrl;
+  } finally {
+    deleteCompressedFile(file);
   }
+}
 
-  return imageUrl;
+// 압축하면서 캐시에 만든 파일은 성공해도 실패해도 지워요 (반복해서 올리면 캐시가 쌓여요)
+// 다시 올릴 때는 원본 사진으로 다시 압축해서, 지워도 재시도에 문제가 없어요
+// 지우다 실패해도 업로드 결과는 그대로 둬요. 캐시는 운영체제가 나중에 비우기도 해요
+function deleteCompressedFile(file: File) {
+  try {
+    if (file.exists) file.delete();
+  } catch {
+    // 지우지 못해도 사용자가 할 일은 없어요
+  }
 }
