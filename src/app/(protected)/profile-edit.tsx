@@ -7,6 +7,7 @@ import {
   useSkillTags,
   useUpdateMyProfile,
 } from '@/api/profile';
+import { uploadImage } from '@/api/upload';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { ProfileEditScreen, toRoleOptions } from '@/screens/profile-edit';
 
@@ -54,6 +55,8 @@ export default function ProfileEditRoute() {
         return skill;
       }}
       onClose={() => router.back()}
+      // 저장하기를 누르면 새로 고른 사진을 압축해서 올리고 받은 주소로 저장해요
+      onUploadPhoto={(localUri) => uploadImage(localUri, 'PROFILE')}
       // 요청만 보내면 성공 시 닫기, 실패 시 안내는 화면이 처리해요
       // 성공하면 useUpdateMyProfile이 저장소를 새 프로필로 바꿔서 마이페이지에도 바로 보여요
       onSave={async (request) => {
