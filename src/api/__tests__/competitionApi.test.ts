@@ -1,0 +1,276 @@
+import { apiClient } from '../client';
+import {
+  COMPETITION_PAGE_SIZE,
+  getCompetitionDetail,
+  getCompetitions,
+  setCompetitionScrap,
+  toContest,
+  toContestDetail,
+} from '../competitionApi';
+import { subscribeCompetitionChange } from '../competitionEvents';
+
+jest.mock('../client', () => ({
+  apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
+}));
+
+const competition = {
+  id: 31,
+  title: '데이터 활용 공모전',
+  activityType: 'COMPETITION' as const,
+  category: 'AI_DATA' as const,
+  hostOrganization: '서울특별시',
+  applicationStartAt: '2026-09-15T00:00:00Z',
+  applicationEndAt: '2026-10-06T14:59:59Z',
+  recruitmentStatus: 'OPEN' as const,
+  viewCount: 42,
+  scrapCount: 8,
+  scrapped: false,
+  teamCount: 2,
+  participationType: null,
+};
+
+describe('competition API', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('maps a server competition to the list card model', () => {
+    expect(toContest(competition)).toEqual({
+      id: '31',
+      title: '데이터 활용 공모전',
+      activityType: 'COMPETITION',
+      category: 'AI_DATA',
+      org: '서울특별시',
+      activityFrom: '2026-09-15',
+      activityTo: '2026-10-06',
+      deadline: '2026-10-06',
+      status: 'OPEN',
+      views: 42,
+      scraps: 8,
+      teamCount: 2,
+    });
+  });
+
+  it('maps missing application dates without failing the whole list', () => {
+    expect(
+      toContest({
+        ...competition,
+        applicationStartAt: null,
+        applicationEndAt: null,
+      }),
+    ).toMatchObject({
+      deadline: null,
+      activityFrom: null,
+      activityTo: null,
+    });
+  });
+
+  it('maps UTC application dates to the KST calendar day', () => {
+    expect(
+      toContest({
+        ...competition,
+        applicationStartAt: '2026-09-14T15:00:00Z',
+        applicationEndAt: '2026-10-06T21:00:00Z',
+      }),
+    ).toMatchObject({
+      activityFrom: '2026-09-15',
+      activityTo: '2026-10-07',
+      deadline: '2026-10-07',
+    });
+  });
+
+  it('uses the KST calendar day regardless of the device time zone', () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+
+    try {
+      expect(
+        toContest({
+          ...competition,
+          applicationStartAt: '2026-10-06T14:59:59Z',
+          applicationEndAt: '2026-10-06T15:00:00Z',
+        }),
+      ).toMatchObject({ activityFrom: '2026-10-06', activityTo: '2026-10-07' });
+    } finally {
+      process.env.TZ = originalTimeZone;
+    }
+  });
+
+  it('adds a scrap with POST and returns the server state', async () => {
+    jest.mocked(apiClient.post).mockResolvedValue({ data: { competitionId: 31, scrapped: true } });
+
+    await expect(setCompetitionScrap('31', true)).resolves.toBe(true);
+    expect(apiClient.post).toHaveBeenCalledWith('/api/competitions/31/scrap');
+    expect(apiClient.delete).not.toHaveBeenCalled();
+  });
+
+  it('removes a scrap with DELETE and returns the server state', async () => {
+    jest
+      .mocked(apiClient.delete)
+      .mockResolvedValue({ data: { competitionId: 31, scrapped: false } });
+
+    await expect(setCompetitionScrap('31', false)).resolves.toBe(false);
+    expect(apiClient.delete).toHaveBeenCalledWith('/api/competitions/31/scrap');
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it('notifies subscribers with the server scrap state only after success', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeCompetitionChange(listener);
+    jest
+      .mocked(apiClient.post)
+      .mockResolvedValueOnce({ data: { competitionId: 31, scrapped: true } });
+    jest.mocked(apiClient.post).mockRejectedValueOnce(new Error('network'));
+
+    await setCompetitionScrap('31', true);
+    await expect(setCompetitionScrap('32', true)).rejects.toThrow('network');
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('31', { scrapped: true });
+  });
+
+  it('requests a page and returns pagination metadata', async () => {
+    const signal = new AbortController().signal;
+    jest.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        competitions: [competition, { ...competition, id: 32, scrapped: true }],
+        page: 1,
+        size: 20,
+        totalElements: 21,
+        totalPages: 2,
+        hasNext: false,
+      },
+    });
+
+    await expect(getCompetitions({ page: 1, signal })).resolves.toEqual({
+      contests: [toContest(competition), toContest({ ...competition, id: 32 })],
+      scrappedIds: ['32'],
+      page: 1,
+      totalElements: 21,
+      totalPages: 2,
+      hasNext: false,
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions', {
+      params: { page: 1, size: COMPETITION_PAGE_SIZE },
+      signal,
+    });
+  });
+
+  it('sends the period and participation filters to the server', async () => {
+    jest.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        competitions: [],
+        page: 0,
+        size: 20,
+        totalElements: 0,
+        totalPages: 0,
+        hasNext: false,
+      },
+    });
+
+    await getCompetitions({ from: '2026-12-01', to: '2027-01-31', participation: 'TEAM' });
+
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions', {
+      params: {
+        page: 0,
+        size: COMPETITION_PAGE_SIZE,
+        from: '2026-12-01',
+        to: '2027-01-31',
+        participation: 'TEAM',
+      },
+      signal: undefined,
+    });
+  });
+
+  describe('competition detail', () => {
+    const detail = {
+      ...competition,
+      scrapped: true,
+      participationType: 'BOTH' as const,
+      targetParticipants: ' 전국 대학생 ',
+      summary: '공공 데이터 활용 아이디어 공모전',
+      prizeInfo: '대상 300만 원',
+      urls: [
+        { id: 1, type: 'OFFICIAL' as const, url: 'https://official.example.com', primary: false },
+        {
+          id: 2,
+          type: 'RECRUITMENT' as const,
+          url: 'https://www.recruit.example.com/apply?id=1',
+          primary: true,
+        },
+      ],
+    };
+
+    it('maps the detail response to the detail screen model', () => {
+      expect(toContestDetail(detail)).toEqual({
+        contest: {
+          ...toContest(detail),
+          applyFrom: '2026-09-15',
+          participationType: 'both',
+          targets: ['전국 대학생'],
+          benefit: '대상 300만 원',
+          sourceUrl: 'https://www.recruit.example.com/apply?id=1',
+          sourceName: 'recruit.example.com',
+          description: '공공 데이터 활용 아이디어 공모전',
+        },
+        scrapped: true,
+      });
+    });
+
+    it('falls back by url type when no url is primary', () => {
+      const { contest } = toContestDetail({
+        ...detail,
+        urls: [
+          { id: 3, type: 'SOURCE_ORIGINAL', url: 'https://source.example.com', primary: false },
+          { id: 1, type: 'OFFICIAL', url: 'https://official.example.com', primary: false },
+        ],
+      });
+
+      expect(contest.sourceUrl).toBe('https://official.example.com');
+    });
+
+    it('leaves optional details empty when the server omits them', () => {
+      const { contest } = toContestDetail({
+        ...detail,
+        applicationStartAt: null,
+        participationType: null,
+        targetParticipants: null,
+        summary: null,
+        prizeInfo: null,
+        urls: null,
+      });
+
+      expect(contest).toMatchObject({
+        applyFrom: undefined,
+        targets: [],
+        benefit: '',
+        sourceUrl: '',
+        sourceName: '',
+        description: '',
+      });
+      expect(contest.participationType).toBeUndefined();
+    });
+
+    it('requests the detail by id', async () => {
+      const signal = new AbortController().signal;
+      jest.mocked(apiClient.get).mockResolvedValue({ data: detail });
+
+      await expect(getCompetitionDetail('31', signal)).resolves.toEqual(toContestDetail(detail));
+      expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/31', { signal });
+    });
+
+    it('notifies subscribers with the latest view and scrap counts', async () => {
+      const listener = jest.fn();
+      const unsubscribe = subscribeCompetitionChange(listener);
+      jest.mocked(apiClient.get).mockResolvedValue({ data: detail });
+
+      const { contest, scrapped } = await getCompetitionDetail('31');
+      unsubscribe();
+
+      expect(listener).toHaveBeenCalledWith('31', {
+        scrapped,
+        views: contest.views,
+        scraps: contest.scraps,
+      });
+    });
+  });
+});

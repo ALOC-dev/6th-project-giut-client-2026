@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { ProfileCard } from '@/components/profile/ProfileCard';
@@ -13,6 +13,7 @@ import {
 } from '@/screens/mypage';
 import { color, space } from '@/theme';
 
+import { ProfileMoreMenu } from './ProfileMoreMenu';
 import type { PublicProfileDetail } from './publicProfile';
 import { UserProfileActions } from './UserProfileActions';
 
@@ -27,7 +28,11 @@ const TAB_KEYS = TABS.map(({ key }) => key);
 
 type UserProfileScreenProps = {
   detail: PublicProfileDetail;
-  onPressMore: () => void;
+  // 추천하기, 추천 취소. 화면은 detail의 추천 상태를 그대로 보여주고, 실패하면 던져요
+  onPressRecommend: () => Promise<void>;
+  // 차단. 화면이 확인 창을 먼저 띄우고, 실패하면 던져요 (성공 후 이동은 라우트가 해요)
+  onPressBlock: () => Promise<void>;
+  onPressReport: () => void;
   onPressPropose: () => void;
   onPressMessage: () => Promise<void>;
   onPressPortfolio: (item: PortfolioItem) => void;
@@ -35,7 +40,9 @@ type UserProfileScreenProps = {
 
 export function UserProfileScreen({
   detail,
-  onPressMore,
+  onPressRecommend,
+  onPressBlock,
+  onPressReport,
   onPressPropose,
   onPressMessage,
   onPressPortfolio,
@@ -58,12 +65,51 @@ export function UserProfileScreen({
     }
   };
 
-  // TODO: API 연결 전까지 화면 안에서만 추천 상태를 기억해요
-  const [recommended, setRecommended] = useState(detail.recommended);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  // 처음 받은 수에서 내 추천을 바꾼 만큼만 더하고 빼요
-  const recommendationCount =
-    detail.recommendationCount + Number(recommended) - Number(detail.recommended);
+  // 차단 요청 중에는 메뉴에서 다시 눌러도 무시해요. 성공하면 화면을 떠나니까 실패했을 때만 풀어요
+  const blockPending = useRef(false);
+  const block = async () => {
+    if (blockPending.current) return;
+    blockPending.current = true;
+    try {
+      await onPressBlock();
+    } catch {
+      blockPending.current = false;
+      toast.show('차단하지 못했어요');
+    }
+  };
+
+  const handlePressBlock = () => {
+    if (blockPending.current) return;
+    Alert.alert(
+      `${detail.nickname}님을 차단할까요?`,
+      '차단하면 서로의 프로필을 볼 수 없고 추천도 할 수 없어요.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '차단',
+          style: 'destructive',
+          onPress: () => void block(),
+        },
+      ],
+    );
+  };
+
+  // 요청 중에 다시 누르면 무시해요. 누르자마자 바뀐 모양은 저장소에서 바로 보여줘요
+  const recommendPending = useRef(false);
+  const handlePressRecommend = async () => {
+    if (recommendPending.current) return;
+    recommendPending.current = true;
+    const wasRecommended = detail.recommended;
+    try {
+      await onPressRecommend();
+    } catch {
+      toast.show(wasRecommended ? '추천을 취소하지 못했어요' : '추천하지 못했어요');
+    } finally {
+      recommendPending.current = false;
+    }
+  };
 
   const {
     tab,
@@ -79,9 +125,17 @@ export function UserProfileScreen({
     <View style={S.screen}>
       <DetailHeader
         background="surface"
-        recommended={recommended}
-        onPressRecommend={() => setRecommended((prev) => !prev)}
-        onPressMore={onPressMore}
+        recommended={detail.recommended}
+        onPressRecommend={() => void handlePressRecommend()}
+        onPressMore={() => setMenuOpen(true)}
+      />
+      <ProfileMoreMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        // TODO: 프로필 공유 이슈에서 공유 링크 발급과 연결
+        onPressShare={() => toast.show('준비 중이에요')}
+        onPressBlock={handlePressBlock}
+        onPressReport={onPressReport}
       />
 
       {/* stickyHeaderIndices가 순서를 세기 때문에 [프로필, 탭, 구역들] 순서를 지켜요 */}
@@ -94,7 +148,7 @@ export function UserProfileScreen({
         <View style={S.profile}>
           <ProfileCard
             profile={profile}
-            recommendationCount={recommendationCount}
+            recommendationCount={detail.recommendationCount}
             collaborationCount={detail.collaborationCount}
             actions={
               <UserProfileActions

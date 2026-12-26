@@ -5,6 +5,7 @@ export {
   profileRolesQueryOptions,
   useAllProfileRoles,
   useCreateSkillTag,
+  useDepartmentNames,
   useDepartments,
   useProfileRoles,
   useSkillTags,
@@ -13,16 +14,32 @@ export {
   profileKeys,
   useCreateMyProfile,
   useMyProfile,
+  usePublicProfiles,
   useUpdateMyProfile,
 } from './profileQueries';
-export { usePublicProfile } from './publicProfileQueries';
+export {
+  blockUser,
+  cancelProfileRecommendation,
+  getPublicProfiles,
+  PUBLIC_PROFILE_PAGE_SIZE,
+  recommendProfile,
+  reportProfile,
+} from './publicProfileApi';
+export {
+  useBlockUser,
+  usePublicProfile,
+  useRecommendProfile,
+  useReportProfile,
+} from './publicProfileQueries';
 export type {
   ActivityCategory,
   ActivityHistory,
   ActivityStatus,
+  BlockStatus,
   CodeName,
   CollegeDepartments,
   CreateMyProfileRequest,
+  CreateProfileReportRequest,
   CreateSkillTagRequest,
   CreateSkillTagResponse,
   DepartmentList,
@@ -35,6 +52,11 @@ export type {
   ProfileTag,
   ProfileTagList,
   ProfileTagOption,
+  ProfileReport,
+  ProfileReportReason,
   ProfileTagType,
+  PublicProfileListParams,
+  PublicProfileSummary,
+  RecommendationStatus,
   UpdateMyProfileRequest,
 } from './types';

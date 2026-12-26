@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { XCircleIcon } from 'phosphor-react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Platform,
@@ -17,7 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SearchIcon } from '@/components/icons';
-import { Text } from '@/components/ui';
+import { Press, Text, Toast, type ToastProps } from '@/components/ui';
 import { color, shadow, space } from '@/theme';
 
 import { HubFilterButton } from './filter/HubFilterButton';
@@ -27,23 +29,26 @@ import { HubEmpty } from './HubEmpty';
 import { HubLoading } from './HubLoading';
 import { CardEnter, PersonCard } from './PersonCard';
 import { PullIndicator, PullRefreshGuide, usePullToRefresh } from './PullToRefresh';
-import { MOCK_DEPARTMENT_NAMES } from './mocks';
-import {
-  EMPTY_HUB_FILTER,
-  countHubFilters,
-  matchesHubFilter,
-  type HubFilter,
-  type Person,
-} from './types';
+import { EMPTY_HUB_FILTER, countHubFilters, type HubFilter, type Person } from './types';
 
 type HubScreenProps = {
   people: Person[];
+  departments: string[];
   loading?: boolean;
+  loadingMore?: boolean;
+  searching?: boolean;
+  error?: boolean;
   onPressPerson?: (person: Person) => void;
   onRefresh?: () => void;
+  onRetry?: () => void;
+  onLoadMore?: () => void;
+  onFilterChange?: (filter: HubFilter) => void;
   onRegisterProfile?: () => void;
+  toast?: ToastProps;
 };
 
+const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_MAX_LENGTH = 100;
 const PULL_GUIDE_STORAGE_KEY = '@giut/hub/pull-refresh-guide:v2';
 const REFRESH_ACCESSIBILITY_ACTIONS: readonly AccessibilityActionInfo[] = [
   { name: 'refresh', label: '새로고침' },
@@ -51,10 +56,18 @@ const REFRESH_ACCESSIBILITY_ACTIONS: readonly AccessibilityActionInfo[] = [
 
 export function HubScreen({
   people,
+  departments,
   loading = false,
+  loadingMore = false,
+  searching = false,
+  error = false,
   onPressPerson,
   onRefresh,
+  onRetry,
+  onLoadMore,
+  onFilterChange,
   onRegisterProfile,
+  toast,
 }: HubScreenProps) {
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<HubFilter>(EMPTY_HUB_FILTER);
@@ -79,10 +92,24 @@ export function HubScreen({
     indicator: pullIndicator,
   } = usePullToRefresh({ onRefresh, onRefreshStart: handlePullRefreshStart });
 
-  const filteredPeople = useMemo(
-    () => people.filter((person) => matchesHubFilter(person, filter)),
-    [filter, people],
-  );
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelSearch = useCallback(() => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchTimer.current = null;
+  }, []);
+  useEffect(() => cancelSearch, [cancelSearch]);
+  const changeQuery = (query: string) => {
+    const next = { ...filter, query };
+    setFilter(next);
+    cancelSearch();
+    searchTimer.current = setTimeout(() => onFilterChange?.(next), SEARCH_DEBOUNCE_MS);
+  };
+  const clearQuery = () => applyFilter({ ...filter, query: '' });
+  const applyFilter = (next: HubFilter) => {
+    setFilter(next);
+    cancelSearch();
+    onFilterChange?.(next);
+  };
   const filterCount = countHubFilters(filter);
   const refreshAvailable = Boolean(onRefresh);
   const replayCards = useCallback(() => {
@@ -152,7 +179,7 @@ export function HubScreen({
     <View style={styles.screen}>
       <View style={styles.fill} {...panHandlers}>
         <FlatList
-          data={filteredPeople}
+          data={people}
           numColumns={2}
           accessibilityActions={refreshAvailable ? REFRESH_ACCESSIBILITY_ACTIONS : undefined}
           onAccessibilityAction={refreshAvailable ? handleAccessibilityAction : undefined}
@@ -164,7 +191,7 @@ export function HubScreen({
           contentContainerStyle={[
             styles.content,
             { paddingTop: expandedHeaderHeight + space[3] },
-            filteredPeople.length === 0 && styles.emptyContent,
+            people.length === 0 && styles.emptyContent,
           ]}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
@@ -174,9 +201,18 @@ export function HubScreen({
             </>
           }
           renderItem={renderPerson}
+          onEndReached={onLoadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator color={color.brand} style={styles.footer} />
+            ) : undefined
+          }
           ListEmptyComponent={
             loading ? (
               <HubLoading />
+            ) : error ? (
+              <HubEmpty kind="error" onRetry={onRetry} />
             ) : (
               <HubEmpty
                 kind={filterCount > 0 || filter.query.trim().length > 0 ? 'filter' : 'none'}
@@ -190,7 +226,9 @@ export function HubScreen({
       <HubHeader
         compact={compactHeader}
         query={filter.query}
-        onChangeQuery={(query) => setFilter((current) => ({ ...current, query }))}
+        onChangeQuery={changeQuery}
+        onClearQuery={clearQuery}
+        searching={searching}
         filterCount={filterCount}
         onOpenFilter={() => setFilterVisible(true)}
         topInset={insets.top}
@@ -200,10 +238,12 @@ export function HubScreen({
       <HubFilterSheet
         visible={filterVisible}
         value={filter}
-        departments={MOCK_DEPARTMENT_NAMES}
+        departments={departments}
         onClose={() => setFilterVisible(false)}
-        onApply={setFilter}
+        onApply={applyFilter}
       />
+
+      {toast && <Toast {...toast} />}
     </View>
   );
 }
@@ -212,6 +252,8 @@ type HubHeaderProps = {
   compact: boolean;
   query: string;
   onChangeQuery: (query: string) => void;
+  onClearQuery: () => void;
+  searching: boolean;
   filterCount: number;
   onOpenFilter: () => void;
   topInset: number;
@@ -222,6 +264,8 @@ function HubHeader({
   compact,
   query,
   onChangeQuery,
+  onClearQuery,
+  searching,
   filterCount,
   onOpenFilter,
   topInset,
@@ -260,16 +304,31 @@ function HubHeader({
           )}
           <View pointerEvents="none" style={styles.searchHighlight} />
           <View style={styles.searchContent}>
-            <SearchIcon />
+            {searching ? (
+              <ActivityIndicator
+                size="small"
+                color={color.textMuted}
+                accessibilityLabel="검색 중"
+                style={styles.searchIcon}
+              />
+            ) : (
+              <SearchIcon />
+            )}
             <TextInput
               value={query}
               onChangeText={onChangeQuery}
-              placeholder="이름, 학과, 관심사로 찾기"
+              placeholder="이름, 학과, 기술 스택으로 찾기"
               placeholderTextColor={color.textFaint}
               accessibilityLabel="기웃허브 사람 검색"
               returnKeyType="search"
+              maxLength={SEARCH_MAX_LENGTH}
               style={styles.searchInput}
             />
+            {query.length > 0 ? (
+              <Press onPress={onClearQuery} touchSize={20} accessibilityLabel="검색어 지우기">
+                <XCircleIcon size={20} weight="fill" color={color.textFaint} />
+              </Press>
+            ) : null}
           </View>
         </View>
 

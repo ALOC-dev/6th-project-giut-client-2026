@@ -153,3 +153,71 @@ export type CollegeDepartments = {
 export type DepartmentList = {
   colleges: CollegeDepartments[];
 };
+
+export type PublicProfileSummary = {
+  userId: number;
+  nickname: string;
+  universityVerified: boolean;
+  profileImageUrl: string | null;
+  activityStatus: ActivityStatus;
+  activityStatusName: string;
+  primaryRoles: CodeName[] | null;
+  departmentName: string;
+  grade: number;
+  bio: string | null;
+  skills: ProfileTag[] | null;
+};
+
+export type PublicProfileListResponse = {
+  profiles: PublicProfileSummary[] | null;
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+export type PublicProfileListParams = {
+  page?: number;
+  size?: number;
+  primaryRole?: PrimaryRoleCode;
+  activityStatus?: ActivityStatus;
+  grades?: number[];
+  departments?: string[];
+  keyword?: string;
+};
+
+// ── 공개 프로필에 하는 일 ──
+
+// 추천, 추천 취소 응답 (POST, DELETE /api/profile/{userId}/recommendations)
+export type RecommendationStatus = {
+  userId: number;
+  recommended: boolean; // 내가 이 프로필을 추천했는지
+  recommendationCount: number; // 이 사용자가 받은 추천 수
+};
+
+// 차단 응답 (POST /api/users/{userId}/block). 상대가 나를 차단했는지는 알려 주지 않아요
+export type BlockStatus = {
+  userId: number;
+  blocked: boolean; // 내가 이 사용자를 차단했는지
+};
+
+// 신고 사유
+export type ProfileReportReason =
+  | 'SPAM_ADVERTISING' // 스팸·광고
+  | 'FALSE_INFORMATION_IMPERSONATION' // 허위 정보·사칭
+  | 'INAPPROPRIATE_BEHAVIOR' // 부적절한 행동
+  | 'OTHER'; // 기타
+
+// 신고 요청 (POST /api/profile/{userId}/reports)
+export type CreateProfileReportRequest = {
+  reason: ProfileReportReason;
+  description: string | null; // 추가 설명 (선택, 최대 1000자)
+};
+
+// 신고 접수 응답. 같은 사람에게 검토 중(PENDING)인 신고가 있으면 409예요
+export type ProfileReport = {
+  id: number;
+  status: 'PENDING' | 'ACTIONED' | 'DISMISSED';
+  createdAt: string;
+};

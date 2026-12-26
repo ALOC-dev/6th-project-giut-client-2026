@@ -37,38 +37,42 @@ export const CONTEST_STATUSES = ['UPCOMING', 'OPEN', 'CLOSED'] as const;
 
 export type ContestStatus = (typeof CONTEST_STATUSES)[number];
 
+export type ParticipationFilter = 'TEAM' | 'INDIVIDUAL';
+
 export type Contest = {
   id: string;
   org: string;
   title: string;
-  deadline: string;
+  deadline: string | null;
   category: Category;
   activityType: ActivityType;
   status: ContestStatus;
   teamCount: number;
   views: number;
   scraps: number;
-  activityFrom: string;
-  activityTo: string;
+  activityFrom: string | null;
+  activityTo: string | null;
 };
 
 export type ContestFilter = {
   activityType: ActivityType | null;
-  categories: Category[];
+  participationType: ParticipationFilter | null;
+  category: Category | null;
   from: string | null;
   to: string | null;
 };
 
 export const EMPTY_FILTER: ContestFilter = {
   activityType: null,
-  categories: [],
+  participationType: null,
+  category: null,
   from: null,
   to: null,
 };
 
 export const ACTIVITY_LABEL: Record<ActivityType, string> = {
-  CONTEST: '공모전',
-  COMPETITION: '경진대회',
+  COMPETITION: '공모전',
+  CONTEST: '경진대회',
   HACKATHON: '해커톤',
   SUPPORTERS: '서포터즈',
   VOLUNTEERING: '봉사활동',
@@ -98,8 +102,8 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 
 export const ACTIVITY_TABS: ActivityType[] = [
-  'CONTEST',
   'COMPETITION',
+  'CONTEST',
   'HACKATHON',
   'SUPPORTERS',
   'VOLUNTEERING',
@@ -119,7 +123,11 @@ export const CATEGORY_OPTIONS: Category[] = (Object.keys(CATEGORY_LABEL) as Cate
 );
 
 export function countFilters(filter: ContestFilter): number {
-  return filter.categories.length + (filter.from && filter.to ? 1 : 0);
+  return (
+    (filter.participationType ? 1 : 0) +
+    (filter.category ? 1 : 0) +
+    (filter.from && filter.to ? 1 : 0)
+  );
 }
 
 export function parseDay(iso: string): Date {
@@ -154,8 +162,4 @@ export function ddayLabel(iso: string, today = startOfToday()): string {
   if (days === 0) return '오늘 마감';
   if (days === 1) return '내일 마감';
   return '';
-}
-
-export function overlaps(aFrom: string, aTo: string, bFrom: string, bTo: string): boolean {
-  return parseDay(aFrom) <= parseDay(bTo) && parseDay(aTo) >= parseDay(bFrom);
 }

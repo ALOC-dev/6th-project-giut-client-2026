@@ -1,0 +1,211 @@
+import type {
+  ActivityType,
+  Category,
+  Contest,
+  ContestStatus,
+  ParticipationFilter,
+} from '@/screens/contests/contest';
+import type { ContestDetailView, ParticipationType } from '@/screens/contests/contestDetail';
+
+import { apiClient } from './client';
+import { emitCompetitionChange } from './competitionEvents';
+
+export const COMPETITION_PAGE_SIZE = 20;
+
+export type CompetitionSort = 'DEADLINE' | 'LATEST' | 'VIEWS' | 'SCRAPS';
+
+export type CompetitionListParams = {
+  page?: number;
+  size?: number;
+  keyword?: string;
+  category?: Category;
+  status?: ContestStatus;
+  activityType?: ActivityType;
+  sort?: CompetitionSort;
+  from?: string;
+  to?: string;
+  participation?: ParticipationFilter;
+  signal?: AbortSignal;
+};
+
+type PublicCompetitionResponse = {
+  id: number;
+  title: string;
+  activityType: ActivityType;
+  category: Category;
+  hostOrganization: string;
+  applicationStartAt: string | null;
+  applicationEndAt: string | null;
+  recruitmentStatus: ContestStatus;
+  viewCount: number;
+  scrapCount: number;
+  scrapped: boolean;
+  teamCount: number;
+  participationType: CompetitionParticipationType | null;
+};
+
+type CompetitionParticipationType = 'INDIVIDUAL' | 'TEAM' | 'BOTH';
+
+const PARTICIPATION_TYPE: Record<CompetitionParticipationType, ParticipationType> = {
+  INDIVIDUAL: 'individual',
+  TEAM: 'team',
+  BOTH: 'both',
+};
+
+type CompetitionUrlType = 'RECRUITMENT' | 'OFFICIAL' | 'SOURCE_ORIGINAL';
+
+type CompetitionUrlResponse = {
+  id: number;
+  type: CompetitionUrlType;
+  url: string;
+  primary: boolean;
+};
+
+type PublicCompetitionDetailResponse = PublicCompetitionResponse & {
+  targetParticipants: string | null;
+  summary: string | null;
+  prizeInfo: string | null;
+  urls: CompetitionUrlResponse[] | null;
+};
+
+type PublicCompetitionListResponse = {
+  competitions: PublicCompetitionResponse[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+export type CompetitionPage = {
+  contests: Contest[];
+  scrappedIds: string[];
+  page: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+const toDate = (dateTime: string | null) => {
+  if (!dateTime) return null;
+  const time = new Date(dateTime).getTime();
+  if (Number.isNaN(time)) return null;
+  const kst = new Date(time + KST_OFFSET_MS);
+  return `${kst.getUTCFullYear()}-${pad(kst.getUTCMonth() + 1)}-${pad(kst.getUTCDate())}`;
+};
+
+export function toContest(response: PublicCompetitionResponse): Contest {
+  return {
+    id: String(response.id),
+    org: response.hostOrganization,
+    title: response.title,
+    deadline: toDate(response.applicationEndAt),
+    category: response.category,
+    activityType: response.activityType,
+    status: response.recruitmentStatus,
+    teamCount: response.teamCount,
+    views: response.viewCount,
+    scraps: response.scrapCount,
+    activityFrom: toDate(response.applicationStartAt),
+    activityTo: toDate(response.applicationEndAt),
+  };
+}
+
+const URL_PRIORITY: CompetitionUrlType[] = ['RECRUITMENT', 'OFFICIAL', 'SOURCE_ORIGINAL'];
+
+const pickSourceUrl = (urls: CompetitionUrlResponse[] | null) => {
+  const candidates = (urls ?? []).filter((item) => item.url);
+  const primary = candidates.find((item) => item.primary);
+  if (primary) return primary.url;
+  for (const type of URL_PRIORITY) {
+    const found = candidates.find((item) => item.type === type);
+    if (found) return found.url;
+  }
+  return '';
+};
+
+const toHostName = (url: string) =>
+  url.match(/^https?:\/\/([^/?#:]+)/i)?.[1]?.replace(/^www\./i, '') ?? '';
+
+export type CompetitionDetail = {
+  contest: ContestDetailView;
+  scrapped: boolean;
+};
+
+export function toContestDetail(response: PublicCompetitionDetailResponse): CompetitionDetail {
+  const sourceUrl = pickSourceUrl(response.urls);
+  const contest = toContest(response);
+  return {
+    contest: {
+      ...contest,
+      applyFrom: contest.activityFrom ?? undefined,
+      participationType: response.participationType
+        ? PARTICIPATION_TYPE[response.participationType]
+        : undefined,
+      targets: response.targetParticipants?.trim() ? [response.targetParticipants.trim()] : [],
+      benefit: response.prizeInfo?.trim() ?? '',
+      sourceUrl,
+      sourceName: toHostName(sourceUrl),
+      description: response.summary?.trim() ?? '',
+    },
+    scrapped: response.scrapped,
+  };
+}
+
+export async function getCompetitionDetail(competitionId: string, signal?: AbortSignal) {
+  const response = await apiClient.get<PublicCompetitionDetailResponse>(
+    `/api/competitions/${competitionId}`,
+    { signal },
+  );
+  const detail = toContestDetail(response.data);
+  emitCompetitionChange(competitionId, {
+    scrapped: detail.scrapped,
+    views: detail.contest.views,
+    scraps: detail.contest.scraps,
+  });
+  return detail;
+}
+
+type CompetitionScrapResponse = {
+  competitionId: number;
+  scrapped: boolean;
+};
+
+export async function setCompetitionScrap(
+  competitionId: string,
+  scrapped: boolean,
+): Promise<boolean> {
+  const url = `/api/competitions/${competitionId}/scrap`;
+  const response = scrapped
+    ? await apiClient.post<CompetitionScrapResponse>(url)
+    : await apiClient.delete<CompetitionScrapResponse>(url);
+  emitCompetitionChange(competitionId, { scrapped: response.data.scrapped });
+  return response.data.scrapped;
+}
+
+export async function getCompetitions({
+  page = 0,
+  size = COMPETITION_PAGE_SIZE,
+  signal,
+  ...params
+}: CompetitionListParams = {}): Promise<CompetitionPage> {
+  const response = await apiClient.get<PublicCompetitionListResponse>('/api/competitions', {
+    params: { page, size, ...params },
+    signal,
+  });
+
+  return {
+    contests: response.data.competitions.map(toContest),
+    scrappedIds: response.data.competitions
+      .filter((competition) => competition.scrapped)
+      .map((competition) => String(competition.id)),
+    page: response.data.page,
+    totalElements: response.data.totalElements,
+    totalPages: response.data.totalPages,
+    hasNext: response.data.hasNext,
+  };
+}

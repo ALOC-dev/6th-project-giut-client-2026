@@ -1,11 +1,26 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { AnimatedFilterIcon, CheckIcon } from '@/components/icons';
+import { AnimatedFilterIcon, CheckIcon, PersonSilhouetteIcon, TeamIcon } from '@/components/icons';
 import { BottomSheet, Button, RangeCalendar, Text, Toast, useToast } from '@/components/ui';
 import { color, radius, space } from '@/theme';
 
-import { CATEGORY_LABEL, CATEGORY_OPTIONS, type Category, type ContestFilter } from './contest';
+import {
+  CATEGORY_LABEL,
+  CATEGORY_OPTIONS,
+  type Category,
+  type ContestFilter,
+  type ParticipationFilter,
+} from './contest';
+
+const PARTICIPATION_OPTIONS: {
+  value: ParticipationFilter | null;
+  label: string;
+}[] = [
+  { value: null, label: '전체' },
+  { value: 'TEAM', label: '팀' },
+  { value: 'INDIVIDUAL', label: '개인' },
+];
 
 export type ContestFilterButtonProps = {
   count: number;
@@ -55,10 +70,11 @@ export function ContestFilterSheet({ open, value, onClose, onApply }: ContestFil
   const toggleCategory = (category: Category) =>
     setDraft((current) => ({
       ...current,
-      categories: current.categories.includes(category)
-        ? current.categories.filter((item) => item !== category)
-        : [...current.categories, category],
+      category: current.category === category ? null : category,
     }));
+
+  const selectParticipationType = (participationType: ParticipationFilter | null) =>
+    setDraft((current) => ({ ...current, participationType }));
 
   const close = () => {
     setDraft(value);
@@ -66,7 +82,13 @@ export function ContestFilterSheet({ open, value, onClose, onApply }: ContestFil
   };
 
   const reset = () => {
-    setDraft((current) => ({ ...current, categories: [], from: null, to: null }));
+    setDraft((current) => ({
+      ...current,
+      participationType: null,
+      category: null,
+      from: null,
+      to: null,
+    }));
     toast.show('필터가 초기화되었어요.');
   };
 
@@ -98,19 +120,54 @@ export function ContestFilterSheet({ open, value, onClose, onApply }: ContestFil
       footer={<Button label="적용하기" onPress={apply} style={styles.applyButton} />}
     >
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollBody}>
+        <View style={styles.participationSection}>
+          <Text variant="titleLg">참가 방식</Text>
+          <View style={styles.sectionDivider} />
+          <View style={styles.participationOptions} accessibilityRole="radiogroup">
+            {PARTICIPATION_OPTIONS.map((option) => {
+              const isSelected = draft.participationType === option.value;
+              const iconColor = isSelected ? color.brand : color.ink;
+
+              return (
+                <Pressable
+                  key={option.label}
+                  onPress={() => selectParticipationType(option.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  style={[
+                    styles.participationOption,
+                    isSelected && styles.participationOptionSelected,
+                  ]}
+                >
+                  {option.value === 'TEAM' && <TeamIcon size={14} color={iconColor} />}
+                  {option.value === 'INDIVIDUAL' && (
+                    <PersonSilhouetteIcon
+                      color={iconColor}
+                      style={styles.participationPersonIcon}
+                    />
+                  )}
+                  <Text variant="bodyStrong" color={isSelected ? 'brand' : 'ink'}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
         <View style={styles.sectionHeader}>
           <Text variant="titleLg">분야</Text>
           <View style={styles.sectionDivider} />
         </View>
-        <View style={styles.categoryList}>
+        <View style={styles.categoryList} accessibilityRole="radiogroup">
           {CATEGORY_OPTIONS.map((category) => {
-            const isSelected = draft.categories.includes(category);
+            const isSelected = draft.category === category;
             return (
               <Pressable
                 key={category}
                 onPress={() => toggleCategory(category)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isSelected }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
                 style={styles.categoryRow}
               >
                 <Text variant="label" color={isSelected ? 'brand' : 'textSecondary'}>
@@ -125,7 +182,7 @@ export function ContestFilterSheet({ open, value, onClose, onApply }: ContestFil
         </View>
 
         <View style={[styles.sectionHeader, styles.timeSectionHeader]}>
-          <Text variant="titleLg">참여 가능한 기간</Text>
+          <Text variant="titleLg">접수 기간</Text>
           <View style={styles.sectionDivider} />
         </View>
         <View style={styles.calendar}>
@@ -164,6 +221,25 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space[5] },
   resetButton: { minHeight: 48, justifyContent: 'center' },
   scrollBody: { gap: space[4], paddingBottom: space[2] },
+  participationSection: { gap: space[3] },
+  participationOptions: { flexDirection: 'row', gap: space[2] },
+  participationOption: {
+    flex: 1,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[1.5],
+    borderWidth: 1,
+    borderColor: color.line,
+    borderRadius: radius.control,
+    backgroundColor: color.surface,
+  },
+  participationOptionSelected: {
+    borderColor: color.brand,
+    backgroundColor: color.brandTint,
+  },
+  participationPersonIcon: { width: 14, height: 14 },
   sectionHeader: { gap: space[1] },
   timeSectionHeader: { marginTop: space[2] },
   sectionDivider: { height: 1, backgroundColor: color.line },
