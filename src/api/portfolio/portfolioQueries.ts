@@ -9,6 +9,7 @@ import {
   setRepresentativePortfolio,
   updatePortfolioShowcase,
 } from './portfolioApi';
+import { placeNewShowcaseItem } from './showcaseOrder';
 import type { CreatePortfolioItemRequest } from './types';
 
 // 저장소에서 포트폴리오 데이터를 찾는 이름표
@@ -43,9 +44,24 @@ export class RepresentativeSaveError extends Error {
   }
 }
 
-// 공개 목록과 대표를 한 번에 저장해요
+// 공개 목록과 대표를 저장해요
 // 1. 공개 목록을 저장해요 (대표는 공개 중인 항목만 될 수 있어서 먼저 해요)
 // 2. 서버가 알려 준 지금 대표와 고른 대표가 다르면 대표를 지정해요
+// 저장된 대표 ID를 돌려줘요
+async function saveShowcase({ showcaseIds, representativeId }: PortfolioShowcaseChange) {
+  const showcase = await updatePortfolioShowcase(showcaseIds);
+  if (representativeId === null || representativeId === showcase.representativePortfolioItemId) {
+    return showcase.representativePortfolioItemId;
+  }
+  try {
+    await setRepresentativePortfolio(representativeId);
+  } catch (error) {
+    throw new RepresentativeSaveError(error);
+  }
+  return representativeId;
+}
+
+// 공개 목록과 대표를 한 번에 저장해요 (포트폴리오 편집 화면)
 // 성공하면 저장소의 내 포트폴리오를 바로 바꿔서 마이페이지에도 곧바로 보이고,
 // 서버 값과 맞추려고 뒤에서 한 번 새로 받아요. 실패해도 일부는 저장됐을 수 있어서 새로 받아요
 export function useSavePortfolioShowcase() {
@@ -58,21 +74,7 @@ export function useSavePortfolioShowcase() {
   };
 
   return useMutation({
-    mutationFn: async ({ showcaseIds, representativeId }: PortfolioShowcaseChange) => {
-      const showcase = await updatePortfolioShowcase(showcaseIds);
-      if (
-        representativeId === null ||
-        representativeId === showcase.representativePortfolioItemId
-      ) {
-        return showcase.representativePortfolioItemId;
-      }
-      try {
-        await setRepresentativePortfolio(representativeId);
-      } catch (error) {
-        throw new RepresentativeSaveError(error);
-      }
-      return representativeId;
-    },
+    mutationFn: saveShowcase,
     onSuccess: (savedRepresentativeId, { showcaseIds }) => {
       queryClient.setQueryData<PortfolioItem[]>(portfolioKeys.mine(), (items) =>
         items?.map((item) => {
@@ -90,16 +92,54 @@ export function useSavePortfolioShowcase() {
   });
 }
 
+// 포트폴리오는 만들었는데, 공개 순서를 대표 아래로 맞추지 못했을 때
+// 등록 자체는 됐으니, 화면에서 따로 안내하고 다시 등록하지 않게 하려고 나눠요
+export class PortfolioOrderError extends Error {
+  constructor(
+    readonly createdItem: PortfolioItem,
+    readonly cause: unknown,
+  ) {
+    super('portfolio was created but its showcase order was not adjusted');
+    this.name = 'PortfolioOrderError';
+  }
+}
+
 // 포트폴리오를 하나 추가해요 (포트폴리오 추가 화면)
-// 서버가 새 항목을 공개 1번에 넣고, 공개가 6개였으면 6번째 항목을 보관 중으로 밀어내요
-// 밀려난 항목이 대표였으면 대표가 풀려요. 대표가 없는 상태도 괜찮아요
+// 서버는 새 항목을 무조건 공개 1번에 넣고, 6개가 넘으면 맨 뒤 항목을 보관 중으로 밀어내요
+// 우리는 대표는 건드리지 않고 새 항목을 대표 바로 아래에 넣기로 해서
+// 1. 지금 공개 목록과 대표를 서버에서 새로 받아 기억해요 (저장소 값은 오래됐을 수 있어요)
+// 2. 포트폴리오를 만들어요
+// 3. 대표가 공개 중이었으면 대표 아래에 새 항목을 넣은 순서로 공개 목록을 다시 저장해요
+//    서버가 대표를 밀어내 대표가 풀렸으면 대표도 다시 지정해요
+//    대표가 없으면 서버가 정한 순서(새 항목이 1번)를 그대로 둬요
 // 끝나면 성공이든 실패든 내 포트폴리오와 내 프로필(공개 포트폴리오 수)을 새로 받아요
 export function useCreatePortfolioItem() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationKey: portfolioKeys.create(),
-    mutationFn: (request: CreatePortfolioItemRequest) => createPortfolioItem(request),
+    mutationFn: async (request: CreatePortfolioItemRequest) => {
+      const before = await getMyPortfolioItems();
+      const showcaseIds = before
+        .filter((item) => item.showcaseOrder !== null)
+        .sort((a, b) => (a.showcaseOrder ?? 0) - (b.showcaseOrder ?? 0))
+        .map((item) => item.id);
+      const representativeId =
+        before.find((item) => item.representative && item.showcaseOrder !== null)?.id ?? null;
+
+      const created = await createPortfolioItem(request);
+      if (representativeId === null) return created;
+
+      try {
+        await saveShowcase({
+          showcaseIds: placeNewShowcaseItem(showcaseIds, representativeId, created.id),
+          representativeId,
+        });
+      } catch (error) {
+        throw new PortfolioOrderError(created, error);
+      }
+      return created;
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine() });
       void queryClient.invalidateQueries({ queryKey: profileKeys.me() });

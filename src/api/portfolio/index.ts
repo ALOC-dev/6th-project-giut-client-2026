@@ -6,6 +6,7 @@ export {
 } from './portfolioApi';
 export {
   portfolioKeys,
+  PortfolioOrderError,
   RepresentativeSaveError,
   useCreatePortfolioItem,
   useMyPortfolioItems,

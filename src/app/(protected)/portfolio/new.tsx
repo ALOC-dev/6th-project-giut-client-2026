@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { Alert } from 'react-native';
 
-import { useCreatePortfolioItem } from '@/api/portfolio';
+import { PortfolioOrderError, useCreatePortfolioItem } from '@/api/portfolio';
 import { useAllProfileRoles, useCreateSkillTag, useSkillTags } from '@/api/profile';
 import { uploadImage } from '@/api/upload';
 import { ErrorView, LoadingView } from '@/components/ui';
@@ -53,7 +54,19 @@ export default function PortfolioNewRoute() {
       // 요청만 보내면 성공 시 닫기, 실패 시 안내는 화면이 처리해요
       // 성공하면 내 포트폴리오와 내 프로필을 새로 받아서 마이페이지와 편집 화면에도 보여요
       onSubmit={async (request) => {
-        await createPortfolio(request);
+        try {
+          await createPortfolio(request);
+        } catch (error) {
+          // 등록은 됐고 순서만 못 맞췄으면 성공으로 닫아요 (실패로 두면 다시 눌러 두 번 등록돼요)
+          if (error instanceof PortfolioOrderError) {
+            Alert.alert(
+              '포트폴리오를 등록했어요',
+              '대표 포트폴리오 아래로 순서를 옮기지 못했어요. 포트폴리오 편집에서 확인해 주세요',
+            );
+            return;
+          }
+          throw error;
+        }
       }}
       onDone={leave}
     />
