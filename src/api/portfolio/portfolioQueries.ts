@@ -15,6 +15,8 @@ import type { CreatePortfolioItemRequest } from './types';
 export const portfolioKeys = {
   all: ['portfolio'] as const,
   mine: () => [...portfolioKeys.all, 'me'] as const,
+  // 포트폴리오 추가 요청. 편집 화면이 추가가 끝난 걸 알아채는 데 써요
+  create: () => [...portfolioKeys.all, 'create'] as const,
 };
 
 // 내 포트폴리오 전체 목록 (숨긴 항목 포함)
@@ -96,6 +98,7 @@ export function useCreatePortfolioItem() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: portfolioKeys.create(),
     mutationFn: (request: CreatePortfolioItemRequest) => createPortfolioItem(request),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine() });

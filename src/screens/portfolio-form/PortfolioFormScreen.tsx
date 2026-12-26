@@ -1,3 +1,4 @@
+import { usePreventRemove } from 'expo-router';
 import { XIcon } from 'phosphor-react-native';
 import { useRef, useState } from 'react';
 import {
@@ -12,9 +13,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { CreatePortfolioItemRequest } from '@/api/portfolio';
 import type { ProfileTag } from '@/api/profile';
+import { getImageUploadErrorText } from '@/api/upload';
 import { Button, Press, Text } from '@/components/ui';
 // profile-edit 묶음(index)은 제스처 라이브러리까지 불러와서 파일을 바로 불러와요
+import { confirmLeave } from '@/screens/profile-edit/confirmLeave';
 import { CountedTextArea } from '@/screens/profile-edit/CountedTextArea';
 import { FormField } from '@/screens/profile-edit/FormField';
 import { RoleField } from '@/screens/profile-edit/RoleField';
@@ -27,6 +31,7 @@ import { DatePickerSheet } from './DatePickerSheet';
 import { LinksField } from './LinksField';
 import { ParticipationField } from './ParticipationField';
 import { PeriodField } from './PeriodField';
+import { resolvePhotoUrls } from './photoUpload';
 import { pickPortfolioPhotos } from './pickPortfolioPhotos';
 import {
   addLinkField,
@@ -36,12 +41,14 @@ import {
   changeStartDate,
   changeTeamSize,
   createEmptyPortfolioForm,
+  hasPortfolioInput,
   MAX_DESCRIPTION_LENGTH,
   MAX_LINKS,
   MAX_PHOTOS,
   MAX_PORTFOLIO_SKILLS,
   MAX_TITLE_LENGTH,
   removeLinkField,
+  toCreatePortfolioItemRequest,
   toggleOngoing,
   type PortfolioForm,
 } from './portfolioForm';
@@ -52,6 +59,12 @@ const REVEAL_MARGIN = space[6];
 
 const DESCRIPTION_PLACEHOLDER =
   '- 어떤 문제를 풀려고 했는지 적어 주세요.\n- 내가 맡은 일과 결과(수상, 사용자 수 등)를 적으면 좋아요.';
+
+const LEAVE_TEXT = {
+  title: '포트폴리오 작성을 그만둘까요?',
+  message: '입력한 내용은 저장되지 않아요',
+  cancel: '계속 작성',
+};
 
 const alertNeedDetailRole = () =>
   Alert.alert('세부 역할을 먼저 골라 주세요', '직접 입력한 기술은 고른 세부 역할과 함께 등록돼요');
@@ -64,8 +77,12 @@ type PortfolioFormScreenProps = {
   // 직접 입력한 기술 스택을 서버에 만들고 받은 태그를 돌려줘요
   // relatedRoleCodes: 지금 고른 세부 역할 코드 (서버가 1개 이상을 요구해요)
   onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
-  onClose: () => void;
-  onSubmit?: (form: PortfolioForm) => void; // TODO: 등록 단계에서 연결
+  onClose: () => void; // 닫기(X). 입력한 게 있으면 화면이 나가기 확인 창을 먼저 띄워요
+  // 사진 한 장을 압축해서 올리고 받은 주소를 돌려줘요
+  onUploadPhoto: (localUri: string) => Promise<string>;
+  // 등록 요청만 해요. 성공하면 onDone으로 화면을 닫아요
+  onSubmit: (request: CreatePortfolioItemRequest) => Promise<void>;
+  onDone: () => void;
 };
 
 // 포트폴리오 추가(나중에 수정) 화면. 입력은 화면 안에서만 바뀌고, 아래 버튼을 눌러야 보내요
@@ -76,7 +93,9 @@ export function PortfolioFormScreen({
   skillOptions,
   onCreateSkill,
   onClose,
+  onUploadPhoto,
   onSubmit,
+  onDone,
 }: PortfolioFormScreenProps) {
   const insets = useSafeAreaInsets();
   const [form, setForm] = useState(createEmptyPortfolioForm);
@@ -101,6 +120,62 @@ export function PortfolioFormScreen({
     }
   };
 
+  const [submitting, setSubmitting] = useState(false);
+  // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
+  const submittingRef = useRef(false);
+  // 이미 올린 사진 (휴대폰 안의 경로 → 받은 주소). 등록만 실패했을 때 다시 올리지 않으려고 기억해요
+  const uploaded = useRef(new Map<string, string>());
+
+  // 입력한 게 있으면 X, 안드로이드 뒤로 가기 모두 확인 창을 먼저 띄워요
+  // 등록 중에는 나가지 못하게 막아요. 먼저 닫힌 뒤 등록이 끝나면 이전 화면까지 닫히기 때문이에요
+  const [leaving, setLeaving] = useState(false);
+  const disablePrevention = usePreventRemove(
+    submitting || (hasPortfolioInput(form) && !leaving),
+    ({ repeat }) => {
+      if (submittingRef.current) return;
+      confirmLeave(() => {
+        setLeaving(true);
+        repeat();
+      }, LEAVE_TEXT);
+    },
+  );
+
+  const handleSubmit = async () => {
+    if (!canSubmit || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+
+    // 1. 고른 사진을 올려요. 하나라도 실패하면 등록하지 않아요
+    let imageUrls: string[];
+    try {
+      imageUrls = await resolvePhotoUrls(form.photos, uploaded.current, onUploadPhoto);
+    } catch (error) {
+      submittingRef.current = false;
+      setSubmitting(false);
+      const { title: alertTitle, message } = getImageUploadErrorText(error);
+      Alert.alert(alertTitle, message);
+      return;
+    }
+
+    // 2. 올린 사진 주소로 등록해요
+    try {
+      await onSubmit(toCreatePortfolioItemRequest(form, imageUrls));
+    } catch {
+      // 실패하면 확인 창 보호는 그대로 두고 다시 누를 수 있게 해요
+      submittingRef.current = false;
+      setSubmitting(false);
+      Alert.alert('등록하지 못했어요', '잠시 후 다시 시도해 주세요');
+      return;
+    }
+
+    // 등록에 성공했을 때만 확인 창 없이 나가요
+    submittingRef.current = false;
+    setSubmitting(false);
+    setLeaving(true);
+    disablePrevention();
+    onDone();
+  };
+
   // 지금 열린 날짜 고르기 (시작일 / 종료일)
   const [datePicking, setDatePicking] = useState<'start' | 'end' | null>(null);
 
@@ -122,8 +197,10 @@ export function PortfolioFormScreen({
       <View style={S.topBar}>
         <Press
           onPress={onClose}
+          disabled={submitting}
           accessibilityRole="button"
           accessibilityLabel="닫기"
+          accessibilityState={{ disabled: submitting }}
           style={S.closeButton}
         >
           <XIcon size={24} color={color.ink} />
@@ -260,7 +337,8 @@ export function PortfolioFormScreen({
         <Button
           label={submitLabel}
           disabled={!canSubmit}
-          onPress={() => onSubmit?.(form)}
+          loading={submitting}
+          onPress={() => void handleSubmit()}
           // 파란 그림자는 버튼이 파란색일 때만 (꺼진 회색 버튼에는 없음)
           style={canSubmit && S.submitButton}
         />

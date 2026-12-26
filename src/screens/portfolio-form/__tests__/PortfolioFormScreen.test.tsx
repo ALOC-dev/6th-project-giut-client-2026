@@ -29,6 +29,17 @@ jest.mock('@/components/ui/BottomSheet', () => {
   };
 });
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
+// 나가기 막기가 켜졌는지, 막혔을 때 무엇을 하는지 꺼내 볼 수 있게 해요
+let mockPreventRemove: { enabled: boolean; onPrevent: (event: { repeat: () => void }) => void };
+const mockDisablePrevention = jest.fn();
+jest.mock('expo-router', () => ({
+  usePreventRemove: (enabled: boolean, onPrevent: (event: { repeat: () => void }) => void) => {
+    mockPreventRemove = { enabled, onPrevent };
+    return mockDisablePrevention;
+  },
+}));
+// 실제 업로드 모듈은 네이티브 모듈을 불러와서, 오류 문구 함수만 진짜로 써요
+jest.mock('@/api/upload', () => jest.requireActual('@/api/upload/uploadErrors'));
 // 사진 선택 화면은 네이티브라서 고른 결과만 흉내 내요
 jest.mock('../pickPortfolioPhotos', () => ({ pickPortfolioPhotos: jest.fn() }));
 
@@ -67,9 +78,17 @@ const skillOptions = ['React', 'Vue', 'Swift', 'Kotlin', 'Flutter', 'Go'].map((n
   name,
 }));
 
-async function renderScreen() {
+async function renderScreen({
+  onUploadPhoto = jest.fn(async (localUri: string) =>
+    localUri.replace('file:///', 'https://cdn.giut.store/'),
+  ),
+  onSubmit = jest.fn(async () => {}),
+}: {
+  onUploadPhoto?: jest.Mock;
+  onSubmit?: jest.Mock;
+} = {}) {
   const onClose = jest.fn();
-  const onSubmit = jest.fn();
+  const onDone = jest.fn();
   const onCreateSkill = jest.fn(async (name: string) => ({
     id: 100,
     type: 'SKILL' as const,
@@ -84,11 +103,13 @@ async function renderScreen() {
         skillOptions={skillOptions}
         onCreateSkill={onCreateSkill}
         onClose={onClose}
+        onUploadPhoto={onUploadPhoto}
         onSubmit={onSubmit}
+        onDone={onDone}
       />
     </SafeAreaProvider>,
   );
-  return { ...screen, onClose, onSubmit, onCreateSkill };
+  return { ...screen, onClose, onSubmit, onCreateSkill, onUploadPhoto, onDone };
 }
 
 async function pickDate(
@@ -317,36 +338,128 @@ describe('PortfolioFormScreen', () => {
     });
   });
 
-  it('turns on the submit button once the required fields are filled, and sends the form', async () => {
-    const screen = await renderScreen();
-    const { getByRole, getByLabelText, onSubmit } = screen;
-    const submit = () => getByRole('button', { name: '등록 완료' });
-
+  // 필수 항목을 채워요 (사진 2장, 진행 중)
+  async function fillRequired(screen: Awaited<ReturnType<typeof renderScreen>>) {
+    const { getByRole, getByLabelText } = screen;
+    mockedPick.mockResolvedValueOnce(['file:///a.jpg', 'file:///b.jpg']);
+    await fireEvent.press(getByRole('button', { name: '사진 추가, 0장 / 최대 3장' }));
     await fireEvent.changeText(getByLabelText('프로젝트명'), '기웃');
     await pickDate(screen, '시작일', thisMonthDay(10));
     await fireEvent.press(getByRole('checkbox', { name: '진행 중' }));
     await fireEvent.press(getByRole('checkbox', { name: '개발' }));
     await fireEvent.press(getByRole('checkbox', { name: '프론트엔드' }));
-    expect(submit().props.accessibilityState).toMatchObject({ disabled: true });
-
     await fireEvent.changeText(getByLabelText('프로젝트 설명'), '팀 매칭 앱');
-    expect(submit().props.accessibilityState).toMatchObject({ disabled: false });
+  }
 
-    // 주소가 아닌 링크가 있으면 다시 꺼져요
-    await fireEvent.changeText(getByLabelText('링크 1'), 'github.com');
-    expect(submit().props.accessibilityState).toMatchObject({ disabled: true });
-    await fireEvent.changeText(getByLabelText('링크 1'), 'https://github.com/giut');
+  describe('submit', () => {
+    it('turns on only when the required fields are filled and every link is an address', async () => {
+      const screen = await renderScreen();
+      const submit = () => screen.getByRole('button', { name: '등록 완료' });
 
-    await fireEvent.press(submit());
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
+      await fillRequired(screen);
+      expect(submit().props.accessibilityState).toMatchObject({ disabled: false });
+
+      await fireEvent.changeText(screen.getByLabelText('링크 1'), 'github.com');
+      expect(submit().props.accessibilityState).toMatchObject({ disabled: true });
+    });
+
+    it('uploads the photos, sends the request with their addresses, and closes', async () => {
+      const screen = await renderScreen();
+      await fillRequired(screen);
+      await fireEvent.changeText(screen.getByLabelText('링크 1'), ' https://github.com/giut ');
+
+      await fireEvent.press(screen.getByRole('button', { name: '등록 완료' }));
+
+      expect(screen.onUploadPhoto.mock.calls.map(([uri]) => uri)).toEqual([
+        'file:///a.jpg',
+        'file:///b.jpg',
+      ]);
+      expect(screen.onSubmit).toHaveBeenCalledWith({
+        imageUrls: ['https://cdn.giut.store/a.jpg', 'https://cdn.giut.store/b.jpg'],
         title: '기웃',
-        startDate: thisMonthDay(10),
-        ongoing: true,
-        roleSelection: { primaryKeys: ['dev'], roles: ['FRONTEND_DEVELOPER'] },
-        description: '팀 매칭 앱',
+        caption: '팀 매칭 앱',
+        projectStartDate: thisMonthDay(10),
+        projectEndDate: null,
+        teamSize: 4,
+        roles: ['FRONTEND_DEVELOPER'],
+        markdownContent: '팀 매칭 앱',
+        skillTagIds: [],
         links: ['https://github.com/giut'],
-      }),
-    );
+      });
+      // 확인 창 없이 나가요
+      expect(mockDisablePrevention).toHaveBeenCalled();
+      expect(screen.onDone).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not send when a photo cannot be uploaded, and only uploads the failed one again', async () => {
+      const onUploadPhoto = jest.fn(async (localUri: string) => {
+        if (localUri === 'file:///b.jpg') throw new Error('network');
+        return localUri.replace('file:///', 'https://cdn.giut.store/');
+      });
+      const screen = await renderScreen({ onUploadPhoto });
+      await fillRequired(screen);
+
+      await fireEvent.press(screen.getByRole('button', { name: '등록 완료' }));
+
+      expect(Alert.alert).toHaveBeenCalledWith(
+        '사진을 올리지 못했어요',
+        '잠시 후 다시 시도해 주세요',
+      );
+      expect(screen.onSubmit).not.toHaveBeenCalled();
+      expect(screen.onDone).not.toHaveBeenCalled();
+
+      onUploadPhoto.mockImplementation(async (localUri: string) =>
+        localUri.replace('file:///', 'https://cdn.giut.store/'),
+      );
+      await fireEvent.press(screen.getByRole('button', { name: '등록 완료' }));
+
+      expect(onUploadPhoto.mock.calls.map(([uri]) => uri)).toEqual([
+        'file:///a.jpg',
+        'file:///b.jpg',
+        'file:///b.jpg',
+      ]);
+      expect(screen.onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays open when the request fails, and does not upload the photos again', async () => {
+      const onSubmit = jest.fn().mockRejectedValueOnce(new Error('500'));
+      const screen = await renderScreen({ onSubmit });
+      await fillRequired(screen);
+
+      await fireEvent.press(screen.getByRole('button', { name: '등록 완료' }));
+
+      expect(Alert.alert).toHaveBeenCalledWith('등록하지 못했어요', '잠시 후 다시 시도해 주세요');
+      expect(screen.onDone).not.toHaveBeenCalled();
+
+      onSubmit.mockResolvedValueOnce(undefined);
+      await fireEvent.press(screen.getByRole('button', { name: '등록 완료' }));
+
+      expect(screen.onUploadPhoto).toHaveBeenCalledTimes(2);
+      expect(onSubmit).toHaveBeenCalledTimes(2);
+      expect(screen.onDone).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('leaving', () => {
+    it('lets you leave freely before typing anything', async () => {
+      await renderScreen();
+
+      expect(mockPreventRemove.enabled).toBe(false);
+    });
+
+    it('asks before leaving once something is typed', async () => {
+      const { getByLabelText } = await renderScreen();
+      await fireEvent.changeText(getByLabelText('프로젝트명'), '기웃');
+
+      expect(mockPreventRemove.enabled).toBe(true);
+      const repeat = jest.fn();
+      mockPreventRemove.onPrevent({ repeat });
+
+      expect(Alert.alert).toHaveBeenCalledWith(
+        '포트폴리오 작성을 그만둘까요?',
+        '입력한 내용은 저장되지 않아요',
+        expect.any(Array),
+      );
+    });
   });
 });
