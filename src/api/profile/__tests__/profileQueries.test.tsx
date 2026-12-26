@@ -62,6 +62,7 @@ const createRequest: CreateMyProfileRequest = {
   activityStatus: 'LOOKING_FOR_TEAM',
   primaryRoles: ['DEVELOPMENT'],
   roles: ['BACKEND_DEVELOPER'],
+  profileImageUrl: null,
   searchable: true,
   skillTagIds: [],
   interestTagIds: [],

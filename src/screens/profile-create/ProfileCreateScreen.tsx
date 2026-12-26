@@ -13,10 +13,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CreateMyProfileRequest } from '@/api/profile';
+import { getImageUploadErrorText } from '@/api/upload';
 import { Button, Press, Text } from '@/components/ui';
 import type { ProfileTag } from '@/screens/mypage/myProfile';
 import {
   confirmLeave,
+  ProfilePhotoSheet,
+  useProfilePhoto,
   type ActivityStatus,
   type College,
   type Department,
@@ -52,6 +55,8 @@ type ProfileCreateScreenProps = {
   skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
   // 직접 입력한 기술 스택 추가. 실패하면 던지고, 안내는 기술 스택 선택이 해요
   onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
+  // 휴대폰 안의 사진을 압축해서 올리고 저장할 imageUrl을 돌려줘요. 만들기를 눌렀을 때만 불러요
+  onUploadPhoto: (localUri: string) => Promise<string>;
   // 프로필 만들기 요청. 다시 시도하면 될 수 있는 실패는 던지고, 안내는 이 화면이 해요
   // 학생 인증이 안 돼서 다시 시도해도 안 되는 경우는 'verification-required'를 돌려줘요
   onCreateProfile: (request: CreateMyProfileRequest) => Promise<CreateProfileResult>;
@@ -68,6 +73,7 @@ export function ProfileCreateScreen({
   roleOptions,
   skillOptions,
   onCreateSkill,
+  onUploadPhoto,
   onCreateProfile,
   onPressVerify,
   onPressExit,
@@ -97,6 +103,9 @@ export function ProfileCreateScreen({
   const [skills, setSkills] = useState<ProfileTag[]>([]);
   const [bio, setBio] = useState('');
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>('LOOKING_FOR_TEAM');
+  // 사진은 고를 때 미리보기만 하고, 마지막에 만들기를 누를 때 올려요 (처음엔 사진이 없어요)
+  const photo = useProfilePhoto(null, onUploadPhoto);
+  const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   // 프로필 만들기 요청을 보내는 중. 두 번 보내지 않게, 그동안은 단계도 못 옮겨요
   // state는 버튼 모양(로딩)용이고, 화면이 다시 그려지기 전의 빠른 두 번 누름은 ref로 막아요
   const [submitting, setSubmitting] = useState(false);
@@ -156,17 +165,35 @@ export function ProfileCreateScreen({
     if (!department || grade === undefined || submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
+
+    // 1. 고른 사진이 있으면 먼저 올려요. 올리기에 실패하면 만들지 않아요
+    // 올리기는 됐는데 만들기만 실패했다면, 다시 누를 때 다시 올리지 않고 받은 주소를 써요
+    let profileImageUrl: string | null;
+    try {
+      profileImageUrl = await photo.resolveUrl();
+    } catch (error) {
+      submittingRef.current = false;
+      setSubmitting(false);
+      const { title, message } = getImageUploadErrorText(error);
+      Alert.alert(title, message);
+      return;
+    }
+
+    // 2. 올린 사진 주소(imageUrl)로 프로필을 만들어요
     try {
       const result = await onCreateProfile(
-        toCreateProfileRequest({
-          name,
-          department,
-          grade,
-          roleSelection,
-          skills,
-          bio,
-          activityStatus,
-        }),
+        toCreateProfileRequest(
+          {
+            name,
+            department,
+            grade,
+            roleSelection,
+            skills,
+            bio,
+            activityStatus,
+          },
+          profileImageUrl,
+        ),
       );
       if (result === 'verification-required') {
         alertNeedVerification();
@@ -215,6 +242,8 @@ export function ProfileCreateScreen({
       case 'photo':
         return (
           <StepPhoto
+            photoUrl={photo.preview}
+            onPressEditPhoto={() => setPhotoSheetOpen(true)}
             roleSelection={roleSelection}
             activityStatus={activityStatus}
             onChangeActivityStatus={setActivityStatus}
@@ -312,6 +341,14 @@ export function ProfileCreateScreen({
           )}
         </View>
       </KeyboardAvoidingView>
+
+      <ProfilePhotoSheet
+        visible={photoSheetOpen}
+        onClose={() => setPhotoSheetOpen(false)}
+        onPick={photo.select}
+        // 고른 사진이 있을 때만 보여요
+        onPressDefault={photo.preview ? photo.selectDefault : undefined}
+      />
     </Pressable>
   );
 }

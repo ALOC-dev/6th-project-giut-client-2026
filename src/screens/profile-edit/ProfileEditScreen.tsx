@@ -24,7 +24,6 @@ import { confirmLeave } from './confirmLeave';
 import { CountedTextArea } from './CountedTextArea';
 import { FormField } from './FormField';
 import { GRADE_SEGMENTS } from './grades';
-import { pickProfilePhoto } from './pickPhoto';
 import { ProfilePhotoField } from './ProfilePhotoField';
 import { ProfilePhotoSheet } from './ProfilePhotoSheet';
 import {
@@ -103,24 +102,7 @@ export function ProfileEditScreen({
   const photo = useProfilePhoto(profile.profileImageUrl, onUploadPhoto);
   const isChanged = JSON.stringify(form) !== JSON.stringify(initialForm) || photo.changed;
 
-  // 사진 편집 메뉴
-  // 앨범은 메뉴를 연 채로 그 위에 바로 띄우고, 사진을 고르거나 그만두면 메뉴를 닫아요
-  // iOS는 메뉴(Modal)가 사라지는 중에 사진 선택 화면을 띄우면 조용히 무시해서, 닫고 나서 열지 않아요
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
-  const picking = useRef(false); // 사진 선택 화면이 뜨는 동안 다시 누르면 무시해요
-  const pickFromAlbum = async () => {
-    if (picking.current) return;
-    picking.current = true;
-    try {
-      const localUri = await pickProfilePhoto();
-      if (localUri) photo.select(localUri);
-    } catch {
-      showAlert('사진을 불러오지 못했어요', '잠시 후 다시 시도해 주세요');
-    } finally {
-      picking.current = false;
-      setPhotoSheetOpen(false);
-    }
-  };
 
   const [saving, setSaving] = useState(false);
   // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
@@ -322,16 +304,9 @@ export function ProfileEditScreen({
       <ProfilePhotoSheet
         visible={photoSheetOpen}
         onClose={() => setPhotoSheetOpen(false)}
-        onPressAlbum={() => void pickFromAlbum()}
+        onPick={photo.select}
         // 지금 보이는 사진이 있을 때만 보여요. 저장하면 사진 주소를 null로 보내요
-        onPressDefault={
-          photo.preview
-            ? () => {
-                photo.selectDefault();
-                setPhotoSheetOpen(false);
-              }
-            : undefined
-        }
+        onPressDefault={photo.preview ? photo.selectDefault : undefined}
       />
     </View>
   );

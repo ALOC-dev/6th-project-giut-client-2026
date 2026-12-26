@@ -16,4 +16,6 @@ export { CountedTextArea } from './CountedTextArea';
 export { ActivityStatusField } from './ActivityStatusField';
 export { getActivityStatusOption, type ActivityStatus } from './activityStatus';
 export { ProfilePhotoField } from './ProfilePhotoField';
+export { ProfilePhotoSheet } from './ProfilePhotoSheet';
+export { useProfilePhoto } from './useProfilePhoto';
 export { GRADE_SEGMENTS } from './grades';
