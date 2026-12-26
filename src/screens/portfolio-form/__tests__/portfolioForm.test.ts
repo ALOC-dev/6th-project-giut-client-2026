@@ -1,4 +1,5 @@
 import {
+  addLinkField,
   addPhotos,
   canSubmitPortfolio,
   changeEndDate,
@@ -8,8 +9,10 @@ import {
   hasPortfolioInput,
   isValidLink,
   MAX_CAPTION_LENGTH,
+  MAX_LINKS,
   MAX_TEAM_SIZE,
   MIN_TEAM_SIZE,
+  removeLinkField,
   toCaption,
   toCreatePortfolioItemRequest,
   toggleOngoing,
@@ -115,6 +118,19 @@ describe('changeTeamSize', () => {
 describe('addPhotos', () => {
   it('keeps at most three photos in the picked order', () => {
     expect(addPhotos(['a'], ['b', 'c', 'd'])).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('link fields', () => {
+  it('adds an empty field up to five', () => {
+    expect(addLinkField(['https://a.b'])).toEqual(['https://a.b', '']);
+    const full = Array.from({ length: MAX_LINKS }, () => '');
+    expect(addLinkField(full)).toBe(full);
+  });
+
+  it('removes the field, but only clears the last one', () => {
+    expect(removeLinkField(['a', 'b', 'c'], 1)).toEqual(['a', 'c']);
+    expect(removeLinkField(['https://a.b'], 0)).toEqual(['']);
   });
 });
 

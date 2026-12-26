@@ -1,35 +1,69 @@
 import { XIcon } from 'phosphor-react-native';
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { ProfileTag } from '@/api/profile';
 import { Button, Press, Text } from '@/components/ui';
 // profile-edit 묶음(index)은 제스처 라이브러리까지 불러와서 파일을 바로 불러와요
+import { CountedTextArea } from '@/screens/profile-edit/CountedTextArea';
 import { FormField } from '@/screens/profile-edit/FormField';
+import { RoleField } from '@/screens/profile-edit/RoleField';
+import { MAX_DETAIL_ROLES, type RoleOptions } from '@/screens/profile-edit/roles';
+import { SkillField } from '@/screens/profile-edit/SkillField';
 import { color, shadow, space } from '@/theme';
 
 import { CountedTextInput } from './CountedTextInput';
 import { DatePickerSheet } from './DatePickerSheet';
+import { LinksField } from './LinksField';
 import { ParticipationField } from './ParticipationField';
 import { PeriodField } from './PeriodField';
 import { pickPortfolioPhotos } from './pickPortfolioPhotos';
 import {
+  addLinkField,
   addPhotos,
   canSubmitPortfolio,
   changeEndDate,
   changeStartDate,
   changeTeamSize,
   createEmptyPortfolioForm,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_LINKS,
   MAX_PHOTOS,
+  MAX_PORTFOLIO_SKILLS,
   MAX_TITLE_LENGTH,
+  removeLinkField,
   toggleOngoing,
   type PortfolioForm,
 } from './portfolioForm';
 import { PortfolioPhotoField } from './PortfolioPhotoField';
 
+// 새로 열린 세부 역할 상자 아래에 남길 여백
+const REVEAL_MARGIN = space[6];
+
+const DESCRIPTION_PLACEHOLDER =
+  '- 어떤 문제를 풀려고 했는지 적어 주세요.\n- 내가 맡은 일과 결과(수상, 사용자 수 등)를 적으면 좋아요.';
+
+const alertNeedDetailRole = () =>
+  Alert.alert('세부 역할을 먼저 골라 주세요', '직접 입력한 기술은 고른 세부 역할과 함께 등록돼요');
+
 type PortfolioFormScreenProps = {
   title: string; // 예: 새 포트폴리오 추가
   submitLabel: string; // 예: 등록 완료
+  roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
+  skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
+  // 직접 입력한 기술 스택을 서버에 만들고 받은 태그를 돌려줘요
+  // relatedRoleCodes: 지금 고른 세부 역할 코드 (서버가 1개 이상을 요구해요)
+  onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
   onClose: () => void;
   onSubmit?: (form: PortfolioForm) => void; // TODO: 등록 단계에서 연결
 };
@@ -38,6 +72,9 @@ type PortfolioFormScreenProps = {
 export function PortfolioFormScreen({
   title,
   submitLabel,
+  roleOptions,
+  skillOptions,
+  onCreateSkill,
   onClose,
   onSubmit,
 }: PortfolioFormScreenProps) {
@@ -67,6 +104,19 @@ export function PortfolioFormScreen({
   // 지금 열린 날짜 고르기 (시작일 / 종료일)
   const [datePicking, setDatePicking] = useState<'start' | 'end' | null>(null);
 
+  const { height: windowHeight } = useWindowDimensions();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  const bottomBarHeight = useRef(0);
+
+  // 새로 열린 세부 역할 상자가 화면 아래(등록 버튼 위)로 넘치면 그만큼만 살짝 스크롤해요
+  const revealBottom = (bottomInWindow: number) => {
+    const visibleBottom = windowHeight - bottomBarHeight.current - REVEAL_MARGIN;
+    const overflow = bottomInWindow - visibleBottom;
+    if (overflow <= 0) return;
+    scrollRef.current?.scrollTo({ y: scrollY.current + overflow, animated: true });
+  };
+
   return (
     <View style={[S.screen, { paddingTop: insets.top }]}>
       <View style={S.topBar}>
@@ -82,7 +132,15 @@ export function PortfolioFormScreen({
 
       {/* iOS는 키보드 높이만큼 아래를 비워요. 안드로이드는 화면이 알아서 줄어들어요 */}
       <KeyboardAvoidingView style={S.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={S.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={S.content}
+          keyboardShouldPersistTaps="handled"
+          onScroll={(e) => {
+            scrollY.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
+        >
           <Text variant="titleXl" accessibilityRole="header">
             {title}
           </Text>
@@ -128,10 +186,77 @@ export function PortfolioFormScreen({
               }))
             }
           />
+
+          <FormField label="담당 역할" hint={`세부 역할 최대 ${MAX_DETAIL_ROLES}개 선택 가능`}>
+            <RoleField
+              options={roleOptions}
+              value={form.roleSelection}
+              onChange={(roleSelection) => update({ roleSelection })}
+              onReveal={revealBottom}
+            />
+          </FormField>
+
+          <FormField
+            label="사용 기술"
+            hint={`${form.skills.length}/${MAX_PORTFOLIO_SKILLS}개 선택`}
+          >
+            <SkillField
+              options={skillOptions}
+              value={form.skills}
+              onChange={(skills) => update({ skills })}
+              max={MAX_PORTFOLIO_SKILLS}
+              onCreate={async (skillName) => {
+                // 서버가 연결할 세부 역할을 1개 이상 요구해요
+                if (form.roleSelection.roles.length === 0) {
+                  alertNeedDetailRole();
+                  return null;
+                }
+                return onCreateSkill(skillName, form.roleSelection.roles);
+              }}
+            />
+          </FormField>
+
+          {/* 위는 프로젝트 정보, 아래는 설명과 링크로 나눠요 (시안의 굵은 회색 줄) */}
+          <View style={S.sectionDivider} />
+
+          <FormField label="프로젝트 설명">
+            <CountedTextArea
+              value={form.description}
+              onChangeText={(description) => update({ description })}
+              maxLength={MAX_DESCRIPTION_LENGTH}
+              label="프로젝트 설명"
+              placeholder={DESCRIPTION_PLACEHOLDER}
+            />
+          </FormField>
+
+          <FormField label="링크" hint={`선택사항 · 최대 ${MAX_LINKS}개`}>
+            <LinksField
+              links={form.links}
+              onChange={(index, value) =>
+                setForm((current) => ({
+                  ...current,
+                  links: current.links.map((link, linkIndex) =>
+                    linkIndex === index ? value : link,
+                  ),
+                }))
+              }
+              onRemove={(index) =>
+                setForm((current) => ({ ...current, links: removeLinkField(current.links, index) }))
+              }
+              onAdd={() =>
+                setForm((current) => ({ ...current, links: addLinkField(current.links) }))
+              }
+            />
+          </FormField>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <View style={[S.bottomBar, { paddingBottom: Math.max(insets.bottom, space[3]) }]}>
+      <View
+        style={[S.bottomBar, { paddingBottom: Math.max(insets.bottom, space[3]) }]}
+        onLayout={(e) => {
+          bottomBarHeight.current = e.nativeEvent.layout.height;
+        }}
+      >
         <Button
           label={submitLabel}
           disabled={!canSubmit}
@@ -184,6 +309,12 @@ const S = StyleSheet.create({
     paddingHorizontal: space[5],
     paddingBottom: space[8],
     gap: space[6],
+  },
+  // 화면 끝까지 닿는 굵은 줄 (내용의 좌우 여백만큼 밖으로 늘려요)
+  sectionDivider: {
+    height: space[2],
+    marginHorizontal: -space[5],
+    backgroundColor: color.surfaceSunken,
   },
   bottomBar: {
     paddingTop: space[3],

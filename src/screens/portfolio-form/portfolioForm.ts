@@ -91,6 +91,17 @@ export function addPhotos(photos: string[], picked: string[]) {
   return [...photos, ...picked].slice(0, MAX_PHOTOS);
 }
 
+// 링크 입력칸 더하기. 5칸이면 그대로 둬요
+export function addLinkField(links: string[]) {
+  return links.length >= MAX_LINKS ? links : [...links, ''];
+}
+
+// 링크 입력칸의 X. 칸이 하나뿐이면 지우지 않고 글자만 비워요 (입력칸 하나는 늘 보여요)
+export function removeLinkField(links: string[], index: number) {
+  if (links.length <= 1) return [''];
+  return links.filter((_, linkIndex) => linkIndex !== index);
+}
+
 // 링크가 http(s) 주소인지 (서버도 같은 규칙으로 확인해요). 빈 칸은 검사하지 않아요
 export function isValidLink(link: string) {
   const trimmed = link.trim();

@@ -52,14 +52,52 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+const roleOptions = {
+  dev: [
+    { code: 'FRONTEND_DEVELOPER', name: '프론트엔드' },
+    { code: 'BACKEND_DEVELOPER', name: '백엔드' },
+  ],
+  design: [{ code: 'UX_DESIGNER', name: 'UX 디자이너' }],
+  plan: [],
+  mkt: [],
+};
+const skillOptions = ['React', 'Vue', 'Swift', 'Kotlin', 'Flutter', 'Go'].map((name, index) => ({
+  id: index + 1,
+  type: 'SKILL' as const,
+  name,
+}));
+
 async function renderScreen() {
   const onClose = jest.fn();
+  const onSubmit = jest.fn();
+  const onCreateSkill = jest.fn(async (name: string) => ({
+    id: 100,
+    type: 'SKILL' as const,
+    name,
+  }));
   const screen = await render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
-      <PortfolioFormScreen title="새 포트폴리오 추가" submitLabel="등록 완료" onClose={onClose} />
+      <PortfolioFormScreen
+        title="새 포트폴리오 추가"
+        submitLabel="등록 완료"
+        roleOptions={roleOptions}
+        skillOptions={skillOptions}
+        onCreateSkill={onCreateSkill}
+        onClose={onClose}
+        onSubmit={onSubmit}
+      />
     </SafeAreaProvider>,
   );
-  return { ...screen, onClose };
+  return { ...screen, onClose, onSubmit, onCreateSkill };
+}
+
+async function pickDate(
+  screen: Awaited<ReturnType<typeof renderScreen>>,
+  field: '시작일' | '종료일',
+  iso: string,
+) {
+  await fireEvent.press(screen.getByRole('button', { name: `${field}, 선택 안 함` }));
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(formatSpokenDate(iso)) }));
 }
 
 describe('PortfolioFormScreen', () => {
@@ -185,5 +223,130 @@ describe('PortfolioFormScreen', () => {
 
       expect(queryByText('팀 인원')).toBeNull();
     });
+  });
+
+  describe('roles and skills', () => {
+    it('opens detailed roles under a main role', async () => {
+      const { getByRole, queryByRole } = await renderScreen();
+      expect(queryByRole('checkbox', { name: '프론트엔드' })).toBeNull();
+
+      await fireEvent.press(getByRole('checkbox', { name: '개발' }));
+      await fireEvent.press(getByRole('checkbox', { name: '프론트엔드' }));
+
+      expect(getByRole('checkbox', { name: '프론트엔드' }).props.accessibilityState).toMatchObject({
+        checked: true,
+      });
+    });
+
+    it('allows five skills at most', async () => {
+      const { getByRole, getByText } = await renderScreen();
+
+      for (const name of ['React', 'Vue', 'Swift', 'Kotlin', 'Flutter']) {
+        await fireEvent.press(getByRole('checkbox', { name }));
+      }
+
+      expect(getByText('5/5개 선택')).toBeTruthy();
+      expect(getByRole('checkbox', { name: 'Go' }).props.accessibilityState).toMatchObject({
+        disabled: true,
+      });
+    });
+
+    it('asks for a detailed role before creating a new skill', async () => {
+      const { getByRole, getByLabelText, onCreateSkill } = await renderScreen();
+
+      await fireEvent.press(getByRole('button', { name: '기술 스택 직접 입력' }));
+      await fireEvent.changeText(getByLabelText('추가할 기술 이름'), 'Svelte');
+      await fireEvent.press(getByRole('button', { name: '기술 스택 추가' }));
+
+      expect(Alert.alert).toHaveBeenCalledWith(
+        '세부 역할을 먼저 골라 주세요',
+        '직접 입력한 기술은 고른 세부 역할과 함께 등록돼요',
+      );
+      expect(onCreateSkill).not.toHaveBeenCalled();
+    });
+
+    it('creates a new skill with the chosen detailed roles', async () => {
+      const { getByRole, getByLabelText, onCreateSkill } = await renderScreen();
+      await fireEvent.press(getByRole('checkbox', { name: '개발' }));
+      await fireEvent.press(getByRole('checkbox', { name: '백엔드' }));
+
+      await fireEvent.press(getByRole('button', { name: '기술 스택 직접 입력' }));
+      await fireEvent.changeText(getByLabelText('추가할 기술 이름'), 'Svelte');
+      await fireEvent.press(getByRole('button', { name: '기술 스택 추가' }));
+
+      expect(onCreateSkill).toHaveBeenCalledWith('Svelte', ['BACKEND_DEVELOPER']);
+      expect(getByRole('checkbox', { name: 'Svelte' }).props.accessibilityState).toMatchObject({
+        checked: true,
+      });
+    });
+  });
+
+  describe('links', () => {
+    it('adds fields up to five and clears the last one instead of removing it', async () => {
+      const { getByRole, getByLabelText, queryByLabelText } = await renderScreen();
+
+      for (let i = 0; i < 4; i += 1) {
+        await fireEvent.press(getByRole('button', { name: '링크 추가' }));
+      }
+      expect(getByLabelText('링크 5')).toBeTruthy();
+      expect(getByRole('button', { name: '링크 추가' }).props.accessibilityState).toMatchObject({
+        disabled: true,
+      });
+
+      for (let i = 0; i < 4; i += 1) {
+        await fireEvent.press(getByRole('button', { name: '링크 2 지우기' }));
+      }
+      expect(queryByLabelText('링크 2')).toBeNull();
+
+      await fireEvent.changeText(getByLabelText('링크 1'), 'https://github.com');
+      await fireEvent.press(getByRole('button', { name: '링크 1 지우기' }));
+      expect(getByLabelText('링크 1').props.value).toBe('');
+    });
+
+    it('shows a hint for a link that is not an address once you leave the field', async () => {
+      const { getByLabelText, queryByText } = await renderScreen();
+      const input = getByLabelText('링크 1');
+      const hint = 'http:// 또는 https://로 시작하는 주소를 적어 주세요';
+
+      await fireEvent(input, 'focus');
+      await fireEvent.changeText(input, 'github.com');
+      expect(queryByText(hint)).toBeNull();
+
+      await fireEvent(input, 'blur');
+      expect(queryByText(hint)).toBeTruthy();
+    });
+  });
+
+  it('turns on the submit button once the required fields are filled, and sends the form', async () => {
+    const screen = await renderScreen();
+    const { getByRole, getByLabelText, onSubmit } = screen;
+    const submit = () => getByRole('button', { name: '등록 완료' });
+
+    await fireEvent.changeText(getByLabelText('프로젝트명'), '기웃');
+    await pickDate(screen, '시작일', thisMonthDay(10));
+    await fireEvent.press(getByRole('checkbox', { name: '진행 중' }));
+    await fireEvent.press(getByRole('checkbox', { name: '개발' }));
+    await fireEvent.press(getByRole('checkbox', { name: '프론트엔드' }));
+    expect(submit().props.accessibilityState).toMatchObject({ disabled: true });
+
+    await fireEvent.changeText(getByLabelText('프로젝트 설명'), '팀 매칭 앱');
+    expect(submit().props.accessibilityState).toMatchObject({ disabled: false });
+
+    // 주소가 아닌 링크가 있으면 다시 꺼져요
+    await fireEvent.changeText(getByLabelText('링크 1'), 'github.com');
+    expect(submit().props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.changeText(getByLabelText('링크 1'), 'https://github.com/giut');
+
+    await fireEvent.press(submit());
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '기웃',
+        startDate: thisMonthDay(10),
+        ongoing: true,
+        roleSelection: { primaryKeys: ['dev'], roles: ['FRONTEND_DEVELOPER'] },
+        description: '팀 매칭 앱',
+        links: ['https://github.com/giut'],
+      }),
+    );
   });
 });
