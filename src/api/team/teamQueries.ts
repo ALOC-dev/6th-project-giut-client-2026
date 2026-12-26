@@ -103,5 +103,11 @@ export function useSetTeamScrap() {
       storeScrapped(competitionId, teamId, !scrapped),
     onSuccess: (scrapped, { competitionId, teamId }) =>
       storeScrapped(competitionId, teamId, scrapped),
+    onSettled: (_data, _error, { competitionId }) => {
+      const queryKey = teamKeys.competitionList(competitionId);
+      if (queryClient.isFetching({ queryKey }) > 0) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
   });
 }

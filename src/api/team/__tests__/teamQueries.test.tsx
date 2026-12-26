@@ -1,0 +1,158 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { getCompetitionTeams, getTeamDetail, setTeamScrap } from '../teamApi';
+import {
+  teamKeys,
+  useCompetitionTeams,
+  useSetTeamScrap,
+  type CompetitionTeams,
+} from '../teamQueries';
+import type { TeamPage, TeamSummary } from '../types';
+
+jest.mock('../teamApi', () => ({
+  createTeam: jest.fn(),
+  getCompetitionTeams: jest.fn(),
+  getTeamDetail: jest.fn(),
+  setTeamScrap: jest.fn(),
+}));
+
+const mockedGetCompetitionTeams = getCompetitionTeams as jest.Mock;
+const mockedGetTeamDetail = getTeamDetail as jest.Mock;
+const mockedSetTeamScrap = setTeamScrap as jest.Mock;
+
+const summary: TeamSummary = {
+  teamId: 7,
+  competitionId: 3,
+  leaderUserId: 12,
+  name: '기웃팀',
+  activityMode: 'ONLINE',
+  maxMemberCount: 4,
+  currentMemberCount: 1,
+  status: 'RECRUITING',
+  createdAt: '2026-12-01T00:00:00Z',
+  scrapped: false,
+};
+
+const pageOf = (scrapped: boolean): TeamPage => ({
+  teams: [{ ...summary, scrapped }],
+  page: 0,
+  size: 10,
+  totalElements: 1,
+  totalPages: 1,
+  hasNext: false,
+});
+
+const queryClients: QueryClient[] = [];
+
+function createWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  queryClients.push(queryClient);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return { queryClient, wrapper };
+}
+
+const scrappedOf = (queryClient: QueryClient) =>
+  queryClient.getQueryData<CompetitionTeams>(teamKeys.competitionList(3))?.teams[0].summary
+    .scrapped;
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockedGetTeamDetail.mockRejectedValue(new Error('no detail'));
+});
+
+afterEach(() => {
+  queryClients.splice(0).forEach((queryClient) => queryClient.clear());
+});
+
+describe('useSetTeamScrap', () => {
+  it('updates the list right away and does not refetch when no fetch is running', async () => {
+    mockedGetCompetitionTeams.mockResolvedValue(pageOf(false));
+    const scrap = deferred<boolean>();
+    mockedSetTeamScrap.mockReturnValue(scrap.promise);
+    const { queryClient, wrapper } = createWrapper();
+
+    const { result } = await renderHook(
+      () => ({ teams: useCompetitionTeams(3), scrap: useSetTeamScrap() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.teams.data).toBeDefined());
+    mockedGetCompetitionTeams.mockClear();
+
+    await act(async () => {
+      result.current.scrap.mutate({ competitionId: 3, teamId: 7, scrapped: true });
+    });
+    await waitFor(() => expect(scrappedOf(queryClient)).toBe(true));
+
+    await act(async () => {
+      scrap.resolve(true);
+    });
+    await waitFor(() => expect(result.current.scrap.isSuccess).toBe(true));
+    expect(mockedGetCompetitionTeams).not.toHaveBeenCalled();
+  });
+
+  it('rolls back only the toggled team when the request fails', async () => {
+    mockedGetCompetitionTeams.mockResolvedValue(pageOf(false));
+    mockedSetTeamScrap.mockRejectedValue(new Error('server'));
+    const { queryClient, wrapper } = createWrapper();
+
+    const { result } = await renderHook(
+      () => ({ teams: useCompetitionTeams(3), scrap: useSetTeamScrap() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.teams.data).toBeDefined());
+
+    await act(async () => {
+      result.current.scrap.mutate({ competitionId: 3, teamId: 7, scrapped: true });
+    });
+
+    await waitFor(() => expect(result.current.scrap.isError).toBe(true));
+    expect(scrappedOf(queryClient)).toBe(false);
+  });
+
+  it('refetches the list when a fetch that started earlier could overwrite the new state', async () => {
+    mockedGetCompetitionTeams.mockResolvedValue(pageOf(false));
+    const { queryClient, wrapper } = createWrapper();
+
+    const { result } = await renderHook(
+      () => ({ teams: useCompetitionTeams(3), scrap: useSetTeamScrap() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.teams.data).toBeDefined());
+
+    const staleFetch = deferred<TeamPage>();
+    mockedGetCompetitionTeams.mockReturnValueOnce(staleFetch.promise);
+    await act(async () => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionList(3) });
+    });
+    expect(queryClient.isFetching({ queryKey: teamKeys.competitionList(3) })).toBe(1);
+
+    mockedSetTeamScrap.mockResolvedValue(true);
+    mockedGetCompetitionTeams.mockResolvedValue(pageOf(true));
+    await act(async () => {
+      await result.current.scrap.mutateAsync({ competitionId: 3, teamId: 7, scrapped: true });
+    });
+    await act(async () => {
+      staleFetch.resolve(pageOf(false));
+    });
+
+    await waitFor(() =>
+      expect(queryClient.isFetching({ queryKey: teamKeys.competitionList(3) })).toBe(0),
+    );
+    expect(scrappedOf(queryClient)).toBe(true);
+    expect(mockedGetCompetitionTeams).toHaveBeenCalledTimes(3);
+  });
+});
