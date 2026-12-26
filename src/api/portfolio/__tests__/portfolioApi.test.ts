@@ -1,12 +1,18 @@
 import { apiClient } from '../../client';
 import type { PortfolioItem } from '../../profile/types';
-import { getMyPortfolioItems } from '../portfolioApi';
+import {
+  getMyPortfolioItems,
+  setRepresentativePortfolio,
+  updatePortfolioShowcase,
+} from '../portfolioApi';
 
 jest.mock('../../client', () => ({
-  apiClient: { get: jest.fn() },
+  apiClient: { get: jest.fn(), put: jest.fn(), patch: jest.fn() },
 }));
 
 const mockedGet = apiClient.get as jest.Mock;
+const mockedPut = apiClient.put as jest.Mock;
+const mockedPatch = apiClient.patch as jest.Mock;
 
 const item: PortfolioItem = {
   id: 1,
@@ -42,5 +48,29 @@ describe('getMyPortfolioItems', () => {
     mockedGet.mockRejectedValue(error);
 
     await expect(getMyPortfolioItems()).rejects.toBe(error);
+  });
+});
+
+describe('updatePortfolioShowcase', () => {
+  it('sends the ids to show in order and returns the saved showcase', async () => {
+    const showcase = { portfolioItems: [item], representativePortfolioItemId: 1 };
+    mockedPut.mockResolvedValue({ data: showcase });
+
+    await expect(updatePortfolioShowcase([3, 1])).resolves.toEqual(showcase);
+    expect(mockedPut).toHaveBeenCalledWith('/api/users/me/portfolio-items/showcase', {
+      portfolioItemIds: [3, 1],
+    });
+  });
+});
+
+describe('setRepresentativePortfolio', () => {
+  it('marks the item as representative', async () => {
+    mockedPatch.mockResolvedValue({ data: { portfolioItemId: 3, representative: true } });
+
+    await expect(setRepresentativePortfolio(3)).resolves.toEqual({
+      portfolioItemId: 3,
+      representative: true,
+    });
+    expect(mockedPatch).toHaveBeenCalledWith('/api/users/me/portfolio-items/3/representative');
   });
 });
