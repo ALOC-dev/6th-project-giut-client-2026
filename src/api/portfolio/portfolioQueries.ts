@@ -4,10 +4,12 @@ import { profileKeys } from '../profile/profileQueries';
 import type { PortfolioItem } from '../profile/types';
 
 import {
+  createPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
   updatePortfolioShowcase,
 } from './portfolioApi';
+import type { CreatePortfolioItemRequest } from './types';
 
 // 저장소에서 포트폴리오 데이터를 찾는 이름표
 export const portfolioKeys = {
@@ -83,5 +85,21 @@ export function useSavePortfolioShowcase() {
       refresh();
     },
     onError: refresh,
+  });
+}
+
+// 포트폴리오를 하나 추가해요 (포트폴리오 추가 화면)
+// 서버가 새 항목을 공개 1번에 넣고, 공개가 6개였으면 6번째 항목을 보관 중으로 밀어내요
+// 밀려난 항목이 대표였으면 대표가 풀려요. 대표가 없는 상태도 괜찮아요
+// 끝나면 성공이든 실패든 내 포트폴리오와 내 프로필(공개 포트폴리오 수)을 새로 받아요
+export function useCreatePortfolioItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: CreatePortfolioItemRequest) => createPortfolioItem(request),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
   });
 }

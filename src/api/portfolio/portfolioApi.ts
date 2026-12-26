@@ -1,6 +1,9 @@
 import { apiClient } from '../client';
 
+import type { PortfolioItem } from '../profile/types';
+
 import type {
+  CreatePortfolioItemRequest,
   PortfolioItemListResponse,
   PortfolioShowcaseResponse,
   RepresentativePortfolioResponse,
@@ -12,6 +15,13 @@ const MY_PORTFOLIO_ITEMS_PATH = '/api/users/me/portfolio-items';
 export async function getMyPortfolioItems() {
   const response = await apiClient.get<PortfolioItemListResponse>(MY_PORTFOLIO_ITEMS_PATH);
   return response.data.portfolioItems;
+}
+
+// 포트폴리오를 하나 추가해요
+// 서버는 새 항목을 공개 목록 1번에 넣고 기존 항목을 뒤로 밀어요. 6번에서 밀려난 항목은 숨김(보관함)이 돼요
+export async function createPortfolioItem(request: CreatePortfolioItemRequest) {
+  const response = await apiClient.post<PortfolioItem>(MY_PORTFOLIO_ITEMS_PATH, request);
+  return response.data;
 }
 
 // 공개 프로필에 보일 포트폴리오를 정해요. 보낸 순서대로 보이고, 최대 6개예요

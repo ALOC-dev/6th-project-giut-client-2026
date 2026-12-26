@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { PortfolioItem } from '../../profile/types';
 import { profileKeys } from '../../profile/profileQueries';
 import {
+  createPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
   updatePortfolioShowcase,
@@ -12,16 +13,19 @@ import {
 import {
   portfolioKeys,
   RepresentativeSaveError,
+  useCreatePortfolioItem,
   useMyPortfolioItems,
   useSavePortfolioShowcase,
 } from '../portfolioQueries';
 
 jest.mock('../portfolioApi', () => ({
+  createPortfolioItem: jest.fn(),
   getMyPortfolioItems: jest.fn(),
   updatePortfolioShowcase: jest.fn(),
   setRepresentativePortfolio: jest.fn(),
 }));
 
+const mockedCreatePortfolioItem = createPortfolioItem as jest.Mock;
 const mockedGetMyPortfolioItems = getMyPortfolioItems as jest.Mock;
 const mockedUpdatePortfolioShowcase = updatePortfolioShowcase as jest.Mock;
 const mockedSetRepresentativePortfolio = setRepresentativePortfolio as jest.Mock;
@@ -230,5 +234,73 @@ describe('useSavePortfolioShowcase', () => {
     expect(error).toBe(failure);
     expect(mockedSetRepresentativePortfolio).not.toHaveBeenCalled();
     expect(items).toEqual(stored);
+  });
+});
+
+describe('useCreatePortfolioItem', () => {
+  const request = {
+    imageUrls: [],
+    title: '기웃',
+    caption: '팀 매칭 앱',
+    projectStartDate: '2026-03-01',
+    projectEndDate: null,
+    teamSize: 4,
+    roles: ['FRONTEND_DEVELOPER'],
+    markdownContent: '팀 매칭 앱',
+    skillTagIds: [],
+    links: [],
+  };
+  const created: PortfolioItem = { ...item, id: 99, showcaseOrder: 1, representative: false };
+
+  async function create() {
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useCreatePortfolioItem(), { wrapper });
+    let value: unknown;
+    let error: unknown;
+    await act(async () => {
+      await result.current.mutateAsync(request).then(
+        (v) => {
+          value = v;
+        },
+        (e: unknown) => {
+          error = e;
+        },
+      );
+    });
+    return { value, error, invalidate };
+  }
+
+  it('creates the portfolio and leaves the showcase to the server', async () => {
+    mockedCreatePortfolioItem.mockResolvedValue(created);
+
+    const { value, error } = await create();
+
+    expect(error).toBeUndefined();
+    expect(mockedCreatePortfolioItem).toHaveBeenCalledWith(request);
+    expect(value).toEqual(created);
+    // 공개 목록과 대표는 서버가 정한 대로 둬요
+    expect(mockedUpdatePortfolioShowcase).not.toHaveBeenCalled();
+    expect(mockedSetRepresentativePortfolio).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['after creating', () => mockedCreatePortfolioItem.mockResolvedValue(created)],
+    ['after a failed create', () => mockedCreatePortfolioItem.mockRejectedValue(new Error('400'))],
+  ])('marks my portfolio and my profile to be loaded again %s', async (_, arrange) => {
+    arrange();
+
+    const { invalidate } = await create();
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: portfolioKeys.mine() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.me() });
+  });
+
+  it('passes a failed create through', async () => {
+    mockedCreatePortfolioItem.mockRejectedValue(new Error('400'));
+
+    const { error } = await create();
+
+    expect(error).toEqual(new Error('400'));
   });
 });
