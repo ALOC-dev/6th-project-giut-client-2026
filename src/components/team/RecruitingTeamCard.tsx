@@ -1,6 +1,6 @@
-import { BookmarkSimpleIcon } from 'phosphor-react-native';
 import { View } from 'react-native';
 
+import { AnimatedBookmarkIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { color, role } from '@/theme';
 import { getRecruitingCounts, isTeamClosed, ROLE_LABEL, type Team } from '@/screens/teams';
@@ -52,11 +52,7 @@ export function RecruitingTeamCard({
               accessibilityState={{ selected: bookmarked }}
               touchSize={20}
             >
-              <BookmarkSimpleIcon
-                size={20}
-                color={bookmarked ? color.brand : color.textFaint}
-                weight={bookmarked ? 'fill' : 'regular'}
-              />
+              <AnimatedBookmarkIcon saved={bookmarked} size={20} idleColor={color.textFaint} />
             </Press>
           </View>
 

@@ -33,6 +33,10 @@ const ARRIVE_TOLERANCE = 2;
 type ContestDetailScreenProps = {
   contest: ContestDetailView;
   teams: Team[];
+  teamCount?: number;
+  teamsStatus?: 'loading' | 'error' | 'ready';
+  onRetryTeams?: () => void;
+  onToggleTeamBookmark: (team: Team) => void;
   bookmarked: boolean;
   toast?: ToastProps;
   onToggleBookmark: () => void;
@@ -43,6 +47,10 @@ type ContestDetailScreenProps = {
 export function ContestDetailScreen({
   contest,
   teams,
+  teamCount = teams.length,
+  teamsStatus = 'ready',
+  onRetryTeams,
+  onToggleTeamBookmark,
   bookmarked,
   toast,
   onToggleBookmark,
@@ -147,7 +155,7 @@ export function ContestDetailScreen({
           <FolderTabBar<DetailTab>
             tabs={[
               { key: 'detail', label: '상세 내용' },
-              { key: 'teams', label: '모집 중인 팀', count: teams.length },
+              { key: 'teams', label: '모집 중인 팀', count: teamCount },
             ]}
             value={tab}
             onChange={handlePressTab}
@@ -172,14 +180,25 @@ export function ContestDetailScreen({
             </ContestDetailSection>
             <ContestDetailSection
               title="모집 중인 팀"
-              count={teams.length}
+              count={teamCount}
               // TODO: 팀 전체 목록 화면이 생기면 이동 연결
               onPressMore={teams.length > 0 ? () => {} : undefined}
               onLayout={(e) => {
                 teamsY.current = e.nativeEvent.layout.y;
               }}
             >
-              <RecruitingTeamList teams={teams} />
+              {teamsStatus === 'loading' ? (
+                <LoadingView variant="section" accessibilityLabel="모집 중인 팀 불러오는 중" />
+              ) : teamsStatus === 'error' ? (
+                <ErrorView
+                  variant="section"
+                  title="모집 중인 팀을 불러오지 못했어요"
+                  onRetry={onRetryTeams}
+                  retryAccessibilityLabel="모집 중인 팀 다시 불러오기"
+                />
+              ) : (
+                <RecruitingTeamList teams={teams} onToggleBookmark={onToggleTeamBookmark} />
+              )}
             </ContestDetailSection>
           </ContestDetailPanel>
         ) : (
