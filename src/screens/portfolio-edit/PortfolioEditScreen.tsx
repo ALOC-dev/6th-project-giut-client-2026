@@ -14,7 +14,7 @@ import { color, space } from '@/theme';
 import { confirmLeave } from '@/screens/profile-edit/confirmLeave';
 import { formatMonthPeriod } from '@/utils/date';
 
-import { S } from './PortfolioEditScreen.styles';
+import { CHECK_BUTTON_WIDTH, S, STAR_BUTTON_SIZE, STAR_ICON } from './PortfolioEditScreen.styles';
 import {
   createShowcaseDraft,
   isShowcaseChanged,
@@ -246,6 +246,8 @@ function PortfolioEditRow({
         accessibilityState={{ checked }}
         accessibilityLabel={`${item.title}, 프로필에 보이기`}
         scaleOnPress={false}
+        // 보이는 폭은 24라서, 모양은 그대로 두고 누르는 영역만 44로 넓혀요
+        touchSize={CHECK_BUTTON_WIDTH}
         style={S.checkButton}
       >
         <View style={[S.checkbox, checked && S.checkboxChecked]}>
@@ -290,10 +292,12 @@ function PortfolioEditRow({
           accessibilityRole="button"
           accessibilityLabel={`${item.title}, ${representative ? '대표 포트폴리오' : '대표로 지정'}`}
           accessibilityState={{ selected: representative }}
+          // 보이는 크기는 36이라서, 모양은 그대로 두고 누르는 영역만 44로 넓혀요
+          touchSize={STAR_BUTTON_SIZE}
           style={S.starButton}
         >
           <StarIcon
-            size={20}
+            size={STAR_ICON}
             color={representative ? color.brand : color.textDisabled}
             weight={representative ? 'fill' : 'regular'}
           />

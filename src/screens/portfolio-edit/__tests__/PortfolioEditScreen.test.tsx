@@ -217,4 +217,18 @@ describe('PortfolioEditScreen', () => {
     );
     expect(onDone).not.toHaveBeenCalled();
   });
+
+  it('makes the small checkbox and star buttons at least 44 wide and tall to touch', async () => {
+    const { getByRole } = await renderScreen(items).result;
+    // 보이는 크기 + 양쪽 hitSlop이 44 이상이어야 해요
+    const touchWidth = (visible: number, hitSlop: { left: number; right: number }) =>
+      visible + hitSlop.left + hitSlop.right;
+
+    const check = getByRole('checkbox', checkbox('찾아줘'));
+    const star = getByRole('button', { name: '찾아줘, 대표 포트폴리오' });
+
+    expect(touchWidth(24, check.props.hitSlop)).toBeGreaterThanOrEqual(44);
+    expect(touchWidth(36, star.props.hitSlop)).toBeGreaterThanOrEqual(44);
+    expect(36 + star.props.hitSlop.top + star.props.hitSlop.bottom).toBeGreaterThanOrEqual(44);
+  });
 });

@@ -4,6 +4,12 @@ import { color, radius, shadow, space } from '@/theme';
 
 const THUMBNAIL = 44;
 const CHECKBOX = 20;
+export const STAR_ICON = 20;
+const CHECK_BUTTON_PADDING_RIGHT = space[1];
+
+// 체크 버튼, 별 버튼의 보이는 크기. 화면에서 touchSize로 누르는 영역을 44까지 넓혀요
+export const CHECK_BUTTON_WIDTH = CHECKBOX + CHECK_BUTTON_PADDING_RIGHT;
+export const STAR_BUTTON_SIZE = STAR_ICON + space[2] * 2;
 
 export const S = StyleSheet.create({
   screen: {
@@ -93,10 +99,9 @@ export const S = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: color.lineSoft,
   },
-  // 체크박스, 별은 작아서 누르는 영역을 넓혀요
   checkButton: {
     paddingVertical: space[3],
-    paddingRight: space[1],
+    paddingRight: CHECK_BUTTON_PADDING_RIGHT,
   },
   checkbox: {
     width: CHECKBOX,
