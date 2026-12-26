@@ -70,9 +70,9 @@ export function RecruitingTeamCard({
             </View>
           ) : (
             getRecruitingCounts(team).map(({ role: key, count }) => (
-              <View key={key} style={[S.roleChip, { backgroundColor: role[key].tint }]}>
+              <View key={key} style={S.roleChip}>
                 <Text variant="badge" color={role[key].text} style={S.roleText}>
-                  {ROLE_LABEL[key]} {count}명
+                  {ROLE_LABEL[key]} {count}명 모집
                 </Text>
               </View>
             ))

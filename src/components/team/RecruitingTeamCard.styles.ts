@@ -33,14 +33,15 @@ export const S = StyleSheet.create({
   roles: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: space[2],
+    columnGap: space[3],
+    rowGap: space[2],
   },
   roleChip: {
-    paddingHorizontal: space[2],
     paddingVertical: 3,
-    borderRadius: radius.sm,
   },
   closedChip: {
+    paddingHorizontal: space[2],
+    borderRadius: radius.sm,
     backgroundColor: color.surfaceMuted,
   },
   roleText: {
