@@ -1,3 +1,17 @@
-export { getMyPortfolioItems } from './portfolioApi';
-export { portfolioKeys, useMyPortfolioItems } from './portfolioQueries';
-export type { PortfolioItemListResponse } from './types';
+export {
+  getMyPortfolioItems,
+  setRepresentativePortfolio,
+  updatePortfolioShowcase,
+} from './portfolioApi';
+export {
+  portfolioKeys,
+  RepresentativeSaveError,
+  useMyPortfolioItems,
+  useSavePortfolioShowcase,
+} from './portfolioQueries';
+export type { PortfolioShowcaseChange } from './portfolioQueries';
+export type {
+  PortfolioItemListResponse,
+  PortfolioShowcaseResponse,
+  RepresentativePortfolioResponse,
+} from './types';
