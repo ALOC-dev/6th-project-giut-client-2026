@@ -231,4 +231,21 @@ describe('PortfolioEditScreen', () => {
     expect(touchWidth(36, star.props.hitSlop)).toBeGreaterThanOrEqual(44);
     expect(36 + star.props.hitSlop.top + star.props.hitSlop.bottom).toBeGreaterThanOrEqual(44);
   });
+
+  it('keeps editing the list it opened with when a new list arrives', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    const onDone = jest.fn();
+    const screen = (list: PortfolioItem[]) => (
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <PortfolioEditScreen items={list} onSave={onSave} onDone={onDone} />
+      </SafeAreaProvider>
+    );
+    const { getByText, queryByText, rerender } = await render(screen(items));
+
+    // 편집 중에 뒤에서 새 목록을 받아도 화면은 열 때의 목록 그대로예요
+    await rerender(screen([...items, portfolio(4, '새로 생긴 항목', null)]));
+
+    expect(queryByText('새로 생긴 항목')).toBeNull();
+    expect(getByText('보관함 1')).toBeTruthy();
+  });
 });

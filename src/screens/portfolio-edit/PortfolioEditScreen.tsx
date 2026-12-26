@@ -37,7 +37,7 @@ type PortfolioEditScreenProps = {
 // 포트폴리오 편집. 공개 프로필에 보일 포트폴리오(최대 6개)와 대표 포트폴리오를 정해요
 // 체크와 별은 화면 안에서만 바뀌고, 저장하기를 눌러야 서버에 보내요
 export function PortfolioEditScreen({
-  items,
+  items: itemsAtOpen,
   onPressAdd,
   onPressItem,
   onSave,
@@ -46,8 +46,10 @@ export function PortfolioEditScreen({
   const insets = useSafeAreaInsets();
   const toast = useToast();
 
-  // 처음 상태는 화면이 열릴 때 한 번만 만들어요. 바뀐 게 있는지 비교하는 기준이에요
-  const [initial] = useState(() => createShowcaseDraft(items));
+  // 화면이 열릴 때의 목록으로 편집해요. 편집 중에 뒤에서 목록을 새로 받아도
+  // 보이는 목록과 처음 상태(바뀐 게 있는지 비교하는 기준)가 어긋나지 않게 고정해요
+  const [items] = useState(itemsAtOpen);
+  const [initial] = useState(() => createShowcaseDraft(itemsAtOpen));
   const [draft, setDraft] = useState(initial);
   const changed = isShowcaseChanged(initial, draft);
 
