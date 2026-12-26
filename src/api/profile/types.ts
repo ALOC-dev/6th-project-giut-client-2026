@@ -100,8 +100,7 @@ export type UpdateMyProfileRequest = {
 };
 
 // 만들기 요청. 수정 요청에 이름과 학과가 더 있어요 (둘 다 만든 뒤에는 바꿀 수 없어요)
-// 사진은 올리는 API가 아직 없어서 보내지 않아요
-export type CreateMyProfileRequest = Omit<UpdateMyProfileRequest, 'profileImageUrl'> & {
+export type CreateMyProfileRequest = UpdateMyProfileRequest & {
   nickname: string; // 최대 50자
   department: string; // 학과 코드 (한글 학과명도 받아요)
 };

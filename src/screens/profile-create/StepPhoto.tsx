@@ -11,6 +11,8 @@ import {
 import { space } from '@/theme';
 
 type StepPhotoProps = {
+  photoUrl: string | null; // 보여줄 사진 (고른 사진이면 휴대폰 안의 경로). null이면 기본 이미지
+  onPressEditPhoto: () => void;
   roleSelection: RoleSelection;
   activityStatus: ActivityStatus;
   onChangeActivityStatus: (status: ActivityStatus) => void;
@@ -18,6 +20,8 @@ type StepPhotoProps = {
 
 // 6단계: 사진과 활동 상태. 사진과 활동 상태 칸은 프로필 편집과 같은 걸 써요
 export function StepPhoto({
+  photoUrl,
+  onPressEditPhoto,
   roleSelection,
   activityStatus,
   onChangeActivityStatus,
@@ -27,12 +31,7 @@ export function StepPhoto({
 
   return (
     <ScrollView contentContainerStyle={S.content} showsVerticalScrollIndicator={false}>
-      <ProfilePhotoField
-        imageUrl={null}
-        tone={tone}
-        // TODO: 사진 선택 기능과 이미지 업로드 API가 생기면 연결
-        onPressEdit={() => {}}
-      />
+      <ProfilePhotoField imageUrl={photoUrl} tone={tone} onPressEdit={onPressEditPhoto} />
 
       <View style={S.field}>
         <Text variant="label" color="textBody">

@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getImageUploadErrorText } from '@/api/upload';
 import { Button, Press, SegmentedControl, Text } from '@/components/ui';
 import type { Profile, ProfileTag } from '@/screens/mypage';
 import { color, shadow, space } from '@/theme';
@@ -24,6 +25,7 @@ import { CountedTextArea } from './CountedTextArea';
 import { FormField } from './FormField';
 import { GRADE_SEGMENTS } from './grades';
 import { ProfilePhotoField } from './ProfilePhotoField';
+import { ProfilePhotoSheet } from './ProfilePhotoSheet';
 import {
   toUpdateProfileRequest,
   type ProfileForm,
@@ -34,6 +36,7 @@ import { RoleField } from './RoleField';
 import { getProfileTone, MAX_DETAIL_ROLES, toRoleSelection, type RoleOptions } from './roles';
 import { SkillField } from './SkillField';
 import { MAX_SKILLS } from './skills';
+import { useProfilePhoto } from './useProfilePhoto';
 
 const MAX_BIO_LENGTH = 200; // API 최대 길이 (시안은 300)
 // 세부 역할 상자를 보여줄 때 화면 아래와 띄울 간격
@@ -47,6 +50,8 @@ type ProfileEditScreenProps = {
   // relatedRoleCodes: 지금 고른 세부 역할 코드 (서버가 1개 이상을 요구해요)
   onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
   onClose: () => void;
+  // 휴대폰 안의 사진을 압축해서 올리고 저장할 imageUrl을 돌려줘요. 저장하기를 눌렀을 때만 불러요
+  onUploadPhoto: (localUri: string) => Promise<string>;
   // 저장 요청만 해요. 성공하면 화면이 알아서 닫혀요
   onSave: (request: UpdateMyProfileRequest) => Promise<void>;
 };
@@ -71,6 +76,7 @@ export function ProfileEditScreen({
   skillOptions,
   onCreateSkill,
   onClose,
+  onUploadPhoto,
   onSave,
 }: ProfileEditScreenProps) {
   const insets = useSafeAreaInsets();
@@ -92,7 +98,11 @@ export function ProfileEditScreen({
   };
   // 처음 값과 비교해서 바뀐 게 있을 때만 저장할 수 있어요
   const [initialForm] = useState(form);
-  const isChanged = JSON.stringify(form) !== JSON.stringify(initialForm);
+  // 사진은 고를 때 미리보기만 하고, 저장하기를 누를 때 올려요
+  const photo = useProfilePhoto(profile.profileImageUrl, onUploadPhoto);
+  const isChanged = JSON.stringify(form) !== JSON.stringify(initialForm) || photo.changed;
+
+  const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
   // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
@@ -115,8 +125,21 @@ export function ProfileEditScreen({
     savingRef.current = true;
     setSaving(true);
 
+    // 1. 새로 고른 사진이 있으면 먼저 올려요. 올리기에 실패하면 저장하지 않아요
+    let profileImageUrl: string | null;
     try {
-      await onSave(toUpdateProfileRequest(profile, form));
+      profileImageUrl = await photo.resolveUrl();
+    } catch (error) {
+      savingRef.current = false;
+      setSaving(false);
+      const { title, message } = getImageUploadErrorText(error);
+      showAlert(title, message);
+      return;
+    }
+
+    // 2. 올린 사진 주소(imageUrl)로 저장해요
+    try {
+      await onSave(toUpdateProfileRequest(profile, form, profileImageUrl));
     } catch {
       // 실패하면 확인 창 보호는 그대로 두고 다시 누를 수 있게 해요
       savingRef.current = false;
@@ -199,11 +222,10 @@ export function ProfileEditScreen({
           </Text>
 
           <ProfilePhotoField
-            imageUrl={profile.profileImageUrl}
+            imageUrl={photo.preview}
             // 사진이 없으면 역할 색으로 보여요. 아래에서 역할을 바꾸면 색도 바로 바뀌어요
             tone={getProfileTone(roleSelection)}
-            // TODO: 사진 선택 기능과 이미지 업로드 API가 생기면 연결
-            onPressEdit={() => {}}
+            onPressEdit={() => setPhotoSheetOpen(true)}
           />
 
           {/* 이름과 학과는 프로필을 만들 때 정하면 바꿀 수 없어요 */}
@@ -278,6 +300,14 @@ export function ProfileEditScreen({
           style={isChanged && S.saveButton}
         />
       </View>
+
+      <ProfilePhotoSheet
+        visible={photoSheetOpen}
+        onClose={() => setPhotoSheetOpen(false)}
+        onPick={photo.select}
+        // 지금 보이는 사진이 있을 때만 보여요. 저장하면 사진 주소를 null로 보내요
+        onPressDefault={photo.preview ? photo.selectDefault : undefined}
+      />
     </View>
   );
 }

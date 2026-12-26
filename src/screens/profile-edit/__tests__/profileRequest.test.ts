@@ -41,7 +41,7 @@ const form: ProfileForm = {
 
 describe('toUpdateProfileRequest', () => {
   it('uses the edited values from the form', () => {
-    const request = toUpdateProfileRequest(original, form);
+    const request = toUpdateProfileRequest(original, form, original.profileImageUrl);
 
     expect(request.grade).toBe(4);
     expect(request.activityStatus).toBe('RESTING');
@@ -52,20 +52,29 @@ describe('toUpdateProfileRequest', () => {
   });
 
   it('sends 5학년+ and 졸업 as they are', () => {
-    expect(toUpdateProfileRequest(original, { ...form, grade: 5 }).grade).toBe(5);
-    expect(toUpdateProfileRequest(original, { ...form, grade: 6 }).grade).toBe(6);
+    expect(toUpdateProfileRequest(original, { ...form, grade: 5 }, null).grade).toBe(5);
+    expect(toUpdateProfileRequest(original, { ...form, grade: 6 }, null).grade).toBe(6);
   });
 
   it('keeps values that the screen does not edit', () => {
-    const request = toUpdateProfileRequest(original, form);
+    const request = toUpdateProfileRequest(original, form, original.profileImageUrl);
 
     expect(request.interestTagIds).toEqual([41]);
     expect(request.searchable).toBe(true);
-    expect(request.profileImageUrl).toBe('https://example.com/me.png');
+  });
+
+  it('sends the photo address it is given', () => {
+    const uploaded = 'https://cdn.giut.store/profiles/new.jpg';
+
+    expect(toUpdateProfileRequest(original, form, original.profileImageUrl).profileImageUrl).toBe(
+      'https://example.com/me.png',
+    );
+    expect(toUpdateProfileRequest(original, form, uploaded).profileImageUrl).toBe(uploaded);
+    expect(toUpdateProfileRequest(original, form, null).profileImageUrl).toBeNull();
   });
 
   it('sends only the fields that the update API accepts', () => {
-    const request = toUpdateProfileRequest(original, form);
+    const request = toUpdateProfileRequest(original, form, original.profileImageUrl);
 
     expect(Object.keys(request).sort()).toEqual(
       [

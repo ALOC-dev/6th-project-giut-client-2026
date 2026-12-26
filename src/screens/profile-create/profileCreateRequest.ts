@@ -14,7 +14,11 @@ export type ProfileCreateForm = {
   activityStatus: ActivityStatus;
 };
 
-export function toCreateProfileRequest(form: ProfileCreateForm): CreateMyProfileRequest {
+// profileImageUrl: 올린 사진 주소(imageUrl). 사진을 안 골랐으면 null
+export function toCreateProfileRequest(
+  form: ProfileCreateForm,
+  profileImageUrl: string | null,
+): CreateMyProfileRequest {
   const { primaryRoles, roles } = fromRoleSelection(form.roleSelection);
 
   return {
@@ -26,6 +30,7 @@ export function toCreateProfileRequest(form: ProfileCreateForm): CreateMyProfile
     roles,
     skillTagIds: form.skills.map(({ id }) => id),
     bio: form.bio.trim(),
+    profileImageUrl,
     // 기웃허브 검색에 보일지. 켜고 끄는 화면이 없어서 늘 보이게 해요
     // 쉬는 중이면 이 값과 상관없이 서버가 검색에서 빼요
     searchable: true,

@@ -12,7 +12,7 @@ const form: ProfileCreateForm = {
 
 describe('toCreateProfileRequest', () => {
   it('turns the entered values into the create request', () => {
-    expect(toCreateProfileRequest(form)).toEqual({
+    expect(toCreateProfileRequest(form, null)).toEqual({
       nickname: '김기웃',
       department: 'COMPUTER_SCIENCE',
       grade: 6,
@@ -21,15 +21,22 @@ describe('toCreateProfileRequest', () => {
       roles: ['BACKEND_DEVELOPER'],
       skillTagIds: [3],
       bio: '안녕하세요',
+      profileImageUrl: null,
       searchable: true,
       interestTagIds: [],
     });
   });
 
   it('sends an empty bio and no skills when those steps were skipped', () => {
-    const request = toCreateProfileRequest({ ...form, skills: [], bio: '' });
+    const request = toCreateProfileRequest({ ...form, skills: [], bio: '' }, null);
 
     expect(request.skillTagIds).toEqual([]);
     expect(request.bio).toBe('');
+  });
+
+  it('sends the uploaded photo address', () => {
+    const uploaded = 'https://cdn.giut.store/profiles/new.jpg';
+
+    expect(toCreateProfileRequest(form, uploaded).profileImageUrl).toBe(uploaded);
   });
 });

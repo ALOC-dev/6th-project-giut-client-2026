@@ -9,6 +9,7 @@ import {
   useDepartments,
   useSkillTags,
 } from '@/api/profile';
+import { uploadImage } from '@/api/upload';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { ProfileCreateScreen } from '@/screens/profile-create';
 import { toRoleOptions } from '@/screens/profile-edit';
@@ -52,6 +53,8 @@ export default function ProfileCreateRoute() {
           const { skill } = await createSkill({ name, relatedRoleCodes });
           return skill;
         }}
+        // 만들기를 누르면 고른 사진을 압축해서 올리고 받은 주소로 만들어요
+        onUploadPhoto={(localUri) => uploadImage(localUri, 'PROFILE')}
         // 성공하면 useCreateMyProfile이 저장소를 새 프로필로 바꿔서 마이페이지, 홈에도 바로 보여요
         // 이미 프로필이 있는 경우(409)는 useCreateMyProfile이 성공으로 처리해요
         onCreateProfile={async (request) => {
