@@ -109,14 +109,13 @@ export function HomeScreen({
             onClose={() => setShowBanner(false)}
           />
         )}
-        {recommended.length > 0 && (
-          <RecommendationSection
-            userName={userName}
-            contests={recommended}
-            // 배너를 닫으면 분야 섹션과 바로 붙어서 간격을 더 둬요
-            style={!showBanner && S.recommendationSpaced}
-          />
-        )}
+        {/* 추천이 없어도 섹션은 보여줘요 (목록 자리에 안내) */}
+        <RecommendationSection
+          userName={userName}
+          contests={recommended}
+          // 배너를 닫으면 분야 섹션과 바로 붙어서 간격을 더 둬요
+          style={!showBanner && S.recommendationSpaced}
+        />
       </ScrollView>
       {toast && <Toast {...toast} />}
     </View>

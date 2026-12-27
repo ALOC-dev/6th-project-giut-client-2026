@@ -42,4 +42,25 @@ describe('HomeScreen', () => {
     refreshControl.props.onRefresh();
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the recommendation section with a guide when there is nothing to recommend', async () => {
+    const { getByText } = await render(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <HomeScreen
+          userName="기웃"
+          contests={[]}
+          deadlineContests={[]}
+          deadlineError={false}
+          onRetryDeadline={jest.fn()}
+          onOpenClosingSoon={jest.fn()}
+          refreshing={false}
+          onRefresh={jest.fn()}
+          onOpenContestList={jest.fn()}
+        />
+      </SafeAreaProvider>,
+    );
+
+    expect(getByText('기웃님을 위한 추천')).toBeTruthy();
+    expect(getByText('기웃님을 위한 공모전이 아직 없어요')).toBeTruthy();
+  });
 });
