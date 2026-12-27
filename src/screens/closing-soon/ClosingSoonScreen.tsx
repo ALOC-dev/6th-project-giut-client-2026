@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { AnimatedBookmarkIcon, EyeIcon, TeamIcon } from '@/components/icons';
-import { ErrorView, LoadingView, Press, Text } from '@/components/ui';
+import { ErrorView, LoadingView, Press, Text, Toast, type ToastProps } from '@/components/ui';
 import type { Contest } from '@/screens/contests/contest';
 import { color } from '@/theme';
 import { formatShortDate, formatWeekday, toLocalIsoDate } from '@/utils/date';
@@ -27,6 +27,7 @@ type ClosingSoonScreenProps = {
   isFetchingNextPage: boolean;
   onLoadMore: () => void;
   onToggleScrap?: (contest: Contest) => void; // 없으면 스크랩 수만 보여줘요
+  toast?: ToastProps; // 스크랩 실패 안내
 };
 
 // 마감 임박 더보기. 일주일 내 마감되는 공모전을 마감일별 타임라인으로 보여줘요
@@ -40,6 +41,7 @@ export function ClosingSoonScreen({
   isFetchingNextPage,
   onLoadMore,
   onToggleScrap,
+  toast,
 }: ClosingSoonScreenProps) {
   if (!contests) {
     return (
@@ -108,6 +110,7 @@ export function ClosingSoonScreen({
         }}
         onEndReachedThreshold={0.5}
       />
+      {toast && <Toast {...toast} />}
     </View>
   );
 }

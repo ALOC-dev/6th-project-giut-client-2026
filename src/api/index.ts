@@ -17,8 +17,10 @@ export { subscribeCompetitionChange, type CompetitionChange } from './competitio
 export {
   CLOSING_SOON_PREVIEW_SIZE,
   competitionKeys,
+  patchCompetitionInPages,
   useClosingSoonCompetitions,
   useClosingSoonPreview,
+  useToggleClosingSoonScrap,
 } from './competitionQueries';
 export { API_BASE_URL } from './config';
 export { getApiErrorMessage, type ApiErrorBody } from './errors';

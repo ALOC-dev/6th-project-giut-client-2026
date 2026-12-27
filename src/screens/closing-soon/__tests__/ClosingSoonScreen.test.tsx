@@ -115,4 +115,21 @@ describe('ClosingSoonScreen', () => {
     await fireEvent(last.getByTestId('closing-soon-list'), 'endReached');
     expect(last.onLoadMore).not.toHaveBeenCalled();
   });
+
+  it('scraps from the card without opening the contest', async () => {
+    const onToggleScrap = jest.fn();
+    const { getByRole } = await renderScreen({
+      contests: [contest('1', 'A', 0), contest('2', 'B', 1)],
+      scrappedIds: new Set(['2']),
+      onToggleScrap,
+    });
+
+    await fireEvent.press(getByRole('button', { name: '스크랩' }));
+
+    expect(onToggleScrap).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(getByRole('button', { name: '스크랩 해제' }).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+  });
 });
