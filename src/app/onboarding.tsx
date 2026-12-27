@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform } from 'react-native';
@@ -15,8 +15,13 @@ import {
   signInWithKakao,
 } from '@/auth';
 import { OnboardingScreen } from '@/screens/onboarding';
+import { getPendingTeamInvite, toTeamInviteHref } from '@/utils/teamInviteLink';
 
-async function getPostLoginRoute(): Promise<'/' | '/student-verify'> {
+async function getPostLoginRoute(): Promise<Href> {
+  // 로그인 전에 초대 링크를 열었으면 초대 화면으로 이어가요 (학교 인증이 필요하면 초대 화면이 안내해요)
+  const invite = getPendingTeamInvite();
+  if (invite) return toTeamInviteHref(invite);
+
   try {
     return (await getUniversityVerified()) ? '/' : '/student-verify';
   } catch {
