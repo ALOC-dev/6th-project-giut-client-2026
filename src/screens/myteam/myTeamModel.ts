@@ -1,0 +1,144 @@
+import type {
+  MyTeam,
+  MyTeamApplication,
+  ReceivedTeamApplication,
+  TeamApplication,
+  TeamMeetingTimeSlot,
+  TeamMember,
+} from '@/api/team';
+import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
+import { ROLE_LABEL } from '@/screens/teams/team';
+
+import type { Applicant, Application, Member, Team } from './types';
+
+const DAY_COUNT = 7;
+
+const TIME_SLOT_ROW: Record<TeamMeetingTimeSlot, number> = {
+  MORNING: 0,
+  AFTERNOON: 1,
+  EVENING: 2,
+};
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+export function toMyTeamList(teams: MyTeam[], applications: MyTeamApplication[]): Team[] {
+  const joined: Team[] = teams.map((team) => {
+    const leader = team.myRole === 'LEADER';
+    return {
+      id: String(team.teamId),
+      teamId: team.teamId,
+      kind: team.status === 'ARCHIVED' ? 'ended' : leader ? 'leader' : 'member',
+      role: leader ? '팀장' : '팀원',
+      name: team.name,
+      contest: team.competitionTitle,
+      filled: team.currentMemberCount,
+      total: team.maxMemberCount,
+      recruiting: team.status === 'RECRUITING',
+      newCount:
+        leader && team.pendingApplicationCount > 0 ? team.pendingApplicationCount : undefined,
+    };
+  });
+  const joinedIds = new Set(teams.map((team) => team.teamId));
+
+  const pending: Team[] = applications.flatMap((application) => {
+    const { team } = application;
+    if (application.status !== 'PENDING' || !team || joinedIds.has(application.teamId)) return [];
+    return [
+      {
+        id: String(application.teamId),
+        teamId: application.teamId,
+        kind: 'pending',
+        role: '지원 대기',
+        name: team.name,
+        contest: team.competitionTitle,
+        filled: team.currentMemberCount,
+        total: team.maxMemberCount,
+        recruiting: team.status === 'RECRUITING',
+        applicationId: application.applicationId,
+      },
+    ];
+  });
+
+  return [...pending, ...joined];
+}
+
+export function toAvailableCells(timeSlots: TeamMeetingTimeSlot[]) {
+  return [...new Set(timeSlots)]
+    .map((slot) => TIME_SLOT_ROW[slot])
+    .sort((a, b) => a - b)
+    .flatMap((row) => Array.from({ length: DAY_COUNT }, (_, day) => row * DAY_COUNT + day));
+}
+
+export function toApplicationCard(
+  application: TeamApplication,
+  name: string,
+  roles: RoleLookup,
+): Application {
+  const role = roles.get(application.roleCode);
+  return {
+    name,
+    position: role?.name ?? application.roleCode,
+    field: ROLE_LABEL[role?.role ?? 'dev'],
+    hours: application.weeklyAvailableHours ?? 0,
+    availableSlots: toAvailableCells(application.meetingTimeSlots ?? []),
+    answers: [...application.answers]
+      .sort((a, b) => a.displayOrder - b.displayOrder)
+      .map((answer, index) => ({
+        tag: `팀장 질문 ${index + 1}`,
+        question: answer.question,
+        answer: answer.answer,
+      })),
+  };
+}
+
+export function formatAppliedAt(appliedAt: string, now: number = Date.now()) {
+  const time = new Date(appliedAt).getTime();
+  if (Number.isNaN(time)) return '';
+  const elapsed = Math.max(0, now - time);
+  if (elapsed < MINUTE) return '방금';
+  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)}분 전`;
+  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}시간 전`;
+  if (elapsed < 2 * DAY) return '어제';
+  const date = new Date(time);
+  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+}
+
+export function toApplicants(
+  applications: ReceivedTeamApplication[],
+  roles: RoleLookup,
+  now: number = Date.now(),
+): Applicant[] {
+  return [...applications]
+    .filter((application) => application.status === 'PENDING')
+    .sort((a, b) => new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime())
+    .map((application) => ({
+      ...toApplicationCard(application, application.applicantNickname ?? '지원자', roles),
+      id: String(application.applicationId),
+      applicationId: application.applicationId,
+      roleCode: application.roleCode,
+      appliedAt: formatAppliedAt(application.appliedAt, now),
+    }));
+}
+
+export function toMembers(members: TeamMember[], myUserId: number | null): Member[] {
+  return members
+    .filter((member) => member.status === 'ACTIVE')
+    .sort((a, b) => Number(b.role === 'LEADER') - Number(a.role === 'LEADER'))
+    .map((member) => ({
+      id: String(member.teamMemberId),
+      name: member.nickname,
+      role: member.roleName ?? member.primaryRoleName ?? '',
+      field: member.primaryRoleName ?? '',
+      isLeader: member.role === 'LEADER',
+      isMe: myUserId !== null && member.userId === myUserId,
+    }));
+}
+
+export function formatExpiresIn(expiresAt: string, now: number = Date.now()) {
+  const remaining = new Date(expiresAt).getTime() - now;
+  if (Number.isNaN(remaining) || remaining <= 0) return '만료됨';
+  if (remaining < HOUR) return `${Math.max(1, Math.floor(remaining / MINUTE))}분 남음`;
+  return `${Math.floor(remaining / HOUR)}시간 남음`;
+}
