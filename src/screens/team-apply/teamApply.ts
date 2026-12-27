@@ -1,24 +1,20 @@
 import { useMemo, useState } from 'react';
 
-import { ROLE_LABEL, type RoleKey, type Team } from '@/screens/teams';
+import type { RoleKey } from '@/screens/teams';
 
 export const APPLY_DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
 export const APPLY_TIMES = ['오전', '오후', '저녁'] as const;
 export const APPLY_HOURS = [5, 10, 15, 20] as const;
 export const ANSWER_MAX = 300;
 
-const POSITION_LABEL: Record<RoleKey, string> = {
-  dev: '개발자',
-  design: 'UI/UX 디자이너',
-  plan: '기획자',
-  mkt: '마케터',
-};
+export const isRequiredQuestion = (question: ApplyQuestion) => question.required !== false;
 
 export type ApplySlot = {
   id: string;
   role: RoleKey;
   label: string;
   filled: boolean;
+  roleCode?: string;
 };
 
 export type ApplyTeam = {
@@ -31,6 +27,7 @@ export type ApplyQuestion = {
   id: string;
   question: string;
   placeholder?: string;
+  required?: boolean;
 };
 
 export type TeamApplyDraft = {
@@ -49,30 +46,6 @@ export const APPLY_QUESTIONS: ApplyQuestion[] = [
   },
 ];
 
-export function createApplyTeam(team: Team): ApplyTeam {
-  const filledSlots: ApplySlot[] = team.members.map((member) => ({
-    id: `member-${member.id}`,
-    role: member.role,
-    label: member.isLeader ? `팀장 · ${ROLE_LABEL[member.role]}` : POSITION_LABEL[member.role],
-    filled: true,
-  }));
-  const openSlots: ApplySlot[] = team.recruitingRoles.flatMap(
-    ({ role, position, count }, roleIndex) =>
-      Array.from({ length: count }, (_, index) => ({
-        id: `${role}-${roleIndex + 1}-${index + 1}`,
-        role,
-        label: position,
-        filled: false,
-      })),
-  );
-
-  return {
-    id: team.id,
-    name: team.name,
-    slots: [...filledSlots, ...openSlots],
-  };
-}
-
 const EMPTY_DRAFT: TeamApplyDraft = {
   slotId: null,
   answers: {},
@@ -84,8 +57,11 @@ export function useTeamApplyDraft(team: ApplyTeam, questions: ApplyQuestion[]) {
   const [draft, setDraft] = useState<TeamApplyDraft>(EMPTY_DRAFT);
   const slot = team.slots.find((item) => item.id === draft.slotId) ?? null;
   const required = useMemo(() => {
-    const answered = questions.filter((question) => draft.answers[question.id]?.trim()).length;
-    return { done: answered + (draft.hours > 0 ? 1 : 0), total: questions.length + 1 };
+    const requiredQuestions = questions.filter(isRequiredQuestion);
+    const answered = requiredQuestions.filter((question) =>
+      draft.answers[question.id]?.trim(),
+    ).length;
+    return { done: answered + (draft.hours > 0 ? 1 : 0), total: requiredQuestions.length + 1 };
   }, [draft.answers, draft.hours, questions]);
 
   const canContinue = (step: number) => {

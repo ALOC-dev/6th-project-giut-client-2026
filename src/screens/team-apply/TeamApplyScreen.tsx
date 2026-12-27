@@ -33,8 +33,11 @@ type TeamApplyScreenProps = {
   userName?: string;
   onExit: () => void;
   onSubmit?: (draft: TeamApplyDraft) => Promise<void> | void;
+  getSubmitErrorMessage?: (error: unknown) => string | null;
   onDone: () => void;
 };
+
+const DEFAULT_SUBMIT_ERROR = '지원서를 보내지 못했어요. 잠시 후 다시 시도해주세요.';
 
 export function TeamApplyScreen({
   team,
@@ -42,6 +45,7 @@ export function TeamApplyScreen({
   userName = '기웃 사용자',
   onExit,
   onSubmit,
+  getSubmitErrorMessage,
   onDone,
 }: TeamApplyScreenProps) {
   const insets = useSafeAreaInsets();
@@ -157,11 +161,11 @@ export function TeamApplyScreen({
     setSubmitting(true);
     try {
       await onSubmit?.(api.draft);
-    } catch {
+    } catch (error) {
       if (!mountedRef.current) return;
       submitLock.current = false;
       setSubmitting(false);
-      toast.show('지원서를 보내지 못했어요. 잠시 후 다시 시도해주세요.');
+      toast.show(getSubmitErrorMessage?.(error) ?? DEFAULT_SUBMIT_ERROR);
       return;
     }
     if (!mountedRef.current) return;
