@@ -1,7 +1,6 @@
 export {
   createPortfolioItem,
   deletePortfolioItem,
-  getMyPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
   updatePortfolioItem,
@@ -13,7 +12,6 @@ export {
   RepresentativeSaveError,
   useCreatePortfolioItem,
   useDeletePortfolioItem,
-  useMyPortfolioItem,
   useMyPortfolioItems,
   useSavePortfolioShowcase,
   useUpdatePortfolioItem,

@@ -3,7 +3,6 @@ import type { PortfolioItem } from '../../profile/types';
 import {
   createPortfolioItem,
   deletePortfolioItem,
-  getMyPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
   updatePortfolioItem,
@@ -105,15 +104,6 @@ describe('createPortfolioItem', () => {
 
     await expect(createPortfolioItem(request)).resolves.toEqual(item);
     expect(mockedPost).toHaveBeenCalledWith('/api/users/me/portfolio-items', request);
-  });
-});
-
-describe('getMyPortfolioItem', () => {
-  it('requests one of my portfolio items', async () => {
-    mockedGet.mockResolvedValue({ data: item });
-
-    await expect(getMyPortfolioItem(1)).resolves.toEqual(item);
-    expect(mockedGet).toHaveBeenCalledWith('/api/users/me/portfolio-items/1');
   });
 });
 

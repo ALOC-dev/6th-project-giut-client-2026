@@ -18,14 +18,6 @@ export async function getMyPortfolioItems() {
   return response.data.portfolioItems;
 }
 
-// 내 포트폴리오 하나. 공개 여부와 관계없이 조회돼요 (없거나 내 것이 아니면 404)
-export async function getMyPortfolioItem(portfolioItemId: number) {
-  const response = await apiClient.get<PortfolioItem>(
-    `${MY_PORTFOLIO_ITEMS_PATH}/${portfolioItemId}`,
-  );
-  return response.data;
-}
-
 // 포트폴리오 하나를 전체 수정해요. 공개 여부와 순서는 바뀌지 않아요
 export async function updatePortfolioItem(
   portfolioItemId: number,
