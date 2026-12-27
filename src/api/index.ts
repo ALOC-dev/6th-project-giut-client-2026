@@ -4,6 +4,7 @@ export {
   getClosingSoonCompetitions,
   getCompetitionDetail,
   getCompetitions,
+  getTopCompetitions,
   setCompetitionScrap,
   toContest,
   toContestDetail,
@@ -21,6 +22,7 @@ export {
   useClosingSoonCompetitions,
   useClosingSoonPreview,
   useToggleClosingSoonScrap,
+  useTopCompetitions,
 } from './competitionQueries';
 export { API_BASE_URL } from './config';
 export { getApiErrorMessage, type ApiErrorBody } from './errors';

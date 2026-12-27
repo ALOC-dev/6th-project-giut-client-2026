@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getUniversityVerified } from '@/api';
 import { clearQueryCache } from '@/api/queryClient';
+import { clearRecentSearches } from '@/screens/search/recentSearches';
 import {
   AppleSignInError,
   type AppleSignInErrorKind,
@@ -28,6 +29,8 @@ async function getPostLoginRoute(): Promise<'/' | '/student-verify'> {
 async function finishLogin() {
   // 이전에 로그인했던 사람의 데이터가 남아 있지 않게 비워요
   clearQueryCache();
+  // 최근 검색어도 이 기기에 남아 있어서 함께 지워요 (실패해도 로그인은 이어가요)
+  await clearRecentSearches().catch(() => undefined);
   router.replace(await getPostLoginRoute());
 }
 

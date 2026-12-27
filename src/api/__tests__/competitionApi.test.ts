@@ -4,6 +4,7 @@ import {
   getClosingSoonCompetitions,
   getCompetitionDetail,
   getCompetitions,
+  getTopCompetitions,
   setCompetitionScrap,
   toContest,
   toContestDetail,
@@ -300,5 +301,12 @@ describe('competition API', () => {
       params: { page: 0, size: 5 },
       signal,
     });
+  });
+
+  it('loads the top five competitions', async () => {
+    jest.mocked(apiClient.get).mockResolvedValue({ data: [competition] });
+
+    await expect(getTopCompetitions()).resolves.toEqual([toContest(competition)]);
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/top5', { signal: undefined });
   });
 });
