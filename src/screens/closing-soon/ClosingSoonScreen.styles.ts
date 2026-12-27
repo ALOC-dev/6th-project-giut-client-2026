@@ -161,18 +161,23 @@ export const S = StyleSheet.create({
   },
 
   // 공모전 카드
+  // 카드 겉모양. 안에 카드 버튼(왼쪽)과 스크랩 버튼(오른쪽)이 나란히 있어요
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    paddingVertical: space[4],
-    paddingLeft: space[4],
     paddingRight: space[2],
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: color.lineSoft,
     backgroundColor: color.surface,
     ...shadow.card,
+  },
+  cardPress: {
+    flex: 1,
+    paddingVertical: space[4],
+    paddingLeft: space[4],
+    borderRadius: radius.card,
   },
   cardBody: {
     flex: 1,

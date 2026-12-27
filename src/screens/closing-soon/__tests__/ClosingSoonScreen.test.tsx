@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -127,9 +127,32 @@ describe('ClosingSoonScreen', () => {
     await fireEvent.press(getByRole('button', { name: '스크랩' }));
 
     expect(onToggleScrap).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }));
+    // 스크린리더가 스크랩 버튼에 따로 갈 수 있게, 카드 버튼 밖에 있어요
+    expect(
+      within(getByRole('button', { name: /^A, / })).queryByRole('button', { name: '스크랩' }),
+    ).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
     expect(getByRole('button', { name: '스크랩 해제' }).props.accessibilityState).toMatchObject({
       selected: true,
     });
+  });
+
+  it('moves "closing today" to the next day after midnight', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 12, 23, 59, 50) });
+    try {
+      const tomorrow = { ...contest('1', '내일 마감', 0), deadline: '2026-11-13' };
+      const { queryByText, getByText } = await renderScreen({ contests: [tomorrow], total: 1 });
+      expect(queryByText('오늘 마감')).toBeNull();
+      expect(getByText('11.12(목) ~ 11.18(수)')).toBeTruthy();
+
+      await act(async () => {
+        jest.advanceTimersByTime(15_000);
+      });
+
+      expect(getByText('오늘 마감')).toBeTruthy();
+      expect(getByText('11.13(금) ~ 11.19(목)')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

@@ -15,6 +15,7 @@ import {
   toTimelineRows,
   type TimelineRow,
 } from './closingSoon';
+import { useToday } from './useToday';
 
 type ClosingSoonScreenProps = {
   // 지금부터 7일 안에 마감되는 공모전 (받은 페이지를 이어 붙인 것). 아직 못 받았으면 undefined
@@ -43,6 +44,9 @@ export function ClosingSoonScreen({
   onToggleScrap,
   toast,
 }: ClosingSoonScreenProps) {
+  // 자정을 넘기면 "오늘 마감"과 기간을 새 날짜로 다시 그려요
+  const now = useToday();
+
   if (!contests) {
     return (
       <View style={S.screen}>
@@ -60,7 +64,7 @@ export function ClosingSoonScreen({
     );
   }
 
-  const today = toLocalIsoDate();
+  const today = toLocalIsoDate(now);
   const groups = groupByDeadline(contests, today);
   const rows = toTimelineRows(groups);
 
@@ -75,7 +79,7 @@ export function ClosingSoonScreen({
         ListHeaderComponent={
           <View style={S.heading}>
             <Text variant="caption" color="textMuted">
-              {formatClosingSoonPeriod(groups)}
+              {formatClosingSoonPeriod(groups, now)}
             </Text>
             <Text variant="titleXl" accessibilityRole="header">
               {'일주일 내에 마감되는\n공모전 '}
@@ -137,47 +141,51 @@ function TimelineItem({
             오늘 마감
           </Text>
         )}
-        <Press
-          onPress={() => router.push({ pathname: '/contest/[id]', params: { id: contest.id } })}
-          accessibilityRole="button"
-          accessibilityLabel={[
-            contest.title,
-            contest.org,
-            isToday ? '오늘 마감' : `${formatShortDate(date)} 마감`,
-            `${contest.teamCount}팀`,
-            `조회 ${contest.views.toLocaleString()}`,
-          ].join(', ')}
-          style={S.card}
-        >
-          <View style={S.cardBody}>
-            <Text variant="meta" color="textSecondary" numberOfLines={1}>
-              {contest.org}
-            </Text>
-            <Text variant="titleSm" numberOfLines={2}>
-              {contest.title}
-            </Text>
-            <View style={S.metaRow}>
-              <View style={S.meta}>
-                <TeamIcon color={color.textMuted} />
-                <Text variant="meta" color="textMuted">
-                  {contest.teamCount} 팀
-                </Text>
-              </View>
-              <View style={S.meta}>
-                <EyeIcon />
-                <Text variant="meta" color="textMuted">
-                  {contest.views.toLocaleString()}
-                </Text>
+        {/* 스크랩 버튼을 카드 버튼 안에 넣지 않고 옆에 둬요
+            카드 버튼 안에 있으면 스크린리더가 카드를 한 덩어리로 읽어서 스크랩 버튼에 따로 갈 수 없어요 */}
+        <View style={S.card}>
+          <Press
+            onPress={() => router.push({ pathname: '/contest/[id]', params: { id: contest.id } })}
+            accessibilityRole="button"
+            accessibilityLabel={[
+              contest.title,
+              contest.org,
+              isToday ? '오늘 마감' : `${formatShortDate(date)} 마감`,
+              `${contest.teamCount}팀`,
+              `조회 ${contest.views.toLocaleString()}`,
+            ].join(', ')}
+            style={S.cardPress}
+          >
+            <View style={S.cardBody}>
+              <Text variant="meta" color="textSecondary" numberOfLines={1}>
+                {contest.org}
+              </Text>
+              <Text variant="titleSm" numberOfLines={2}>
+                {contest.title}
+              </Text>
+              <View style={S.metaRow}>
+                <View style={S.meta}>
+                  <TeamIcon color={color.textMuted} />
+                  <Text variant="meta" color="textMuted">
+                    {contest.teamCount} 팀
+                  </Text>
+                </View>
+                <View style={S.meta}>
+                  <EyeIcon />
+                  <Text variant="meta" color="textMuted">
+                    {contest.views.toLocaleString()}
+                  </Text>
+                </View>
               </View>
             </View>
-          </View>
+          </Press>
 
           <ScrapCount
             scrapped={scrapped}
             count={contest.scraps}
             onPress={onToggleScrap && (() => onToggleScrap(contest))}
           />
-        </Press>
+        </View>
       </View>
     </View>
   );
