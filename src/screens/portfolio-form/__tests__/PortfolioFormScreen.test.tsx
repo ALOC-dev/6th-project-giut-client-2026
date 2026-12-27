@@ -1,10 +1,11 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { formatSpokenDate, toIsoDate } from '../calendar';
 import { pickPortfolioPhotos } from '../pickPortfolioPhotos';
+import type { PortfolioForm } from '../portfolioForm';
 import { PortfolioFormScreen } from '../PortfolioFormScreen';
 
 // 실제 바텀시트는 제스처 라이브러리를 써서, 테스트에서는 열렸을 때 제목과 내용만 보여줘요
@@ -83,10 +84,15 @@ async function renderScreen({
     localUri.replace('file:///', 'https://cdn.giut.store/'),
   ),
   onSubmit = jest.fn(async () => {}),
+  initialForm,
+  onDelete,
 }: {
   onUploadPhoto?: jest.Mock;
   onSubmit?: jest.Mock;
+  initialForm?: PortfolioForm;
+  onDelete?: jest.Mock;
 } = {}) {
+  const onDeleted = jest.fn();
   const onClose = jest.fn();
   const onDone = jest.fn();
   const onCreateSkill = jest.fn(async (name: string) => ({
@@ -97,8 +103,9 @@ async function renderScreen({
   const screen = await render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
       <PortfolioFormScreen
-        title="새 포트폴리오 추가"
-        submitLabel="등록 완료"
+        title={initialForm ? '포트폴리오 수정' : '새 포트폴리오 추가'}
+        submitLabel={initialForm ? '수정 완료' : '등록 완료'}
+        initialForm={initialForm}
         roleOptions={roleOptions}
         skillOptions={skillOptions}
         onCreateSkill={onCreateSkill}
@@ -106,10 +113,12 @@ async function renderScreen({
         onUploadPhoto={onUploadPhoto}
         onSubmit={onSubmit}
         onDone={onDone}
+        onDelete={onDelete}
+        onDeleted={onDeleted}
       />
     </SafeAreaProvider>,
   );
-  return { ...screen, onClose, onSubmit, onCreateSkill, onUploadPhoto, onDone };
+  return { ...screen, onClose, onSubmit, onCreateSkill, onUploadPhoto, onDone, onDeleted };
 }
 
 async function pickDate(
@@ -460,6 +469,163 @@ describe('PortfolioFormScreen', () => {
         '입력한 내용은 저장되지 않아요',
         expect.any(Array),
       );
+    });
+  });
+
+  describe('modify', () => {
+    const saved: PortfolioForm = {
+      photos: ['https://cdn.giut.store/old.jpg'],
+      title: '기웃',
+      startDate: '2026-03-01',
+      endDate: '2026-06-30',
+      ongoing: false,
+      participation: 'TEAM',
+      teamSize: 5,
+      roleSelection: { primaryKeys: ['dev'], roles: ['FRONTEND_DEVELOPER'] },
+      skills: [skillOptions[0]],
+      description: '팀 매칭 앱',
+      links: ['https://github.com/giut'],
+    };
+    const submit = (screen: Awaited<ReturnType<typeof renderScreen>>) =>
+      screen.getByRole('button', { name: '수정 완료' });
+
+    it('starts filled with the saved values', async () => {
+      const screen = await renderScreen({ initialForm: saved });
+
+      expect(screen.getByText('포트폴리오 수정')).toBeTruthy();
+      expect(screen.getByLabelText('프로젝트명').props.value).toBe('기웃');
+      expect(screen.getByLabelText('링크 1').props.value).toBe('https://github.com/giut');
+    });
+
+    it('turns the button on only after something changes, and off again when changed back', async () => {
+      const screen = await renderScreen({ initialForm: saved });
+      expect(submit(screen).props.accessibilityState).toMatchObject({ disabled: true });
+
+      await fireEvent.changeText(screen.getByLabelText('프로젝트명'), '기웃 앱');
+      expect(submit(screen).props.accessibilityState).toMatchObject({ disabled: false });
+
+      await fireEvent.changeText(screen.getByLabelText('프로젝트명'), '기웃');
+      expect(submit(screen).props.accessibilityState).toMatchObject({ disabled: true });
+    });
+
+    it('asks before leaving only when something changed', async () => {
+      const screen = await renderScreen({ initialForm: saved });
+      expect(mockPreventRemove.enabled).toBe(false);
+
+      await fireEvent.changeText(screen.getByLabelText('프로젝트명'), '기웃 앱');
+      expect(mockPreventRemove.enabled).toBe(true);
+      mockPreventRemove.onPrevent({ repeat: jest.fn() });
+
+      expect(Alert.alert).toHaveBeenCalledWith(
+        '포트폴리오 수정을 그만둘까요?',
+        '수정한 내용은 저장되지 않아요',
+        expect.any(Array),
+      );
+    });
+
+    it('keeps the saved photo, uploads only the new one, and sends everything', async () => {
+      mockedPick.mockResolvedValueOnce(['file:///new.jpg']);
+      const screen = await renderScreen({ initialForm: saved });
+
+      await fireEvent.press(screen.getByRole('button', { name: /^사진 추가/ }));
+      await fireEvent.press(submit(screen));
+
+      expect(screen.onUploadPhoto.mock.calls.map(([uri]) => uri)).toEqual(['file:///new.jpg']);
+      expect(screen.onSubmit).toHaveBeenCalledWith({
+        imageUrls: ['https://cdn.giut.store/old.jpg', 'https://cdn.giut.store/new.jpg'],
+        title: '기웃',
+        caption: '팀 매칭 앱',
+        projectStartDate: '2026-03-01',
+        projectEndDate: '2026-06-30',
+        teamSize: 5,
+        roles: ['FRONTEND_DEVELOPER'],
+        markdownContent: '팀 매칭 앱',
+        skillTagIds: [1],
+        links: ['https://github.com/giut'],
+      });
+      expect(screen.onDone).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays open with a modify message when the request fails', async () => {
+      const onSubmit = jest.fn().mockRejectedValueOnce(new Error('500'));
+      const screen = await renderScreen({ initialForm: saved, onSubmit });
+
+      await fireEvent.changeText(screen.getByLabelText('프로젝트명'), '기웃 앱');
+      await fireEvent.press(submit(screen));
+
+      expect(Alert.alert).toHaveBeenCalledWith('수정하지 못했어요', '잠시 후 다시 시도해 주세요');
+      expect(screen.onDone).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('delete', () => {
+    // 확인 창에서 고른 버튼을 눌러요
+    const chooseInAlert = async (label: string) => {
+      const buttons = (Alert.alert as jest.Mock).mock.calls.at(-1)?.[2] as {
+        text: string;
+        onPress?: () => void;
+      }[];
+      await act(async () => buttons.find(({ text }) => text === label)?.onPress?.());
+    };
+
+    it('shows the delete button only when deleting is possible', async () => {
+      const screen = await renderScreen();
+
+      expect(screen.queryByRole('button', { name: '포트폴리오 삭제' })).toBeNull();
+    });
+
+    it('asks first and does nothing when cancelled', async () => {
+      const onDelete = jest.fn(async () => {});
+      const screen = await renderScreen({ onDelete });
+
+      await fireEvent.press(screen.getByRole('button', { name: '포트폴리오 삭제' }));
+      expect(Alert.alert).toHaveBeenCalledWith(
+        '포트폴리오를 삭제할까요?',
+        '삭제한 포트폴리오는 되돌릴 수 없어요',
+        expect.any(Array),
+      );
+      await chooseInAlert('취소');
+
+      expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    it('deletes and leaves without asking about unsaved changes', async () => {
+      const onDelete = jest.fn(async () => {});
+      const screen = await renderScreen({ onDelete });
+      await fireEvent.changeText(screen.getByLabelText('프로젝트명'), '기웃');
+
+      await fireEvent.press(screen.getByRole('button', { name: '포트폴리오 삭제' }));
+      await chooseInAlert('삭제');
+
+      expect(onDelete).toHaveBeenCalledTimes(1);
+      expect(mockDisablePrevention).toHaveBeenCalled();
+      expect(screen.onDeleted).toHaveBeenCalledTimes(1);
+      expect(screen.onDone).not.toHaveBeenCalled();
+      // 화면이 닫힐 때까지 다른 버튼은 잠겨 있어요
+      for (const name of ['포트폴리오 삭제', '닫기', '등록 완료']) {
+        expect(screen.getByRole('button', { name }).props.accessibilityState).toMatchObject({
+          disabled: true,
+        });
+      }
+    });
+
+    it('stays open when deleting fails', async () => {
+      const onDelete = jest.fn().mockRejectedValueOnce(new Error('500'));
+      const screen = await renderScreen({ onDelete });
+
+      await fireEvent.press(screen.getByRole('button', { name: '포트폴리오 삭제' }));
+      await chooseInAlert('삭제');
+
+      expect(Alert.alert).toHaveBeenLastCalledWith(
+        '삭제하지 못했어요',
+        '잠시 후 다시 시도해 주세요',
+      );
+      expect(screen.onDeleted).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole('button', { name: '포트폴리오 삭제' }).props.accessibilityState,
+      ).toMatchObject({
+        disabled: false,
+      });
     });
   });
 });

@@ -1,2 +1,2 @@
 export { PortfolioFormScreen } from './PortfolioFormScreen';
-export type { PortfolioForm } from './portfolioForm';
+export { toPortfolioForm, type PortfolioForm } from './portfolioForm';
