@@ -7,7 +7,7 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/((?!\\.well-known/).*)",
+      "source": "/teams/:path*",
       "destination": "/"
     }
   ],
