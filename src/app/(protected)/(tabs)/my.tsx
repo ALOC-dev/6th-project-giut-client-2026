@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 
 import { useMyPortfolioItems } from '@/api/portfolio';
 import { useMyProfile } from '@/api/profile';
-import { ErrorView, LoadingView } from '@/components/ui';
+import { ErrorView, LoadingView, useToast } from '@/components/ui';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import {
   getShowcaseItems,
   MOCK_SCRAPS,
@@ -28,6 +29,12 @@ export default function MyPageRoute() {
   const { data: myProfile, isError, refetch } = useMyProfile();
   // 훅은 return보다 먼저 불러야 해서 프로필 확인 전에 불러요
   const portfolio = useMyPortfolioItems();
+
+  // 당겨서 새로고침: 내 프로필과 내 포트폴리오 목록을 다시 받아요
+  const { show: showToast, props: toastProps } = useToast();
+  const { refreshing, onRefresh } = usePullToRefresh([refetch, portfolio.refetch], () =>
+    showToast('새로고침하지 못했어요.'),
+  );
 
   // 프로필과 같은 규칙: 데이터가 있으면 다시 불러오다 실패해도 있던 목록을 보여줘요
   const portfolioStatus: PortfolioSectionStatus = portfolio.data
@@ -71,6 +78,9 @@ export default function MyPageRoute() {
       onPressEditActivity={() => {}}
       onPressScrap={openScrap}
       onOpenProfileCreate={() => router.push('/profile-create')}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      toast={toastProps}
     />
   );
 }

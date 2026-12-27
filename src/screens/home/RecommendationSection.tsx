@@ -57,6 +57,15 @@ export function RecommendationSection({ userName, contests, style }: Recommendat
         </Press>
       </View>
 
+      {/* 추천할 공모전이 없어도 섹션은 남기고 목록 자리에 안내를 보여줘요 */}
+      {displayedContests.length === 0 && (
+        <View style={S.empty}>
+          <Text color="textMuted">
+            {userName ? `${userName}님을 위한 공모전이 아직 없어요` : '추천 공모전이 아직 없어요'}
+          </Text>
+        </View>
+      )}
+
       <View>
         {displayedContests.map((contest, index) => (
           <Fragment key={contest.id}>
@@ -86,6 +95,10 @@ const S = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: space[4],
+  },
+  empty: {
+    paddingVertical: space[8],
+    alignItems: 'center',
   },
   separator: {
     height: 1,
