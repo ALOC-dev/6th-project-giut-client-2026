@@ -1,15 +1,14 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { CaretRightIcon } from 'phosphor-react-native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 
 import { GiutMark } from '@/components/brand/GiutMark';
-import { Press, Text } from '@/components/ui';
-import { CATEGORY_LABEL } from '@/screens/contests/contest';
-import type { ContestDetail } from '@/screens/contests/contestDetail';
+import { ErrorView, LoadingView, Press, Text } from '@/components/ui';
+import { CATEGORY_LABEL, type Contest } from '@/screens/contests/contest';
 import { color, role, space, type RoleName } from '@/theme';
-import { formatDday, formatShortDate, getDday } from '@/utils/date';
+import { formatDday, formatShortDate } from '@/utils/date';
 
 import { S } from './DeadlineSection.styles';
 
@@ -18,24 +17,26 @@ const AUTO_SLIDE_MS = 5000;
 // 포스터 없는 카드 색 순서: 파랑 → 주황 → 초록 → 노랑
 const FALLBACK_ROLES: RoleName[] = ['dev', 'design', 'plan', 'mkt'];
 
-// 오늘(D-DAY)부터 며칠 뒤 마감까지 보여줄지
-const WEEK_RANGE_DAYS = 6;
+const TITLE = '일주일 내 마감';
 
-type DeadlineSectionProps = {
-  contests: ContestDetail[]; // 전체 공모전. 이번 주 마감은 여기서 골라요
+// 배너 카드에 쓰는 값. 목록 API에는 포스터가 없어서 posterUrl은 지금은 늘 비어 있어요
+export type DeadlineContest = Pick<Contest, 'id' | 'title' | 'deadline' | 'category'> & {
+  posterUrl?: string | null;
 };
 
-export function DeadlineSection({ contests: allContests }: DeadlineSectionProps) {
-  // 날짜가 바뀔 때만 다시 골라요. 앱을 켜둔 채 날짜가 넘어가도 마감된 카드가 남지 않아요
-  // (섹션이 5초마다 다시 그려져서 날짜 변경을 금방 알아채요)
-  const todayKey = new Date().toDateString();
-  const contests = useMemo(() => {
-    const today = new Date(todayKey);
-    return allContests.filter((contest) => {
-      const dday = getDday(contest.deadline, today);
-      return dday >= 0 && dday <= WEEK_RANGE_DAYS;
-    });
-  }, [allContests, todayKey]);
+type DeadlineSectionProps = {
+  // 지금부터 7일 안에 마감되는 공모전 (서버가 골라서 마감이 가까운 순서로 줘요)
+  // 아직 못 받았으면 undefined
+  contests: DeadlineContest[] | undefined;
+  isError: boolean; // 받기에 실패했는지
+  onRetry: () => void;
+};
+
+export function DeadlineSection({ contests: loaded, isError, onRetry }: DeadlineSectionProps) {
+  // 서버는 마감일이 있는 공모전만 주지만, 혹시 없으면 D-day를 보여줄 수 없어서 빼요
+  const contests = (loaded ?? []).filter(
+    (contest): contest is DeadlineContest & { deadline: string } => contest.deadline !== null,
+  );
 
   const { width } = useWindowDimensions();
   const cardWidth = width - space[4] * 2;
@@ -78,11 +79,36 @@ export function DeadlineSection({ contests: allContests }: DeadlineSectionProps)
     contest.posterUrl ? null : FALLBACK_ROLES[fallbackCount++ % FALLBACK_ROLES.length],
   );
 
+  // 처음 받는 중이거나 실패했을 때. 카드 자리만큼 높이를 잡아서 받은 뒤에 아래 섹션이 밀리지 않아요
+  if (!loaded) {
+    return (
+      <View style={S.section}>
+        <View style={S.header}>
+          <Text variant="titleLg">{TITLE}</Text>
+        </View>
+        <View style={S.list}>
+          <View style={[S.card, S.statusCard]}>
+            {isError ? (
+              <ErrorView
+                variant="section"
+                title="마감 임박 공모전을 불러오지 못했어요"
+                onRetry={onRetry}
+                retryAccessibilityLabel="마감 임박 공모전 다시 불러오기"
+              />
+            ) : (
+              <LoadingView variant="section" accessibilityLabel="마감 임박 공모전 불러오는 중" />
+            )}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   if (contests.length === 0) {
     return (
       <View style={S.section}>
         <View style={S.header}>
-          <Text variant="titleLg">이번 주 마감</Text>
+          <Text variant="titleLg">{TITLE}</Text>
         </View>
         <View style={S.list}>
           <EmptyCard />
@@ -94,7 +120,7 @@ export function DeadlineSection({ contests: allContests }: DeadlineSectionProps)
   return (
     <View style={S.section}>
       <View style={S.header}>
-        <Text variant="titleLg">이번 주 마감</Text>
+        <Text variant="titleLg">{TITLE}</Text>
         <Text variant="caption" color="textMuted">
           더보기 ›
         </Text>
@@ -206,19 +232,19 @@ export function DeadlineSection({ contests: allContests }: DeadlineSectionProps)
   );
 }
 
-// 이번 주에 마감되는 공모전이 없을 때. 누르면 공모전 목록으로
+// 일주일 내 마감되는 공모전이 없을 때. 누르면 공모전 목록으로
 function EmptyCard() {
   return (
     <Press
       onPress={() => router.navigate('/contest')}
       accessibilityRole="button"
-      accessibilityLabel="이번 주에 마감되는 공고가 없어요. 다른 공모전 둘러보기"
+      accessibilityLabel="일주일 내 마감되는 공고가 없어요. 다른 공모전 둘러보기"
       style={[S.card, S.emptyCard]}
     >
       <GiutMark width={200} color={role.dev.base} style={S.fallbackSymbol} />
 
       <View style={S.emptyContent}>
-        <Text variant="titleXl">{'이번 주에 마감되는\n공고가 없어요'}</Text>
+        <Text variant="titleXl">{'일주일 내 마감되는\n공고가 없어요'}</Text>
         <Text color="textMuted">다른 공모전을 둘러볼까요?</Text>
 
         <View style={S.emptyButton}>
