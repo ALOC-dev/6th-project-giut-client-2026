@@ -29,8 +29,9 @@ export default function PortfolioNewRoute() {
       <ErrorView
         title="입력 항목을 불러오지 못했어요"
         onRetry={() => {
-          // 못 받은 큰 역할만 다시 받아요 (Promise를 돌려주지 않는 함수라 void가 필요 없어요)
-          roles.refetch();
+          // 못 받은 쪽만 다시 받아요
+          // roles.refetch는 useAllProfileRoles가 만든 함수라 Promise를 돌려주지 않아요 (void 불필요)
+          if (!roles.data) roles.refetch();
           if (!skills.data) void skills.refetch();
         }}
         retryAccessibilityLabel="입력 항목 다시 불러오기"
