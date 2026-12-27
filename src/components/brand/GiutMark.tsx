@@ -33,7 +33,8 @@ export function GiutMark({
       height={resolvedHeight}
       viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
       style={style}
-      accessible={accessible}
+      // 웹에서는 false가 SVG 태그 속성으로 그대로 들어가서 경고가 나요. 꺼둘 때는 아예 넘기지 않아요
+      accessible={accessible || undefined}
       accessibilityLabel={accessible ? '기웃' : undefined}
     >
       <Path fill={color} fillRule="evenodd" d={MARK_PATH} />
