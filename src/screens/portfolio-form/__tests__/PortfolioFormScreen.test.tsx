@@ -601,6 +601,12 @@ describe('PortfolioFormScreen', () => {
       expect(mockDisablePrevention).toHaveBeenCalled();
       expect(screen.onDeleted).toHaveBeenCalledTimes(1);
       expect(screen.onDone).not.toHaveBeenCalled();
+      // 화면이 닫힐 때까지 다른 버튼은 잠겨 있어요
+      for (const name of ['포트폴리오 삭제', '닫기', '등록 완료']) {
+        expect(screen.getByRole('button', { name }).props.accessibilityState).toMatchObject({
+          disabled: true,
+        });
+      }
     });
 
     it('stays open when deleting fails', async () => {

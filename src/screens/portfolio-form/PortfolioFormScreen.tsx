@@ -221,8 +221,8 @@ export function PortfolioFormScreen({
       Alert.alert('삭제하지 못했어요', '잠시 후 다시 시도해 주세요');
       return;
     }
-    // 화면이 닫힐 때까지 버튼은 누를 수 없는 채로 두고, 확인 창 없이 나가요
-    busyRef.current = false;
+    // 화면이 닫힐 때까지 모든 버튼을 누를 수 없는 채로 두고(busyRef, deleting 유지), 확인 창 없이 나가요
+    // 이동이 늦어져도 지운 포트폴리오를 다시 수정하거나 삭제할 수 없어요
     setLeaving(true);
     disablePrevention();
     onDeleted?.();
