@@ -26,7 +26,12 @@ const contest = (id: string, title: string, deadline: string | null): DeadlineCo
 describe('DeadlineSection', () => {
   it('shows loading until the list arrives', async () => {
     const { getByLabelText, getByText } = await render(
-      <DeadlineSection contests={undefined} isError={false} onRetry={jest.fn()} />,
+      <DeadlineSection
+        contests={undefined}
+        isError={false}
+        onRetry={jest.fn()}
+        onPressMore={jest.fn()}
+      />,
     );
 
     expect(getByText('일주일 내 마감')).toBeTruthy();
@@ -36,7 +41,7 @@ describe('DeadlineSection', () => {
   it('lets you try again when loading fails', async () => {
     const onRetry = jest.fn();
     const { getByRole, getByText } = await render(
-      <DeadlineSection contests={undefined} isError onRetry={onRetry} />,
+      <DeadlineSection contests={undefined} isError onRetry={onRetry} onPressMore={jest.fn()} />,
     );
 
     expect(getByText('마감 임박 공모전을 불러오지 못했어요')).toBeTruthy();
@@ -46,7 +51,7 @@ describe('DeadlineSection', () => {
 
   it('guides to other contests when nothing closes within a week', async () => {
     const { getByRole } = await render(
-      <DeadlineSection contests={[]} isError={false} onRetry={jest.fn()} />,
+      <DeadlineSection contests={[]} isError={false} onRetry={jest.fn()} onPressMore={jest.fn()} />,
     );
 
     expect(
@@ -55,6 +60,7 @@ describe('DeadlineSection', () => {
   });
 
   it('shows the server list as it is, without picking by date again', async () => {
+    const onPressMore = jest.fn();
     const { getByRole, queryByRole } = await render(
       <DeadlineSection
         contests={[
@@ -66,11 +72,15 @@ describe('DeadlineSection', () => {
         ]}
         isError={false}
         onRetry={jest.fn()}
+        onPressMore={onPressMore}
       />,
     );
 
     expect(getByRole('button', { name: /^오늘 마감 공모전, D-DAY/ })).toBeTruthy();
     expect(getByRole('button', { name: /^7일 뒤 마감 공모전, D-7/ })).toBeTruthy();
     expect(queryByRole('button', { name: /마감일 없는 공모전/ })).toBeNull();
+
+    await fireEvent.press(getByRole('button', { name: '일주일 내 마감 공모전 더보기' }));
+    expect(onPressMore).toHaveBeenCalledTimes(1);
   });
 });

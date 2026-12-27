@@ -35,6 +35,7 @@ export default function HomeRoute() {
       deadlineContests={closingSoon.data?.contests}
       deadlineError={closingSoon.isError}
       onRetryDeadline={() => void closingSoon.refetch()}
+      onOpenClosingSoon={() => router.push('/closing-soon')}
       onOpenContestList={openContestList}
       onOpenOnboarding={openOnboarding}
     />

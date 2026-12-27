@@ -24,6 +24,7 @@ type HomeScreenProps = {
   deadlineContests: DeadlineContest[] | undefined;
   deadlineError: boolean;
   onRetryDeadline: () => void;
+  onOpenClosingSoon: () => void; // 일주일 내 마감 더보기
   // 분야를 넘기면 그 분야 탭으로, 안 넘기면 전체 탭으로 공모전 목록을 열어요
   onOpenContestList: (activityType?: ActivityType) => void;
   onOpenOnboarding?: () => void;
@@ -35,6 +36,7 @@ export function HomeScreen({
   deadlineContests,
   deadlineError,
   onRetryDeadline,
+  onOpenClosingSoon,
   onOpenContestList,
   onOpenOnboarding,
 }: HomeScreenProps) {
@@ -77,6 +79,7 @@ export function HomeScreen({
           contests={deadlineContests}
           isError={deadlineError}
           onRetry={onRetryDeadline}
+          onPressMore={onOpenClosingSoon}
         />
         <CategorySection
           onPressAll={() => onOpenContestList()}

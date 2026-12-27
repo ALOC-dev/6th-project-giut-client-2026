@@ -30,9 +30,15 @@ type DeadlineSectionProps = {
   contests: DeadlineContest[] | undefined;
   isError: boolean; // 받기에 실패했는지
   onRetry: () => void;
+  onPressMore: () => void; // 더보기: 마감 임박 화면으로
 };
 
-export function DeadlineSection({ contests: loaded, isError, onRetry }: DeadlineSectionProps) {
+export function DeadlineSection({
+  contests: loaded,
+  isError,
+  onRetry,
+  onPressMore,
+}: DeadlineSectionProps) {
   // 서버는 마감일이 있는 공모전만 주지만, 혹시 없으면 D-day를 보여줄 수 없어서 빼요
   const contests = (loaded ?? []).filter(
     (contest): contest is DeadlineContest & { deadline: string } => contest.deadline !== null,
@@ -121,9 +127,16 @@ export function DeadlineSection({ contests: loaded, isError, onRetry }: Deadline
     <View style={S.section}>
       <View style={S.header}>
         <Text variant="titleLg">{TITLE}</Text>
-        <Text variant="caption" color="textMuted">
-          더보기 ›
-        </Text>
+        <Press
+          onPress={onPressMore}
+          accessibilityRole="button"
+          accessibilityLabel="일주일 내 마감 공모전 더보기"
+          hitSlop={12}
+        >
+          <Text variant="caption" color="textMuted">
+            더보기 ›
+          </Text>
+        </Press>
       </View>
 
       <ScrollView
