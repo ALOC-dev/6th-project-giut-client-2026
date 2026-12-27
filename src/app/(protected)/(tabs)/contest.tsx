@@ -372,6 +372,7 @@ export default function ContestListRoute() {
   const loadMore = useCallback(() => void loadNextPage(), [loadNextPage]);
   const retryLoadMore = useCallback(() => void loadNextPage(true), [loadNextPage]);
   const openHome = useCallback(() => router.navigate('/'), []);
+  const openSearch = useCallback(() => router.push('/search'), []);
   const openContest = useCallback(
     (contest: Contest) => router.push({ pathname: '/contest/[id]', params: { id: contest.id } }),
     [],
@@ -399,6 +400,7 @@ export default function ContestListRoute() {
       onFilterChange={changeFilter}
       onSortChange={changeSort}
       onPressHome={openHome}
+      onPressSearch={openSearch}
       onToggleSave={toggleBookmark}
       onPressContest={openContest}
     />

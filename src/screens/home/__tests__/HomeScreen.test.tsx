@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { color } from '@/theme';
@@ -25,6 +25,7 @@ describe('HomeScreen', () => {
           deadlineError={false}
           onRetryDeadline={jest.fn()}
           onOpenClosingSoon={jest.fn()}
+          onOpenSearch={jest.fn()}
           refreshing
           onRefresh={onRefresh}
           onOpenContestList={jest.fn()}
@@ -53,6 +54,7 @@ describe('HomeScreen', () => {
           deadlineError={false}
           onRetryDeadline={jest.fn()}
           onOpenClosingSoon={jest.fn()}
+          onOpenSearch={jest.fn()}
           refreshing={false}
           onRefresh={jest.fn()}
           onOpenContestList={jest.fn()}
@@ -62,5 +64,28 @@ describe('HomeScreen', () => {
 
     expect(getByText('기웃님을 위한 추천')).toBeTruthy();
     expect(getByText('기웃님을 위한 공모전이 아직 없어요')).toBeTruthy();
+  });
+
+  it('opens the search screen from the header search button', async () => {
+    const onOpenSearch = jest.fn();
+    const { getByRole } = await render(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <HomeScreen
+          contests={[]}
+          deadlineContests={[]}
+          deadlineError={false}
+          onRetryDeadline={jest.fn()}
+          onOpenClosingSoon={jest.fn()}
+          onOpenSearch={onOpenSearch}
+          refreshing={false}
+          onRefresh={jest.fn()}
+          onOpenContestList={jest.fn()}
+        />
+      </SafeAreaProvider>,
+    );
+
+    await fireEvent.press(getByRole('button', { name: '검색' }));
+
+    expect(onOpenSearch).toHaveBeenCalledTimes(1);
   });
 });

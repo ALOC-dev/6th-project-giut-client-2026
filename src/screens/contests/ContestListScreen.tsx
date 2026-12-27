@@ -132,6 +132,7 @@ export type ContestListScreenProps = {
   savedIds?: string[];
   toast?: ToastProps;
   onPressHome?: () => void;
+  onPressSearch?: () => void;
   onToggleSave?: (c: Contest) => void;
   onPressContest?: (c: Contest) => void;
   onRefresh?: () => void;
@@ -158,6 +159,7 @@ export function ContestListScreen({
   savedIds = [],
   toast,
   onPressHome,
+  onPressSearch,
   onToggleSave,
   onPressContest,
   onRefresh,
@@ -241,7 +243,7 @@ export function ContestListScreen({
       <AppHeader
         onPressLogo={onPressHome}
         onPressNotification={() => undefined}
-        onPressSearch={() => undefined}
+        onPressSearch={onPressSearch ?? (() => undefined)}
         hasUnreadNotification
         style={screenStyles.header}
       />

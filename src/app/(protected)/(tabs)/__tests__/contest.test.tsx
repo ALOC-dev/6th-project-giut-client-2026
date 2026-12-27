@@ -5,11 +5,12 @@ import ContestListRoute from '../contest';
 
 const mockGetCompetitions = jest.fn();
 const mockSetParams = jest.fn();
+const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   router: {
     navigate: jest.fn(),
-    push: jest.fn(),
+    push: (href: unknown) => mockPush(href),
     setParams: (params: unknown) => mockSetParams(params),
   },
   useLocalSearchParams: () => mockParams,
@@ -52,6 +53,7 @@ beforeEach(() => {
   mockGetCompetitions.mockReset();
   mockGetCompetitions.mockResolvedValue(page(3));
   mockSetParams.mockReset();
+  mockPush.mockReset();
   mockParams = {};
 });
 
@@ -139,5 +141,15 @@ describe('ContestListRoute search', () => {
       expect(lastQuery()).toMatchObject({ keyword: undefined, activityType: 'CONTEST' }),
     );
     expect(screen.queryByText("'UX'")).toBeNull();
+  });
+
+  it('opens an empty search screen from the header search button', async () => {
+    mockParams = { activity: 'ALL', keyword: 'UX', key: '1' };
+    const { findByText, getByRole } = await renderRoute();
+    await findByText("'UX'");
+
+    await fireEvent.press(getByRole('button', { name: '검색' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/search');
   });
 });
