@@ -15,7 +15,6 @@ import { S } from './SearchScreen.styles';
 const HIGHLIGHT_RANKS = 3;
 
 type SearchScreenProps = {
-  initialKeyword?: string; // 공모전 탭에서 검색 중에 열면 지금 검색어
   recentSearches: string[];
   onRemoveRecent: (keyword: string) => void;
   onClearRecent: () => void;
@@ -28,7 +27,6 @@ type SearchScreenProps = {
 // 검색 화면. 검색창, 최근 검색, 인기 공모전만 있어요
 // 검색하면 결과는 공모전 탭 목록에서 보여줘요
 export function SearchScreen({
-  initialKeyword = '',
   recentSearches,
   onRemoveRecent,
   onClearRecent,
@@ -38,7 +36,7 @@ export function SearchScreen({
   onBack,
 }: SearchScreenProps) {
   const insets = useSafeAreaInsets();
-  const [keyword, setKeyword] = useState(initialKeyword);
+  const [keyword, setKeyword] = useState('');
 
   const search = (value: string) => {
     const normalized = normalizeKeyword(value);

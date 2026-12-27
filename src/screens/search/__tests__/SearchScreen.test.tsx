@@ -50,10 +50,11 @@ describe('SearchScreen', () => {
     expect(onSearch).toHaveBeenCalledWith('서울시');
   });
 
-  it('opens with the current keyword and clears it', async () => {
-    const { getByLabelText, getByRole } = await renderScreen({ initialKeyword: 'UX' });
+  it('opens empty and clears the typed keyword', async () => {
+    const { getByLabelText, getByRole } = await renderScreen();
 
-    expect(getByLabelText('공모전 검색').props.value).toBe('UX');
+    expect(getByLabelText('공모전 검색').props.value).toBe('');
+    await fireEvent.changeText(getByLabelText('공모전 검색'), 'UX');
     await fireEvent.press(getByRole('button', { name: '검색어 지우기' }));
     expect(getByLabelText('공모전 검색').props.value).toBe('');
   });

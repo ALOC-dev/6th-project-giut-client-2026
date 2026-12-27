@@ -1,3 +1,4 @@
+import { XIcon } from 'phosphor-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CompetitionSort } from '@/api';
 import { ContestCard } from '@/components/contests/ContestCard';
 import { CheckIcon, ChevronIcon } from '@/components/icons';
-import { AppHeader, BottomSheet, Text, Toast, type ToastProps } from '../../components/ui';
+import { AppHeader, BottomSheet, Press, Text, Toast, type ToastProps } from '../../components/ui';
 import { color, useMotion } from '../../theme';
 import {
   ACTIVITY_LABEL,
@@ -111,9 +112,11 @@ function EmptyContests({ title }: { title: string }) {
 }
 
 // 다른 화면에서 특정 탭으로 목록을 열어달라는 요청. key가 바뀔 때마다 한 번 적용해요
+// keyword: 검색 화면에서 검색했을 때의 검색어 (없으면 검색을 풀어요)
 export type ContestActivityRequest = {
   key: string;
   activityType: ActivityType | null;
+  keyword: string | null;
 };
 
 export type ContestListScreenProps = {
@@ -125,6 +128,7 @@ export type ContestListScreenProps = {
   loadMoreError?: boolean;
   loadError?: boolean;
   activityRequest?: ContestActivityRequest;
+  keyword?: string | null; // 지금 검색 중인 검색어
   savedIds?: string[];
   toast?: ToastProps;
   onPressHome?: () => void;
@@ -134,6 +138,8 @@ export type ContestListScreenProps = {
   onLoadMore?: () => void;
   onRetryLoadMore?: () => void;
   onRetry?: () => void;
+  onActivityRequest?: (request: ContestActivityRequest) => void;
+  onClearKeyword?: () => void;
   onActivityTypeChange?: (activityType: ActivityType | null) => void;
   onFilterChange?: (filter: ContestFilter) => void;
   onSortChange?: (sort: CompetitionSort) => void;
@@ -148,6 +154,7 @@ export function ContestListScreen({
   loadMoreError = false,
   loadError = false,
   activityRequest,
+  keyword = null,
   savedIds = [],
   toast,
   onPressHome,
@@ -157,6 +164,8 @@ export function ContestListScreen({
   onLoadMore,
   onRetryLoadMore,
   onRetry,
+  onActivityRequest,
+  onClearKeyword,
   onActivityTypeChange,
   onFilterChange,
   onSortChange,
@@ -173,9 +182,8 @@ export function ContestListScreen({
   }
 
   useEffect(() => {
-    if (!activityRequest) return;
-    onFilterChange?.({ ...EMPTY_FILTER, activityType: activityRequest.activityType });
-  }, [activityRequest, onFilterChange]);
+    if (activityRequest) onActivityRequest?.(activityRequest);
+  }, [activityRequest, onActivityRequest]);
 
   // 선택된 탭이 화면 밖에 있으면 가운데로 스크롤해요
   const tabsRef = useRef<ScrollViewInstance>(null);
@@ -302,9 +310,30 @@ export function ContestListScreen({
         contentContainerStyle={contests.length === 0 ? screenStyles.emptyListContent : undefined}
         ListHeaderComponent={
           <View style={screenStyles.countRow}>
-            <Text variant="body" color="textSecondary">
-              총 <Text variant="bodyStrong">{loading ? '-' : totalCount}</Text>건
-            </Text>
+            {keyword ? (
+              <View style={screenStyles.searchResult}>
+                <Text variant="bodyStrong" numberOfLines={1} style={screenStyles.searchKeyword}>
+                  {`'${keyword}'`}
+                </Text>
+                <Text variant="body" color="textSecondary">
+                  {' '}
+                  검색 결과 <Text variant="bodyStrong">{loading ? '-' : totalCount}</Text>건
+                </Text>
+                <Press
+                  onPress={onClearKeyword}
+                  touchSize={16}
+                  accessibilityRole="button"
+                  accessibilityLabel={`'${keyword}' 검색 취소`}
+                  style={screenStyles.searchClear}
+                >
+                  <XIcon size={14} weight="bold" color={color.textMuted} />
+                </Press>
+              </View>
+            ) : (
+              <Text variant="body" color="textSecondary">
+                총 <Text variant="bodyStrong">{loading ? '-' : totalCount}</Text>건
+              </Text>
+            )}
             <View style={screenStyles.controls}>
               <Pressable
                 onPress={() => setSortOpen(true)}
@@ -346,9 +375,11 @@ export function ContestListScreen({
           ) : (
             <EmptyContests
               title={
-                filterCount > 0 || filter.activityType
-                  ? '해당 조건의 공고가 없어요'
-                  : '아직 공모전이 없어요'
+                keyword
+                  ? `'${keyword}'에 대한 결과가 없어요`
+                  : filterCount > 0 || filter.activityType
+                    ? '해당 조건의 공고가 없어요'
+                    : '아직 공모전이 없어요'
               }
             />
           )
