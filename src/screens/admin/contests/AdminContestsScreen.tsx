@@ -1,0 +1,197 @@
+import { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import {
+  ADMIN_COMPETITION_PAGE_SIZE,
+  useAdminCompetitions,
+  useArchiveAdminCompetition,
+} from '@/api/admin';
+import { getApiErrorMessage } from '@/api/errors';
+import { ErrorView, LoadingView, Text, Toast, useToast } from '@/components/ui';
+import {
+  ACTIVITY_LABEL,
+  ACTIVITY_TABS,
+  CATEGORY_LABEL,
+  CATEGORY_OPTIONS,
+  type ActivityType,
+  type Category,
+} from '@/screens/contests/contest';
+import { color, radius, space } from '@/theme';
+
+import { AdminPageHeader } from '../AdminPageHeader';
+import { AdminConfirmDialog } from '../ui/AdminConfirmDialog';
+import { AdminPagination } from '../ui/AdminPagination';
+import { AdminSearchField } from '../ui/AdminSearchField';
+import { AdminSelect } from '../ui/AdminSelect';
+import { AdminContestTable } from './AdminContestTable';
+import { AdminContestTabs } from './AdminContestTabs';
+import { toAdminContestRow, type AdminContestRow, type AdminContestTab } from './adminContestModel';
+
+const SEARCH_DELAY_MS = 300;
+
+const ACTIVITY_OPTIONS = [...ACTIVITY_TABS, 'NOT_ACTIVITY' as const].map((value) => ({
+  value,
+  label: ACTIVITY_LABEL[value],
+}));
+const CATEGORY_SELECT_OPTIONS = CATEGORY_OPTIONS.map((value) => ({
+  value,
+  label: CATEGORY_LABEL[value],
+}));
+
+// onReview가 없으면 검토하기 버튼을 숨겨요 (검토 창을 붙이기 전)
+export function AdminContestsScreen({ onReview }: { onReview?: (id: number) => void }) {
+  const [tab, setTab] = useState<AdminContestTab>('ALL');
+  const [keywordInput, setKeywordInput] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [activityType, setActivityType] = useState<ActivityType | ''>('');
+  const [category, setCategory] = useState<Category | ''>('');
+  const [page, setPage] = useState(0);
+  const [archiveTarget, setArchiveTarget] = useState<AdminContestRow | null>(null);
+  const [now] = useState(() => new Date());
+  const { show: showToast, props: toastProps } = useToast();
+
+  // 글자를 칠 때마다 요청하지 않게, 입력이 멈추면 검색해요
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setKeyword(keywordInput.trim());
+      setPage(0);
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [keywordInput]);
+
+  const list = useAdminCompetitions({
+    page,
+    size: ADMIN_COMPETITION_PAGE_SIZE,
+    keyword: keyword || undefined,
+    activityType: activityType || undefined,
+    category: category || undefined,
+    publicationStatus: tab === 'ALL' ? undefined : tab,
+  });
+  const archive = useArchiveAdminCompetition();
+
+  const rows = useMemo(
+    () => list.data?.competitions.map((competition) => toAdminContestRow(competition, now)) ?? [],
+    [list.data, now],
+  );
+
+  const changeTab = (next: AdminContestTab) => {
+    setTab(next);
+    setPage(0);
+  };
+
+  const confirmArchive = () => {
+    if (!archiveTarget) return;
+    archive.mutate(archiveTarget.id, {
+      onSuccess: () => {
+        setArchiveTarget(null);
+        showToast('보관했어요.');
+      },
+      onError: (error) => {
+        setArchiveTarget(null);
+        showToast(getApiErrorMessage(error) ?? '보관하지 못했어요. 잠시 후 다시 시도해주세요.');
+      },
+    });
+  };
+
+  return (
+    <>
+      <AdminPageHeader
+        title="공모전 관리"
+        description="AI가 모은 공모전을 검토하고, 직접 등록·수정해요."
+      />
+
+      <View style={styles.card}>
+        <AdminContestTabs value={tab} onChange={changeTab} />
+
+        <View style={styles.filters}>
+          <AdminSearchField
+            value={keywordInput}
+            onChangeText={setKeywordInput}
+            placeholder="공모전 이름이나 주최 기관으로 찾기"
+          />
+          <View style={styles.filter}>
+            <Text variant="caption" color="textBody" style={styles.filterLabel}>
+              활동 유형
+            </Text>
+            <AdminSelect
+              label="활동 유형"
+              value={activityType}
+              options={ACTIVITY_OPTIONS}
+              onChange={(value) => {
+                setActivityType(value);
+                setPage(0);
+              }}
+            />
+          </View>
+          <View style={styles.filter}>
+            <Text variant="caption" color="textBody" style={styles.filterLabel}>
+              분야
+            </Text>
+            <AdminSelect
+              label="분야"
+              value={category}
+              options={CATEGORY_SELECT_OPTIONS}
+              onChange={(value) => {
+                setCategory(value);
+                setPage(0);
+              }}
+            />
+          </View>
+        </View>
+
+        {list.isPending ? (
+          <LoadingView variant="section" accessibilityLabel="공모전 목록을 불러오는 중" />
+        ) : list.isError ? (
+          <ErrorView
+            variant="section"
+            title="공모전 목록을 불러오지 못했어요"
+            body={getApiErrorMessage(list.error) ?? '잠시 후 다시 시도해주세요.'}
+            onRetry={() => void list.refetch()}
+          />
+        ) : rows.length === 0 ? (
+          <View style={styles.empty}>
+            <Text variant="body" color="textMuted">
+              조건에 맞는 공모전이 없어요.
+            </Text>
+          </View>
+        ) : (
+          <View style={list.isPlaceholderData && styles.stale}>
+            <AdminContestTable rows={rows} onReview={onReview} onArchive={setArchiveTarget} />
+            <AdminPagination page={page} totalPages={list.data.totalPages} onChange={setPage} />
+          </View>
+        )}
+      </View>
+
+      <AdminConfirmDialog
+        visible={archiveTarget !== null}
+        title="이 공모전을 보관할까요?"
+        description="앱의 목록과 상세에서 사라져요. 팀·채팅·스크랩·링크 기록은 그대로 남아요."
+        confirmLabel="보관하기"
+        loading={archive.isPending}
+        onConfirm={confirmArchive}
+        onCancel={() => setArchiveTarget(null)}
+      />
+      <Toast {...toastProps} bottom={32} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: radius.lg,
+    backgroundColor: color.surface,
+    overflow: 'hidden',
+  },
+  filters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space[2],
+    paddingHorizontal: space[5],
+    paddingVertical: space[4],
+  },
+  filter: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  filterLabel: { fontWeight: '700' },
+  empty: { alignItems: 'center', justifyContent: 'center', minHeight: 200 },
+  stale: { opacity: 0.6 },
+});
