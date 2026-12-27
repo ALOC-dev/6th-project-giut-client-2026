@@ -1,62 +1,35 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronIcon } from '@/components/icons';
-import { BottomSheet, Button, Press, Text, Toast, useToast } from '@/components/ui';
+import { Press, Text, Toast, useToast } from '@/components/ui';
 import { space, useMotion } from '@/theme';
 
-import { ApplicantDetail } from './ApplicantDetail';
-import { ApplicationPanel, ProgressSteps } from './ApplicationPanel';
 import { styles } from './MyTeamScreen.styles';
-import {
-  ApplicantCards,
-  MemberStrip,
-  MyTeamEmpty,
-  NoApplicants,
-  TeamFilterMenu,
-  TeamRingCard,
-} from './TeamCards';
+import { MyTeamEmpty, TeamFilterMenu, TeamRingCard } from './TeamCards';
 import {
   VISIBLE_TEAM_LIMIT,
   matchesTeamFilter,
   teamPriority,
-  type Applicant,
-  type ApplicantDecision,
-  type Application,
-  type Member,
   type Team,
   type TeamFilter,
 } from './types';
 
 export type MyTeamScreenProps = {
   teams: Team[];
-  application?: Application;
-  applicants?: Applicant[];
-  members?: Member[];
   onBrowseContests: () => void;
-  onOpenTeam?: (team: Team) => void;
+  renderDetail: (team: Team, showToast: (message: string) => void) => ReactNode;
 };
 
-export function MyTeamScreen({
-  teams,
-  application,
-  applicants = [],
-  members = [],
-  onBrowseContests,
-  onOpenTeam,
-}: MyTeamScreenProps) {
+export function MyTeamScreen({ teams, onBrowseContests, renderDetail }: MyTeamScreenProps) {
   const insets = useSafeAreaInsets();
   const { enter } = useMotion();
   const toast = useToast();
   const [filter, setFilter] = useState<TeamFilter>('all');
   const [showAll, setShowAll] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [cancelVisible, setCancelVisible] = useState(false);
-  const [applicantIndex, setApplicantIndex] = useState(0);
-  const [applicantVisible, setApplicantVisible] = useState(false);
-  const [decisions, setDecisions] = useState<Record<string, ApplicantDecision>>({});
 
   const activeTeams = useMemo(() => teams.filter((team) => team.kind !== 'ended'), [teams]);
   const filteredTeams = useMemo(
@@ -152,90 +125,10 @@ export function MyTeamScreen({
 
         {selectedTeam ? (
           <Animated.View key={selectedTeam.id} entering={enter.selectionFadeUp()}>
-            {selectedTeam.kind === 'pending' && application ? (
-              <>
-                <ProgressSteps />
-                <ApplicationPanel
-                  application={application}
-                  onCancel={() => setCancelVisible(true)}
-                />
-              </>
-            ) : null}
-
-            {selectedTeam.kind === 'leader' ? (
-              <>
-                {applicants.length > 0 ? (
-                  <ApplicantCards
-                    applicants={applicants}
-                    onOpen={(index) => {
-                      setApplicantIndex(index);
-                      setApplicantVisible(true);
-                    }}
-                  />
-                ) : (
-                  <NoApplicants />
-                )}
-                {members.length ? (
-                  <MemberStrip members={members} onOpenTeam={() => onOpenTeam?.(selectedTeam)} />
-                ) : null}
-              </>
-            ) : null}
-
-            {selectedTeam.kind === 'member' && members.length ? (
-              <MemberStrip members={members} onOpenTeam={() => onOpenTeam?.(selectedTeam)} />
-            ) : null}
+            {renderDetail(selectedTeam, toast.show)}
           </Animated.View>
         ) : null}
       </ScrollView>
-
-      <ApplicantDetail
-        visible={applicantVisible}
-        applicants={applicants}
-        index={applicantIndex}
-        decisions={decisions}
-        onIndexChange={setApplicantIndex}
-        onClose={() => setApplicantVisible(false)}
-        onDecide={(applicant, decision) =>
-          setDecisions((current) => ({ ...current, [applicant.id]: decision }))
-        }
-        onUndo={(applicant) =>
-          setDecisions((current) => {
-            const next = { ...current };
-            delete next[applicant.id];
-            return next;
-          })
-        }
-      />
-
-      <BottomSheet
-        visible={cancelVisible}
-        title="지원을 취소할까요?"
-        accessibilityLabel="지원 취소 확인"
-        onClose={() => setCancelVisible(false)}
-        footer={
-          <View style={styles.sheetActions}>
-            <Button
-              label="계속 기다리기"
-              variant="secondary"
-              onPress={() => setCancelVisible(false)}
-              style={styles.sheetButton}
-            />
-            <Button
-              label="지원 취소하기"
-              variant="danger"
-              onPress={() => {
-                setCancelVisible(false);
-                toast.show('지원을 취소했어요');
-              }}
-              style={styles.sheetButton}
-            />
-          </View>
-        }
-      >
-        <Text variant="body" color="textSecondary" style={styles.sheetDescription}>
-          {selectedTeam?.name} 팀에 보낸 지원서가 사라지고 되돌릴 수 없어요.
-        </Text>
-      </BottomSheet>
 
       <Toast {...toast.props} bottom={space[3]} />
     </View>

@@ -4,15 +4,17 @@ export type TeamKind = 'pending' | 'leader' | 'member' | 'ended';
 
 export type Team = {
   id: string;
+  teamId: number;
   kind: TeamKind;
   role: string;
   name: string;
   contest: string;
-  filled: string[];
+  filled: number;
   total: number;
+  recruiting: boolean;
+  applicationId?: number;
   newCount?: number;
   dday?: number;
-  myPosition?: string;
 };
 
 export type TeamFilter = 'all' | 'leader' | 'member' | 'pending';
@@ -21,10 +23,13 @@ export type Application = ApplicationCardData;
 
 export type Applicant = Application & {
   id: string;
+  applicationId: number;
+  roleCode: string;
   appliedAt: string;
 };
 
 export type Member = {
+  id: string;
   name: string;
   role: string;
   field: string;

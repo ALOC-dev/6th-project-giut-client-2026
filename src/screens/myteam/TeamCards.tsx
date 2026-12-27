@@ -48,7 +48,7 @@ const FIELD_TONE: Record<string, { base: string; tint: string; text: string }> =
 };
 
 const applicantKeyExtractor = (applicant: Applicant) => applicant.id;
-const memberKeyExtractor = (member: Member) => `${member.name}-${member.role}`;
+const memberKeyExtractor = (member: Member) => member.id;
 
 const FILTER_OPTIONS: { id: TeamFilter; label: string; short: string }[] = [
   { id: 'all', label: '전체', short: '전체' },
@@ -150,8 +150,8 @@ export function TeamRingCard({
   onPress: () => void;
 }) {
   const tone = TEAM_TONE[team.kind];
-  const filled = team.filled.length;
-  const offset = RING_CIRCUMFERENCE * (1 - filled / team.total);
+  const filled = Math.min(team.filled, team.total);
+  const offset = RING_CIRCUMFERENCE * (1 - (team.total > 0 ? filled / team.total : 0));
 
   return (
     <Press
