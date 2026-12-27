@@ -23,6 +23,13 @@ describe('parseTeamInviteUrl', () => {
     expect(parseTeamInviteUrl('/teams/7/invite?token=xyz')).toEqual({ teamId: 7, token: 'xyz' });
   });
 
+  it('안내 페이지의 "앱에서 열기" 버튼이 만드는 앱 주소도 읽어요', () => {
+    expect(parseTeamInviteUrl('giutclient:///teams/16/invite#token=a%2Fb%3D')).toEqual({
+      teamId: 16,
+      token: 'a/b=',
+    });
+  });
+
   it('호스트 대소문자와 끝 슬래시는 신경 쓰지 않아요', () => {
     expect(parseTeamInviteUrl('https://INVITE.dev.giut.store/teams/7/invite/#token=xyz')).toEqual({
       teamId: 7,

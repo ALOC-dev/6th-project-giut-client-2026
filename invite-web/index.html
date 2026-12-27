@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>기웃 팀 초대</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f7f7f8;
+        color: #1b1b1f;
+      }
+      main {
+        width: 100%;
+        max-width: 360px;
+        padding: 32px 24px;
+        box-sizing: border-box;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 22px;
+        line-height: 1.4;
+      }
+      p {
+        margin: 0 0 28px;
+        font-size: 15px;
+        line-height: 1.6;
+        color: #5b5b66;
+      }
+      a.button {
+        display: block;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #1b1b1f;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>기웃 앱에서 열어주세요</h1>
+      <p id="message">
+        팀 초대는 기웃 앱에서 받을 수 있어요.<br />
+        앱이 설치되어 있다면 아래 버튼을 눌러주세요.
+      </p>
+      <a id="open-app" class="button" href="#" hidden>앱에서 열기</a>
+    </main>
+    <script>
+      // 링크를 눌렀는데 앱이 바로 열리지 않았을 때(카카오톡 안 브라우저 등) 보이는 페이지예요
+      // 같은 경로와 토큰을 앱 주소(giutclient://)로 바꿔 앱으로 넘겨요
+      (function () {
+        var match = /^\/teams\/(\d+)\/invite\/?$/.exec(location.pathname);
+        var token = new URLSearchParams(location.hash.slice(1)).get('token');
+        if (!match || !token) {
+          document.getElementById('message').textContent =
+            '초대 링크가 올바르지 않아요. 링크를 다시 받아주세요.';
+          return;
+        }
+        var button = document.getElementById('open-app');
+        button.href =
+          'giutclient:///teams/' + match[1] + '/invite#token=' + encodeURIComponent(token);
+        button.hidden = false;
+      })();
+    </script>
+  </body>
+</html>
