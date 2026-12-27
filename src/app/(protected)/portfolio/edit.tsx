@@ -54,11 +54,17 @@ export default function PortfolioEditRoute() {
     (portfolioItems?.some((item) => item.id === restart.newItemId) ?? false);
   const waitingForNewItem = !hasNewItem && isFetching && !isError;
 
+  // 새로 받은 목록으로 편집을 한 번 시작했는지
+  const [started, setStarted] = useState(false);
+  if (!started && isFetchedAfterMount && !isError && portfolioItems) setStarted(true);
+
   if (!isFetchedAfterMount || waitingForNewItem) {
     return <LoadingView accessibilityLabel="포트폴리오 불러오는 중" />;
   }
-  // 저장해 둔 목록이 있어도 새로 받기에 실패하면 편집하지 않아요
-  if (isError || !portfolioItems) {
+  // 편집을 시작하기 전에 새로 받기에 실패하면, 저장해 둔 목록이 있어도 편집하지 않아요
+  // 시작한 뒤에 뒤에서 다시 받다가 실패하면(앱으로 돌아올 때, 수정·삭제 뒤) 편집하던 화면을 그대로 둬요
+  // 다만 방금 추가한 항목이 든 목록을 못 받았으면 편집하지 않아요 (빠진 목록으로 저장하면 덮어써요)
+  if (!portfolioItems || (isError && (!started || !hasNewItem))) {
     return (
       <ErrorView
         title="포트폴리오를 불러오지 못했어요"

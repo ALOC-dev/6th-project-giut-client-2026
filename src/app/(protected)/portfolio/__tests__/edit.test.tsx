@@ -98,6 +98,18 @@ describe('PortfolioEditRoute', () => {
     expect(queryByText(/편집/)).toBeNull();
   });
 
+  it('keeps the editor open when loading again in the background fails', async () => {
+    query({ data: [{ id: 1, title: 'A' }], isFetchedAfterMount: true });
+    const screen = await render(<PortfolioEditRoute />);
+
+    // 앱으로 돌아오거나 수정·삭제한 뒤 다시 받다가 실패해도, 편집하던 내용이 사라지지 않아요
+    query({ data: [{ id: 1, title: 'A' }], isError: true, isFetchedAfterMount: true });
+    await screen.rerender(<PortfolioEditRoute />);
+
+    expect(screen.getByText('편집: A')).toBeTruthy();
+    expect(screen.queryByText('포트폴리오를 불러오지 못했어요')).toBeNull();
+  });
+
   describe('after adding a portfolio', () => {
     const A = { id: 1, title: 'A' };
     const B = { id: 2, title: 'B' };
