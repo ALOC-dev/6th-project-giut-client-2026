@@ -46,6 +46,7 @@ async function renderScreen(props: Props = {}) {
         onRetry={onRetry}
         hasNextPage={false}
         isFetchingNextPage={false}
+        loadMoreError={false}
         onLoadMore={onLoadMore}
         {...props}
       />
@@ -154,5 +155,22 @@ describe('ClosingSoonScreen', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('stops loading more by itself after a failure and lets you try again', async () => {
+    const { getByTestId, getByRole, getByText, onLoadMore } = await renderScreen({
+      contests: [contest('1', 'A', 0)],
+      total: 30,
+      hasNextPage: true,
+      loadMoreError: true,
+    });
+
+    // 끝에 머물러 있어도 실패한 요청을 되풀이하지 않아요
+    await fireEvent(getByTestId('closing-soon-list'), 'endReached');
+    expect(onLoadMore).not.toHaveBeenCalled();
+
+    expect(getByText('더 불러오지 못했어요')).toBeTruthy();
+    await fireEvent.press(getByRole('button', { name: '마감 임박 공모전 더 불러오기' }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 });

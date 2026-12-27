@@ -26,6 +26,8 @@ type ClosingSoonScreenProps = {
   onRetry: () => void;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  // 다음 페이지 받기에 실패했는지. 실패하면 끝에 닿아도 자동으로 다시 받지 않고 다시 시도 버튼을 보여줘요
+  loadMoreError: boolean;
   onLoadMore: () => void;
   onToggleScrap?: (contest: Contest) => void; // 없으면 스크랩 수만 보여줘요
   toast?: ToastProps; // 스크랩 실패 안내
@@ -40,6 +42,7 @@ export function ClosingSoonScreen({
   onRetry,
   hasNextPage,
   isFetchingNextPage,
+  loadMoreError,
   onLoadMore,
   onToggleScrap,
   toast,
@@ -100,6 +103,13 @@ export function ClosingSoonScreen({
             <View style={S.footer}>
               <ActivityIndicator color={color.brand} accessibilityLabel="더 불러오는 중" />
             </View>
+          ) : loadMoreError ? (
+            <ErrorView
+              variant="section"
+              title="더 불러오지 못했어요"
+              onRetry={onLoadMore}
+              retryAccessibilityLabel="마감 임박 공모전 더 불러오기"
+            />
           ) : undefined
         }
         renderItem={({ item }) => (
@@ -110,7 +120,8 @@ export function ClosingSoonScreen({
           />
         )}
         onEndReached={() => {
-          if (hasNextPage && !isFetchingNextPage) onLoadMore();
+          // 실패한 뒤에는 끝에 머물러 있어도 실패 요청을 되풀이하지 않게, 다시 시도 버튼으로만 받아요
+          if (hasNextPage && !isFetchingNextPage && !loadMoreError) onLoadMore();
         }}
         onEndReachedThreshold={0.5}
       />

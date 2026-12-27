@@ -6,8 +6,15 @@ import { ClosingSoonScreen } from '@/screens/closing-soon';
 
 // 마감 임박 더보기 (홈의 "일주일 내 마감" 더보기에서 열려요)
 export default function ClosingSoonRoute() {
-  const { data, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useClosingSoonCompetitions();
+  const {
+    data,
+    isError,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = useClosingSoonCompetitions();
   const pages = data?.pages;
   const scrappedIds = new Set(pages?.flatMap((page) => page.scrappedIds));
 
@@ -30,6 +37,7 @@ export default function ClosingSoonRoute() {
       onRetry={() => void refetch()}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
+      loadMoreError={isFetchNextPageError}
       onLoadMore={() => void fetchNextPage()}
       onToggleScrap={(contest) => toggleScrap(contest.id, !scrappedIds.has(contest.id))}
       toast={toastProps}
