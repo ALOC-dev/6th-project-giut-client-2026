@@ -248,4 +248,55 @@ describe('PortfolioEditScreen', () => {
     expect(queryByText('새로 생긴 항목')).toBeNull();
     expect(getByText('보관함 1')).toBeTruthy();
   });
+
+  describe('after modifying or deleting from here', () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    const onPressItem = jest.fn();
+    const screen = (list: PortfolioItem[]) => (
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <PortfolioEditScreen
+          items={list}
+          onPressItem={onPressItem}
+          onSave={onSave}
+          onDone={jest.fn()}
+        />
+      </SafeAreaProvider>
+    );
+
+    it('opens the item to modify it', async () => {
+      const { getByRole } = await render(screen(items));
+
+      await fireEvent.press(getByRole('button', { name: '서울 따릉이' }));
+
+      expect(onPressItem).toHaveBeenCalledWith(items[1]);
+    });
+
+    it('shows the modified title right away and keeps what was being edited', async () => {
+      const { getByRole, getByText, queryByText, rerender } = await render(screen(items));
+      await fireEvent.press(getByRole('checkbox', checkbox('ESG 챌린지')));
+
+      await rerender(screen(items.map((it) => (it.id === 2 ? { ...it, title: '따릉이 2' } : it))));
+
+      expect(getByText('따릉이 2')).toBeTruthy();
+      expect(queryByText('서울 따릉이')).toBeNull();
+      expect(getByText('노출 중 3')).toBeTruthy();
+    });
+
+    it('drops a deleted item without counting it as a change, and does not save it', async () => {
+      const { getByRole, getByText, queryByText, rerender } = await render(screen(items));
+      const save = () => getByRole('button', { name: '저장하기' });
+
+      // 대표였던 항목을 삭제했어요
+      await rerender(screen(items.filter((it) => it.id !== 1)));
+
+      expect(queryByText('찾아줘')).toBeNull();
+      expect(getByText('노출 중 1')).toBeTruthy();
+      expect(save().props.accessibilityState).toMatchObject({ disabled: true });
+
+      await fireEvent.press(getByRole('checkbox', checkbox('ESG 챌린지')));
+      await fireEvent.press(save());
+
+      expect(onSave).toHaveBeenCalledWith({ showcaseIds: [2, 3], representativeId: null });
+    });
+  });
 });

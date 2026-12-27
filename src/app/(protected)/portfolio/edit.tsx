@@ -73,6 +73,13 @@ export default function PortfolioEditRoute() {
       key={restart.createdAt}
       items={portfolioItems}
       onPressAdd={() => router.push('/portfolio/new')}
+      // 수정하고 돌아오면 이 화면으로 와요 (삭제해도 마이페이지로 가지 않아요)
+      onPressItem={(item) =>
+        router.push({
+          pathname: '/portfolio/modify/[id]',
+          params: { id: String(item.id), from: 'edit' },
+        })
+      }
       onSave={async (draft) => {
         await saveShowcase(draft);
       }}

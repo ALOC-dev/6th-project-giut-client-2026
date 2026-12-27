@@ -5,15 +5,17 @@ import PortfolioModifyRoute from '../modify/[id]';
 const mockUpdatePortfolio = jest.fn();
 const mockDeletePortfolio = jest.fn();
 const mockDismissTo = jest.fn();
+const mockBack = jest.fn();
+let mockParams: Record<string, string> = { id: '7' };
 let mockPortfolios: Record<string, unknown>;
 jest.mock('expo-router', () => ({
   router: {
-    back: jest.fn(),
+    back: () => mockBack(),
     canGoBack: () => true,
     replace: jest.fn(),
     dismissTo: (href: string) => mockDismissTo(href),
   },
-  useLocalSearchParams: () => ({ id: '7' }),
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/api/portfolio', () => ({
   useMyPortfolioItems: () => mockPortfolios,
@@ -61,6 +63,7 @@ const item = (id: number, title: string) => ({ id, title });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = { id: '7' };
 });
 
 describe('PortfolioModifyRoute', () => {
@@ -135,5 +138,16 @@ describe('PortfolioModifyRoute', () => {
     await render(<PortfolioModifyRoute />);
 
     await expect(mockScreenProps.onDelete()).rejects.toBe(error);
+  });
+
+  it('goes back to the portfolio edit screen after deleting when opened from there', async () => {
+    mockParams = { id: '7', from: 'edit' };
+    mockPortfolios = { data: [item(7, '기웃')], isFetchedAfterMount: true, isError: false };
+    await render(<PortfolioModifyRoute />);
+
+    mockScreenProps.onDeleted();
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockDismissTo).not.toHaveBeenCalled();
   });
 });

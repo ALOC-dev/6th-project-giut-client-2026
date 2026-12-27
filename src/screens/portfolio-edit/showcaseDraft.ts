@@ -48,3 +48,20 @@ export function isShowcaseChanged(initial: ShowcaseDraft, draft: ShowcaseDraft) 
     initial.showcaseIds.some((id, index) => draft.showcaseIds[index] !== id)
   );
 }
+
+// 편집 중에 삭제된 항목을 빼요. 대표였으면 대표도 풀려요
+// 바뀐 게 없으면 받은 상태를 그대로 돌려줘요
+export function keepExistingItems(draft: ShowcaseDraft, existingIds: ReadonlySet<number>) {
+  const showcaseIds = draft.showcaseIds.filter((id) => existingIds.has(id));
+  const representativeId =
+    draft.representativeId !== null && existingIds.has(draft.representativeId)
+      ? draft.representativeId
+      : null;
+  if (
+    showcaseIds.length === draft.showcaseIds.length &&
+    representativeId === draft.representativeId
+  ) {
+    return draft;
+  }
+  return { showcaseIds, representativeId };
+}

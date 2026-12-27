@@ -20,11 +20,14 @@ const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : 
 const leave = () => (router.canGoBack() ? router.back() : router.replace('/my'));
 
 // 포트폴리오 수정
-// 포트폴리오 상세의 수정 버튼과 포트폴리오 편집 화면의 항목에서 열려요
+// 포트폴리오 상세의 수정 버튼과 포트폴리오 편집 화면의 항목(from=edit)에서 열려요
 // 수정은 전체를 바꾸는 요청이라, 저장해 둔 목록이 있어도 화면을 열 때 서버에서 새로 받은 값으로 채워요
 // 다른 기기에서 바꾼 내용을 오래된 값으로 덮어쓰지 않게 하려는 거예요
 export default function PortfolioModifyRoute() {
-  const id = first(useLocalSearchParams<{ id?: string | string[] }>().id);
+  const params = useLocalSearchParams<{ id?: string | string[]; from?: string | string[] }>();
+  const id = first(params.id);
+  // 포트폴리오 편집 화면에서 왔는지 (삭제한 뒤 돌아갈 곳이 달라요)
+  const fromEdit = first(params.from) === 'edit';
   const portfolios = useMyPortfolioItems();
   // 선택지는 한 번 받으면 1시간 동안 저장소에 있어서 프로필 편집을 열어 봤다면 바로 보여요
   const roles = useAllProfileRoles();
@@ -96,7 +99,8 @@ export default function PortfolioModifyRoute() {
         await updatePortfolio({ portfolioItemId: item.id, request });
       }}
       onDone={leave}
-      // 삭제하면 이 화면과 상세 화면을 함께 닫고 마이페이지로 가요
+      // 상세에서 왔으면 이 화면과 상세 화면을 함께 닫고 마이페이지로 가요
+      // 편집 화면에서 왔으면 편집 화면으로 돌아가요 (편집 중이던 공개 설정을 잃지 않게)
       onDelete={async () => {
         setDeleted(true);
         try {
@@ -106,7 +110,7 @@ export default function PortfolioModifyRoute() {
           throw error;
         }
       }}
-      onDeleted={() => router.dismissTo('/my')}
+      onDeleted={() => (fromEdit ? leave() : router.dismissTo('/my'))}
     />
   );
 }

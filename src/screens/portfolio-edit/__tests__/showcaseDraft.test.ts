@@ -3,6 +3,7 @@ import type { PortfolioItem } from '@/api/profile';
 import {
   createShowcaseDraft,
   isShowcaseChanged,
+  keepExistingItems,
   setShowcaseRepresentative,
   toggleShowcase,
 } from '../showcaseDraft';
@@ -82,5 +83,24 @@ describe('isShowcaseChanged', () => {
     expect(isShowcaseChanged(initial, { showcaseIds: [1, 3], representativeId: 3 })).toBe(true);
     expect(isShowcaseChanged(initial, { showcaseIds: [3, 1, 2], representativeId: 3 })).toBe(true);
     expect(isShowcaseChanged(initial, { showcaseIds: [3, 1], representativeId: 1 })).toBe(true);
+  });
+});
+
+describe('keepExistingItems', () => {
+  const draft = { showcaseIds: [1, 2, 3], representativeId: 1 };
+
+  it('removes deleted items and the star with them', () => {
+    expect(keepExistingItems(draft, new Set([2, 3, 4]))).toEqual({
+      showcaseIds: [2, 3],
+      representativeId: null,
+    });
+    expect(keepExistingItems(draft, new Set([1, 3]))).toEqual({
+      showcaseIds: [1, 3],
+      representativeId: 1,
+    });
+  });
+
+  it('gives back the same draft when nothing was deleted', () => {
+    expect(keepExistingItems(draft, new Set([1, 2, 3, 4]))).toBe(draft);
   });
 });

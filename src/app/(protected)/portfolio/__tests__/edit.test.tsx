@@ -5,7 +5,10 @@ import { useMyPortfolioItems } from '@/api/portfolio';
 
 import PortfolioEditRoute from '../edit';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), push: (href: unknown) => mockPush(href) },
+}));
 jest.mock('@tanstack/react-query', () => ({ useMutationState: jest.fn() }));
 jest.mock('@/api/portfolio', () => ({
   portfolioKeys: { create: () => ['portfolio', 'create'] },
@@ -18,7 +21,14 @@ jest.mock('@/screens/portfolio-edit', () => {
   const { Text: MockText } = jest.requireActual<typeof import('react-native')>('react-native');
   const { useState: mockUseState } = jest.requireActual<typeof import('react')>('react');
   return {
-    PortfolioEditScreen: ({ items }: { items: { title: string }[] }) => {
+    PortfolioEditScreen: ({
+      items,
+      onPressItem,
+    }: {
+      items: { title: string }[];
+      onPressItem: (item: { id: number }) => void;
+    }) => {
+      mockOnPressItem = onPressItem;
       const [frozen] = mockUseState(items);
       return <MockText>{`편집: ${frozen.map((item) => item.title).join(', ')}`}</MockText>;
     },
@@ -32,6 +42,7 @@ jest.mock('@/components/ui', () => {
   };
 });
 
+let mockOnPressItem: (item: { id: number }) => void;
 const mockedUseMyPortfolioItems = useMyPortfolioItems as jest.Mock;
 const mockedUseMutationState = useMutationState as jest.Mock;
 
@@ -163,6 +174,18 @@ describe('PortfolioEditRoute', () => {
       await screen.rerender(<PortfolioEditRoute />);
 
       expect(screen.getByText('포트폴리오를 불러오지 못했어요')).toBeTruthy();
+    });
+  });
+
+  it('opens an item to modify it, telling it to come back here', async () => {
+    query({ data: [{ id: 7, title: '기웃' }], isFetchedAfterMount: true });
+    await render(<PortfolioEditRoute />);
+
+    mockOnPressItem({ id: 7 });
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/portfolio/modify/[id]',
+      params: { id: '7', from: 'edit' },
     });
   });
 });
