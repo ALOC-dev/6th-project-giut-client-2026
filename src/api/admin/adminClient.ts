@@ -1,6 +1,8 @@
 import { create, isAxiosError } from 'axios';
 
 import { API_BASE_URL } from '../config';
+import { queryClient } from '../queryClient';
+import { ADMIN_QUERY_ROOT } from './adminQueryKeys';
 import { clearAdminSession, getAdminSession } from './adminSession';
 
 // 관리자 웹 전용 요청 도구
@@ -21,6 +23,7 @@ adminClient.interceptors.request.use((config) => {
 adminClient.interceptors.response.use(undefined, (error: unknown) => {
   if (isAxiosError(error) && error.response?.status === 401 && getAdminSession()) {
     clearAdminSession();
+    queryClient.removeQueries({ queryKey: ADMIN_QUERY_ROOT });
   }
   return Promise.reject(error);
 });

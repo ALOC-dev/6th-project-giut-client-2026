@@ -1,7 +1,9 @@
 import { isAxiosError } from 'axios';
 
 import { getApiErrorStatus } from '../errors';
+import { queryClient } from '../queryClient';
 import { adminClient } from './adminClient';
+import { ADMIN_QUERY_ROOT } from './adminQueryKeys';
 import { clearAdminSession, saveAdminSession, type AdminSession } from './adminSession';
 
 export type AdminLoginRequest = {
@@ -50,6 +52,7 @@ export async function logoutAdmin() {
     // 서버 로그아웃 실패는 화면에서 따로 알리지 않아요
   } finally {
     clearAdminSession();
+    queryClient.removeQueries({ queryKey: ADMIN_QUERY_ROOT });
   }
 }
 
