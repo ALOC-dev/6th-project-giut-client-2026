@@ -26,6 +26,7 @@ import { MAX_DETAIL_ROLES, type RoleOptions } from '@/screens/profile-edit/roles
 import { SkillField } from '@/screens/profile-edit/SkillField';
 import { color, shadow, space } from '@/theme';
 
+import { confirmDelete } from './confirmDelete';
 import { CountedTextInput } from './CountedTextInput';
 import { DatePickerSheet } from './DatePickerSheet';
 import { LinksField } from './LinksField';
@@ -42,6 +43,7 @@ import {
   changeTeamSize,
   createEmptyPortfolioForm,
   hasPortfolioInput,
+  isPortfolioFormChanged,
   MAX_DESCRIPTION_LENGTH,
   MAX_LINKS,
   MAX_PHOTOS,
@@ -60,18 +62,34 @@ const REVEAL_MARGIN = space[6];
 const DESCRIPTION_PLACEHOLDER =
   '- 어떤 문제를 풀려고 했는지 적어 주세요.\n- 내가 맡은 일과 결과(수상, 사용자 수 등)를 적으면 좋아요.';
 
-const LEAVE_TEXT = {
-  title: '포트폴리오 작성을 그만둘까요?',
-  message: '입력한 내용은 저장되지 않아요',
-  cancel: '계속 작성',
+// 추가와 수정에서 다른 안내 문구
+const TEXT = {
+  create: {
+    leave: {
+      title: '포트폴리오 작성을 그만둘까요?',
+      message: '입력한 내용은 저장되지 않아요',
+      cancel: '계속 작성',
+    },
+    submitError: '등록하지 못했어요',
+  },
+  modify: {
+    leave: {
+      title: '포트폴리오 수정을 그만둘까요?',
+      message: '수정한 내용은 저장되지 않아요',
+      cancel: '계속 수정',
+    },
+    submitError: '수정하지 못했어요',
+  },
 };
 
 const alertNeedDetailRole = () =>
   Alert.alert('세부 역할을 먼저 골라 주세요', '직접 입력한 기술은 고른 세부 역할과 함께 등록돼요');
 
 type PortfolioFormScreenProps = {
-  title: string; // 예: 새 포트폴리오 추가
-  submitLabel: string; // 예: 등록 완료
+  title: string; // 예: 새 포트폴리오 추가, 포트폴리오 수정
+  submitLabel: string; // 예: 등록 완료, 수정 완료
+  // 수정할 때 채워 둘 기존 값. 있으면 수정 화면이 돼요 (처음 그려질 때의 값만 써요)
+  initialForm?: PortfolioForm;
   roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
   skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
   // 직접 입력한 기술 스택을 서버에 만들고 받은 태그를 돌려줘요
@@ -80,15 +98,21 @@ type PortfolioFormScreenProps = {
   onClose: () => void; // 닫기(X). 입력한 게 있으면 화면이 나가기 확인 창을 먼저 띄워요
   // 사진 한 장을 압축해서 올리고 받은 주소를 돌려줘요
   onUploadPhoto: (localUri: string) => Promise<string>;
-  // 등록 요청만 해요. 성공하면 onDone으로 화면을 닫아요
+  // 등록(수정) 요청만 해요. 성공하면 onDone으로 화면을 닫아요
+  // 수정은 전체를 바꾸는 요청이라 추가와 같은 모양으로 보내요
   onSubmit: (request: CreatePortfolioItemRequest) => Promise<void>;
   onDone: () => void;
+  // 수정 화면에서만: 삭제 요청만 해요. 성공하면 onDeleted로 화면을 닫아요
+  // 있으면 화면 맨 아래에 삭제 버튼이 보여요
+  onDelete?: () => Promise<void>;
+  onDeleted?: () => void;
 };
 
-// 포트폴리오 추가(나중에 수정) 화면. 입력은 화면 안에서만 바뀌고, 아래 버튼을 눌러야 보내요
+// 포트폴리오 추가, 수정 화면. 입력은 화면 안에서만 바뀌고, 아래 버튼을 눌러야 보내요
 export function PortfolioFormScreen({
   title,
   submitLabel,
+  initialForm,
   roleOptions,
   skillOptions,
   onCreateSkill,
@@ -96,12 +120,20 @@ export function PortfolioFormScreen({
   onUploadPhoto,
   onSubmit,
   onDone,
+  onDelete,
+  onDeleted,
 }: PortfolioFormScreenProps) {
   const insets = useSafeAreaInsets();
-  const [form, setForm] = useState(createEmptyPortfolioForm);
+  // 처음 값은 고정해요. 수정 중에 목록을 새로 받아도 입력이 덮이지 않아요
+  const [initial] = useState(() => initialForm ?? null);
+  const text = initial ? TEXT.modify : TEXT.create;
+  const [form, setForm] = useState(() => initial ?? createEmptyPortfolioForm());
   const update = (change: Partial<PortfolioForm>) =>
     setForm((current) => ({ ...current, ...change }));
-  const canSubmit = canSubmitPortfolio(form);
+  // 추가: 입력한 게 있는지, 수정: 처음 값에서 바뀐 게 있는지
+  const changed = initial ? isPortfolioFormChanged(initial, form) : hasPortfolioInput(form);
+  // 수정은 바꾼 게 있을 때만 보낼 수 있어요
+  const canSubmit = canSubmitPortfolio(form) && changed;
 
   // 앨범을 여는 중에 또 누르면 앨범이 두 번 열리지 않게 막아요
   const picking = useRef(false);
@@ -121,28 +153,29 @@ export function PortfolioFormScreen({
   };
 
   const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  // 보내는 중(등록, 수정, 삭제)에는 다른 버튼과 나가기를 막아요
+  const busy = submitting || deleting;
   // 화면이 다시 그려지기 전에 연달아 눌러도 막을 수 있게 ref로도 들고 있어요
-  const submittingRef = useRef(false);
+  const busyRef = useRef(false);
   // 이미 올린 사진 (휴대폰 안의 경로 → 받은 주소). 등록만 실패했을 때 다시 올리지 않으려고 기억해요
+  // 수정할 때 원래 있던 사진은 이미 서버 주소라 올리지 않아요
   const uploaded = useRef(new Map<string, string>());
 
-  // 입력한 게 있으면 X, 안드로이드 뒤로 가기 모두 확인 창을 먼저 띄워요
+  // 입력한(수정은 바꾼) 게 있으면 X, 안드로이드 뒤로 가기 모두 확인 창을 먼저 띄워요
   // 등록 중에는 나가지 못하게 막아요. 먼저 닫힌 뒤 등록이 끝나면 이전 화면까지 닫히기 때문이에요
   const [leaving, setLeaving] = useState(false);
-  const disablePrevention = usePreventRemove(
-    submitting || (hasPortfolioInput(form) && !leaving),
-    ({ repeat }) => {
-      if (submittingRef.current) return;
-      confirmLeave(() => {
-        setLeaving(true);
-        repeat();
-      }, LEAVE_TEXT);
-    },
-  );
+  const disablePrevention = usePreventRemove(busy || (changed && !leaving), ({ repeat }) => {
+    if (busyRef.current) return;
+    confirmLeave(() => {
+      setLeaving(true);
+      repeat();
+    }, text.leave);
+  });
 
   const handleSubmit = async () => {
-    if (!canSubmit || submittingRef.current) return;
-    submittingRef.current = true;
+    if (!canSubmit || busyRef.current) return;
+    busyRef.current = true;
     setSubmitting(true);
 
     // 1. 고른 사진을 올려요. 하나라도 실패하면 등록하지 않아요
@@ -150,7 +183,7 @@ export function PortfolioFormScreen({
     try {
       imageUrls = await resolvePhotoUrls(form.photos, uploaded.current, onUploadPhoto);
     } catch (error) {
-      submittingRef.current = false;
+      busyRef.current = false;
       setSubmitting(false);
       const { title: alertTitle, message } = getImageUploadErrorText(error);
       Alert.alert(alertTitle, message);
@@ -162,18 +195,42 @@ export function PortfolioFormScreen({
       await onSubmit(toCreatePortfolioItemRequest(form, imageUrls));
     } catch {
       // 실패하면 확인 창 보호는 그대로 두고 다시 누를 수 있게 해요
-      submittingRef.current = false;
+      busyRef.current = false;
       setSubmitting(false);
-      Alert.alert('등록하지 못했어요', '잠시 후 다시 시도해 주세요');
+      Alert.alert(text.submitError, '잠시 후 다시 시도해 주세요');
       return;
     }
 
     // 등록에 성공했을 때만 확인 창 없이 나가요
-    submittingRef.current = false;
+    busyRef.current = false;
     setSubmitting(false);
     setLeaving(true);
     disablePrevention();
     onDone();
+  };
+
+  const runDelete = async () => {
+    if (!onDelete || busyRef.current) return;
+    busyRef.current = true;
+    setDeleting(true);
+    try {
+      await onDelete();
+    } catch {
+      busyRef.current = false;
+      setDeleting(false);
+      Alert.alert('삭제하지 못했어요', '잠시 후 다시 시도해 주세요');
+      return;
+    }
+    // 화면이 닫힐 때까지 버튼은 누를 수 없는 채로 두고, 확인 창 없이 나가요
+    busyRef.current = false;
+    setLeaving(true);
+    disablePrevention();
+    onDeleted?.();
+  };
+
+  const handleDelete = () => {
+    if (busyRef.current) return;
+    confirmDelete(() => void runDelete());
   };
 
   // 지금 열린 날짜 고르기 (시작일 / 종료일)
@@ -197,10 +254,10 @@ export function PortfolioFormScreen({
       <View style={S.topBar}>
         <Press
           onPress={onClose}
-          disabled={submitting}
+          disabled={busy}
           accessibilityRole="button"
           accessibilityLabel="닫기"
-          accessibilityState={{ disabled: submitting }}
+          accessibilityState={{ disabled: busy }}
           style={S.closeButton}
         >
           <XIcon size={24} color={color.ink} />
@@ -325,6 +382,21 @@ export function PortfolioFormScreen({
               }
             />
           </FormField>
+
+          {onDelete && (
+            <Press
+              onPress={handleDelete}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel="포트폴리오 삭제"
+              accessibilityState={{ disabled: busy, busy: deleting }}
+              style={S.deleteButton}
+            >
+              <Text variant="label" color="danger">
+                {deleting ? '삭제하는 중' : '포트폴리오 삭제'}
+              </Text>
+            </Press>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -336,7 +408,7 @@ export function PortfolioFormScreen({
       >
         <Button
           label={submitLabel}
-          disabled={!canSubmit}
+          disabled={!canSubmit || deleting}
           loading={submitting}
           onPress={() => void handleSubmit()}
           // 파란 그림자는 버튼이 파란색일 때만 (꺼진 회색 버튼에는 없음)
@@ -400,6 +472,11 @@ const S = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: color.lineSoft,
     backgroundColor: color.surface,
+  },
+  deleteButton: {
+    minHeight: CLOSE_BUTTON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   submitButton: {
     ...shadow.brand,
