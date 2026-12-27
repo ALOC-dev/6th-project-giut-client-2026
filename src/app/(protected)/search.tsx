@@ -16,9 +16,11 @@ export default function SearchRoute() {
       topContests={top.data}
       onSearch={(keyword) => {
         recent.add(keyword);
-        // 결과는 공모전 탭 "전체"에서 보여줘요. navigate라서 이 화면은 닫히고 탭으로 돌아가요
+        // 결과는 공모전 탭 "전체"에서 보여줘요
+        // navigate는 탭 화면을 새로 쌓아서, 검색할수록 뒤로 가기(스와이프)가 끝없이 쌓여요
+        // dismissTo로 이 화면을 닫고 아래에 있던 탭 화면으로 돌아가요
         // key: 같은 검색어로 다시 검색해도 목록이 새 요청으로 알아보도록 매번 바꿔요
-        router.navigate({
+        router.dismissTo({
           pathname: '/contest',
           params: { activity: 'ALL', keyword, key: String(Date.now()) },
         });
