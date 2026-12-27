@@ -6,8 +6,11 @@ import type { PortfolioItem } from '../../profile/types';
 import { profileKeys } from '../../profile/profileQueries';
 import {
   createPortfolioItem,
+  deletePortfolioItem,
+  getMyPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
+  updatePortfolioItem,
   updatePortfolioShowcase,
 } from '../portfolioApi';
 import {
@@ -15,18 +18,27 @@ import {
   PortfolioOrderError,
   RepresentativeSaveError,
   useCreatePortfolioItem,
+  useDeletePortfolioItem,
+  useMyPortfolioItem,
   useMyPortfolioItems,
   useSavePortfolioShowcase,
+  useUpdatePortfolioItem,
 } from '../portfolioQueries';
 
 jest.mock('../portfolioApi', () => ({
   createPortfolioItem: jest.fn(),
+  deletePortfolioItem: jest.fn(),
+  getMyPortfolioItem: jest.fn(),
+  updatePortfolioItem: jest.fn(),
   getMyPortfolioItems: jest.fn(),
   updatePortfolioShowcase: jest.fn(),
   setRepresentativePortfolio: jest.fn(),
 }));
 
 const mockedCreatePortfolioItem = createPortfolioItem as jest.Mock;
+const mockedDeletePortfolioItem = deletePortfolioItem as jest.Mock;
+const mockedGetMyPortfolioItem = getMyPortfolioItem as jest.Mock;
+const mockedUpdatePortfolioItem = updatePortfolioItem as jest.Mock;
 const mockedGetMyPortfolioItems = getMyPortfolioItems as jest.Mock;
 const mockedUpdatePortfolioShowcase = updatePortfolioShowcase as jest.Mock;
 const mockedSetRepresentativePortfolio = setRepresentativePortfolio as jest.Mock;
@@ -388,5 +400,112 @@ describe('useCreatePortfolioItem', () => {
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: portfolioKeys.mine() });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.me() });
+  });
+});
+
+describe('useMyPortfolioItem', () => {
+  it('loads one of my portfolio items', async () => {
+    mockedGetMyPortfolioItem.mockResolvedValue(item);
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useMyPortfolioItem(1), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual(item));
+    expect(mockedGetMyPortfolioItem).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('useUpdatePortfolioItem / useDeletePortfolioItem', () => {
+  const stored: PortfolioItem[] = [
+    { ...item, id: 1, title: 'A' },
+    { ...item, id: 2, title: 'B' },
+  ];
+  const request = {
+    imageUrls: [],
+    title: 'A2',
+    caption: '설명',
+    projectStartDate: null,
+    projectEndDate: null,
+    teamSize: 1,
+    roles: ['FRONTEND_DEVELOPER'],
+    markdownContent: '설명',
+    skillTagIds: [],
+    links: [],
+  };
+
+  // 새로 받는 건 끝나지 않게 둬서, 바로 바뀐 저장소 값만 봐요
+  beforeEach(() => {
+    mockedGetMyPortfolioItems.mockReturnValue(new Promise(() => {}));
+  });
+
+  it('shows the updated item right away in the stored list and item', async () => {
+    const updated = { ...item, id: 1, title: 'A2' };
+    mockedUpdatePortfolioItem.mockResolvedValue(updated);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(portfolioKeys.mine(), stored);
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useUpdatePortfolioItem(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ portfolioItemId: 1, request });
+    });
+
+    expect(mockedUpdatePortfolioItem).toHaveBeenCalledWith(1, request);
+    expect(
+      queryClient.getQueryData<PortfolioItem[]>(portfolioKeys.mine())?.map(({ title }) => title),
+    ).toEqual(['A2', 'B']);
+    expect(queryClient.getQueryData(portfolioKeys.mineItem(1))).toEqual(updated);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: portfolioKeys.mine() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.me() });
+  });
+
+  it('keeps the stored list when the update fails, and loads it again', async () => {
+    mockedUpdatePortfolioItem.mockRejectedValue(new Error('400'));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(portfolioKeys.mine(), stored);
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useUpdatePortfolioItem(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ portfolioItemId: 1, request }).catch(() => {});
+    });
+
+    expect(queryClient.getQueryData(portfolioKeys.mine())).toEqual(stored);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: portfolioKeys.mine() });
+  });
+
+  it('removes the deleted item right away and only reloads the list', async () => {
+    mockedDeletePortfolioItem.mockResolvedValue(undefined);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(portfolioKeys.mine(), stored);
+    queryClient.setQueryData(portfolioKeys.mineItem(1), stored[0]);
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useDeletePortfolioItem(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(1);
+    });
+
+    expect(mockedDeletePortfolioItem).toHaveBeenCalledWith(1);
+    expect(
+      queryClient.getQueryData<PortfolioItem[]>(portfolioKeys.mine())?.map(({ id }) => id),
+    ).toEqual([2]);
+    expect(queryClient.getQueryData(portfolioKeys.mineItem(1))).toBeUndefined();
+    // 지운 항목의 단건은 다시 받지 않아요 (404)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: portfolioKeys.mine(), exact: true });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.me() });
+  });
+
+  it('keeps the item when the delete fails', async () => {
+    mockedDeletePortfolioItem.mockRejectedValue(new Error('500'));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(portfolioKeys.mine(), stored);
+    const { result } = await renderHook(() => useDeletePortfolioItem(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync(1).catch(() => {});
+    });
+
+    expect(queryClient.getQueryData(portfolioKeys.mine())).toEqual(stored);
   });
 });

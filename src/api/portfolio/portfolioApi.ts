@@ -7,6 +7,7 @@ import type {
   PortfolioItemListResponse,
   PortfolioShowcaseResponse,
   RepresentativePortfolioResponse,
+  UpdatePortfolioItemRequest,
 } from './types';
 
 const MY_PORTFOLIO_ITEMS_PATH = '/api/users/me/portfolio-items';
@@ -15,6 +16,32 @@ const MY_PORTFOLIO_ITEMS_PATH = '/api/users/me/portfolio-items';
 export async function getMyPortfolioItems() {
   const response = await apiClient.get<PortfolioItemListResponse>(MY_PORTFOLIO_ITEMS_PATH);
   return response.data.portfolioItems;
+}
+
+// 내 포트폴리오 하나. 공개 여부와 관계없이 조회돼요 (없거나 내 것이 아니면 404)
+export async function getMyPortfolioItem(portfolioItemId: number) {
+  const response = await apiClient.get<PortfolioItem>(
+    `${MY_PORTFOLIO_ITEMS_PATH}/${portfolioItemId}`,
+  );
+  return response.data;
+}
+
+// 포트폴리오 하나를 전체 수정해요. 공개 여부와 순서는 바뀌지 않아요
+export async function updatePortfolioItem(
+  portfolioItemId: number,
+  request: UpdatePortfolioItemRequest,
+) {
+  const response = await apiClient.put<PortfolioItem>(
+    `${MY_PORTFOLIO_ITEMS_PATH}/${portfolioItemId}`,
+    request,
+  );
+  return response.data;
+}
+
+// 포트폴리오 하나를 지워요. 서버가 남은 항목의 공개 순서를 다시 정리하고,
+// 지운 항목이 대표였으면 대표 없는 상태가 돼요
+export async function deletePortfolioItem(portfolioItemId: number) {
+  await apiClient.delete(`${MY_PORTFOLIO_ITEMS_PATH}/${portfolioItemId}`);
 }
 
 // 포트폴리오를 하나 추가해요

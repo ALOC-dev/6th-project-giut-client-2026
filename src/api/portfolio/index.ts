@@ -1,7 +1,10 @@
 export {
   createPortfolioItem,
+  deletePortfolioItem,
+  getMyPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
+  updatePortfolioItem,
   updatePortfolioShowcase,
 } from './portfolioApi';
 export {
@@ -9,8 +12,11 @@ export {
   PortfolioOrderError,
   RepresentativeSaveError,
   useCreatePortfolioItem,
+  useDeletePortfolioItem,
+  useMyPortfolioItem,
   useMyPortfolioItems,
   useSavePortfolioShowcase,
+  useUpdatePortfolioItem,
 } from './portfolioQueries';
 export type { PortfolioShowcaseChange } from './portfolioQueries';
 export type {
@@ -18,4 +24,5 @@ export type {
   PortfolioItemListResponse,
   PortfolioShowcaseResponse,
   RepresentativePortfolioResponse,
+  UpdatePortfolioItemRequest,
 } from './types';

@@ -5,17 +5,22 @@ import type { PortfolioItem } from '../profile/types';
 
 import {
   createPortfolioItem,
+  deletePortfolioItem,
+  getMyPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
+  updatePortfolioItem,
   updatePortfolioShowcase,
 } from './portfolioApi';
 import { placeNewShowcaseItem } from './showcaseOrder';
-import type { CreatePortfolioItemRequest } from './types';
+import type { CreatePortfolioItemRequest, UpdatePortfolioItemRequest } from './types';
 
 // 저장소에서 포트폴리오 데이터를 찾는 이름표
 export const portfolioKeys = {
   all: ['portfolio'] as const,
   mine: () => [...portfolioKeys.all, 'me'] as const,
+  // 내 포트폴리오 하나. mine() 아래에 있어서 목록을 새로 받을 때 함께 새로 받아요
+  mineItem: (portfolioItemId: number) => [...portfolioKeys.mine(), portfolioItemId] as const,
   // 포트폴리오 추가 요청. 편집 화면이 추가가 끝난 걸 알아채는 데 써요
   create: () => [...portfolioKeys.all, 'create'] as const,
 };
@@ -142,6 +147,64 @@ export function useCreatePortfolioItem() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
+  });
+}
+
+// 내 포트폴리오 하나 (수정 화면)
+// 수정은 전체를 덮어써서, 화면을 열 때 서버에서 새로 받은 내용으로 시작해요
+export function useMyPortfolioItem(portfolioItemId: number) {
+  return useQuery({
+    queryKey: portfolioKeys.mineItem(portfolioItemId),
+    queryFn: () => getMyPortfolioItem(portfolioItemId),
+  });
+}
+
+// 포트폴리오 하나를 수정해요
+// 성공하면 저장소의 목록과 단건을 서버가 준 항목으로 바로 바꿔서 상세 화면, 마이페이지에 곧바로 보여요
+// 끝나면 성공이든 실패든 내 포트폴리오와 내 프로필을 새로 받아요
+export function useUpdatePortfolioItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      portfolioItemId,
+      request,
+    }: {
+      portfolioItemId: number;
+      request: UpdatePortfolioItemRequest;
+    }) => updatePortfolioItem(portfolioItemId, request),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<PortfolioItem[]>(portfolioKeys.mine(), (items) =>
+        items?.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      queryClient.setQueryData(portfolioKeys.mineItem(updated.id), updated);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
+  });
+}
+
+// 포트폴리오 하나를 지워요
+// 성공하면 저장소의 목록에서 바로 빼고, 단건 데이터는 지워요
+// 끝나면 성공이든 실패든 내 포트폴리오 목록과 내 프로필(포트폴리오 수, 공개 수)을 새로 받아요
+export function useDeletePortfolioItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (portfolioItemId: number) => deletePortfolioItem(portfolioItemId),
+    onSuccess: (_, portfolioItemId) => {
+      queryClient.setQueryData<PortfolioItem[]>(portfolioKeys.mine(), (items) =>
+        items?.filter((item) => item.id !== portfolioItemId),
+      );
+      queryClient.removeQueries({ queryKey: portfolioKeys.mineItem(portfolioItemId) });
+    },
+    onSettled: () => {
+      // 목록만 새로 받아요 (exact). 지운 항목의 단건까지 다시 받으면 404가 나요
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine(), exact: true });
       void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
     },
   });
