@@ -2,7 +2,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { profileKeys } from '../profile/profileQueries';
 
-import { applyTeam, createTeam, getCompetitionTeams, getTeamDetail, setTeamScrap } from './teamApi';
+import {
+  applyTeam,
+  approveApplication,
+  cancelApplication,
+  createTeam,
+  createTeamInviteLink,
+  getCompetitionTeams,
+  getMyApplications,
+  getMyTeams,
+  getTeamApplications,
+  getTeamDetail,
+  getTeamInviteLinks,
+  getTeamMembers,
+  rejectApplication,
+  revokeTeamInviteLink,
+  setTeamScrap,
+} from './teamApi';
 import type { ApplyTeamRequest, TeamDetail, TeamSummary } from './types';
 
 export const COMPETITION_TEAM_PAGE_SIZE = 10;
@@ -13,7 +29,14 @@ export const teamKeys = {
   competitionList: (competitionId: number) =>
     [...teamKeys.competitionLists(), competitionId] as const,
   detail: (teamId: number) => [...teamKeys.all, 'detail', teamId] as const,
+  mine: () => [...teamKeys.all, 'mine'] as const,
+  myApplications: () => [...teamKeys.all, 'myApplications'] as const,
+  applications: (teamId: number) => [...teamKeys.all, 'applications', teamId] as const,
+  members: (teamId: number) => [...teamKeys.all, 'members', teamId] as const,
+  inviteLinks: (teamId: number) => [...teamKeys.all, 'inviteLinks', teamId] as const,
 };
+
+type QueryOptions = { enabled?: boolean };
 
 export type CompetitionTeam = {
   summary: TeamSummary;
@@ -75,6 +98,7 @@ export function useCreateTeam() {
         queryKey: teamKeys.competitionList(team.competitionId),
       });
       void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
     },
   });
 }
@@ -124,7 +148,119 @@ export function useSetTeamScrap() {
 type ApplyTeamVariables = { teamId: number; request: ApplyTeamRequest };
 
 export function useApplyTeam() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ teamId, request }: ApplyTeamVariables) => applyTeam(teamId, request),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
+    },
+  });
+}
+
+export function useMyTeams() {
+  return useQuery({
+    queryKey: teamKeys.mine(),
+    queryFn: ({ signal }) => getMyTeams(signal),
+  });
+}
+
+export function useMyApplications() {
+  return useQuery({
+    queryKey: teamKeys.myApplications(),
+    queryFn: ({ signal }) => getMyApplications(signal),
+  });
+}
+
+export function useTeamApplications(teamId: number, { enabled = true }: QueryOptions = {}) {
+  return useQuery({
+    queryKey: teamKeys.applications(teamId),
+    queryFn: ({ signal }) => getTeamApplications(teamId, signal),
+    enabled,
+  });
+}
+
+export function useTeamMembers(teamId: number, { enabled = true }: QueryOptions = {}) {
+  return useQuery({
+    queryKey: teamKeys.members(teamId),
+    queryFn: ({ signal }) => getTeamMembers(teamId, signal),
+    enabled,
+  });
+}
+
+export function useTeamInviteLinks(teamId: number, { enabled = true }: QueryOptions = {}) {
+  return useQuery({
+    queryKey: teamKeys.inviteLinks(teamId),
+    queryFn: ({ signal }) => getTeamInviteLinks(teamId, signal),
+    enabled,
+  });
+}
+
+type CancelApplicationVariables = { teamId: number; applicationId: number };
+
+export function useCancelApplication() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, applicationId }: CancelApplicationVariables) =>
+      cancelApplication(teamId, applicationId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
+    },
+  });
+}
+
+export type ApplicationDecision = 'approve' | 'reject';
+
+type DecideApplicationVariables = {
+  teamId: number;
+  applicationId: number;
+  roleCode: string;
+  decision: ApplicationDecision;
+};
+
+export function useDecideApplication() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, applicationId, roleCode, decision }: DecideApplicationVariables) =>
+      decision === 'approve'
+        ? approveApplication(teamId, applicationId, roleCode)
+        : rejectApplication(teamId, applicationId),
+    onSuccess: (_data, { teamId, decision }) => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      if (decision === 'approve') {
+        void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
+        void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
+      }
+    },
+  });
+}
+
+type InviteLinkVariables = { teamId: number; roleCode: string };
+
+export function useCreateTeamInviteLink() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, roleCode }: InviteLinkVariables) =>
+      createTeamInviteLink(teamId, roleCode),
+    onSuccess: (_link, { teamId }) => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.inviteLinks(teamId) });
+    },
+  });
+}
+
+type RevokeInviteLinkVariables = { teamId: number; inviteLinkId: number };
+
+export function useRevokeTeamInviteLink() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, inviteLinkId }: RevokeInviteLinkVariables) =>
+      revokeTeamInviteLink(teamId, inviteLinkId),
+    onSuccess: (_data, { teamId }) => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.inviteLinks(teamId) });
+    },
   });
 }

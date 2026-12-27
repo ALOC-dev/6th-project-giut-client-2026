@@ -1,9 +1,19 @@
 import { apiClient } from '../../client';
 import {
   applyTeam,
+  approveApplication,
+  cancelApplication,
   createTeam,
+  createTeamInviteLink,
   getCompetitionTeams,
+  getMyApplications,
+  getMyTeams,
+  getTeamApplications,
   getTeamDetail,
+  getTeamInviteLinks,
+  getTeamMembers,
+  rejectApplication,
+  revokeTeamInviteLink,
   setTeamScrap,
 } from '../teamApi';
 import type { CreateTeamRequest, CreateTeamResponse } from '../types';
@@ -126,5 +136,66 @@ describe('applyTeam', () => {
 
     await expect(applyTeam(7, applyRequest)).resolves.toEqual(application);
     expect(mockedPost).toHaveBeenCalledWith('/api/teams/7/applications', applyRequest);
+  });
+});
+
+describe('my team requests', () => {
+  it('unwraps my teams, my applications, received applications and members', async () => {
+    mockedGet
+      .mockResolvedValueOnce({ data: { teams: [{ teamId: 1 }] } })
+      .mockResolvedValueOnce({ data: { applications: [{ applicationId: 2 }] } })
+      .mockResolvedValueOnce({ data: { teamId: 7, applications: [{ applicationId: 3 }] } })
+      .mockResolvedValueOnce({ data: { teamId: 7, members: [{ teamMemberId: 4 }] } });
+
+    await expect(getMyTeams()).resolves.toEqual([{ teamId: 1 }]);
+    await expect(getMyApplications()).resolves.toEqual([{ applicationId: 2 }]);
+    await expect(getTeamApplications(7)).resolves.toEqual([{ applicationId: 3 }]);
+    await expect(getTeamMembers(7)).resolves.toEqual([{ teamMemberId: 4 }]);
+
+    expect(mockedGet.mock.calls.map(([url]) => url)).toEqual([
+      '/api/teams/me',
+      '/api/teams/applications/me',
+      '/api/teams/7/applications',
+      '/api/teams/7/members',
+    ]);
+  });
+
+  it('cancels, approves and rejects an application', async () => {
+    mockedDelete.mockResolvedValue({ data: undefined });
+    mockedPost.mockResolvedValue({ data: {} });
+
+    await cancelApplication(7, 3);
+    await approveApplication(7, 3, 'BACKEND_DEVELOPER');
+    await rejectApplication(7, 3);
+
+    expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7/applications/3');
+    expect(mockedPost).toHaveBeenNthCalledWith(1, '/api/teams/7/applications/3/approve', {
+      roleCode: 'BACKEND_DEVELOPER',
+    });
+    expect(mockedPost).toHaveBeenNthCalledWith(2, '/api/teams/7/applications/3/reject', {});
+  });
+});
+
+describe('team invite links', () => {
+  it('lists, creates and revokes invite links', async () => {
+    const summary = {
+      inviteLinkId: 5,
+      roleCode: 'UI_UX_DESIGNER',
+      expiresAt: '2026-12-28T00:00:00Z',
+    };
+    const created = { ...summary, inviteUrl: 'https://giut.app/invite/abc' };
+    mockedGet.mockResolvedValue({ data: [summary] });
+    mockedPost.mockResolvedValue({ data: created });
+    mockedDelete.mockResolvedValue({ data: undefined });
+
+    await expect(getTeamInviteLinks(7)).resolves.toEqual([summary]);
+    await expect(createTeamInviteLink(7, 'UI_UX_DESIGNER')).resolves.toEqual(created);
+    await revokeTeamInviteLink(7, 5);
+
+    expect(mockedGet).toHaveBeenCalledWith('/api/teams/7/invite-links', { signal: undefined });
+    expect(mockedPost).toHaveBeenCalledWith('/api/teams/7/invite-links', {
+      roleCode: 'UI_UX_DESIGNER',
+    });
+    expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7/invite-links/5');
   });
 });

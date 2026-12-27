@@ -1,3 +1,5 @@
+import type { PrimaryRoleCode } from '../profile/types';
+
 export type TeamActivityMode = 'ONLINE' | 'OFFLINE' | 'HYBRID';
 export type TeamMeetingPlace = 'CAMPUS' | 'SEOUL' | 'METROPOLITAN_AREA' | 'ANYWHERE';
 export type TeamCollaborationTool = 'DISCORD' | 'ZOOM' | 'GOOGLE_MEET' | 'NOTION' | 'SLACK';
@@ -137,4 +139,62 @@ export type TeamApplication = {
   answers: TeamApplicationAnswer[];
   weeklyAvailableHours: number | null;
   meetingTimeSlots: TeamMeetingTimeSlot[];
+};
+
+export type TeamMemberRole = 'LEADER' | 'MEMBER';
+
+export type MyTeam = {
+  teamId: number;
+  competitionId: number;
+  leaderUserId: number;
+  name: string;
+  activityMode: TeamActivityMode;
+  maxMemberCount: number;
+  currentMemberCount: number;
+  status: TeamStatus;
+  createdAt: string;
+  myRole: TeamMemberRole;
+  myRoleCode: string | null;
+  competitionTitle: string;
+  pendingApplicationCount: number;
+};
+
+export type AppliedTeam = {
+  name: string;
+  status: TeamStatus;
+  currentMemberCount: number;
+  maxMemberCount: number;
+  competitionId: number;
+  competitionTitle: string;
+};
+
+export type MyTeamApplication = TeamApplication & {
+  team: AppliedTeam | null;
+};
+
+export type ReceivedTeamApplication = TeamApplication & {
+  applicantNickname: string | null;
+};
+
+export type TeamMember = {
+  teamMemberId: number;
+  userId: number;
+  nickname: string;
+  role: TeamMemberRole;
+  roleCode: string | null;
+  roleName: string | null;
+  primaryRole: PrimaryRoleCode | null;
+  primaryRoleName: string | null;
+  status: 'ACTIVE' | 'LEFT' | 'KICKED';
+  joinedAt: string;
+};
+
+export type TeamInviteLinkSummary = {
+  inviteLinkId: number;
+  roleCode: string;
+  expiresAt: string;
+};
+
+export type TeamInviteLink = TeamInviteLinkSummary & {
+  inviteUrl: string;
 };
