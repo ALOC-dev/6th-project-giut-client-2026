@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileKeys } from '../profile/profileQueries';
 
 import {
+  acceptTeamInvite,
   applyTeam,
   approveApplication,
   cancelApplication,
@@ -15,6 +16,7 @@ import {
   getTeamDetail,
   getTeamInviteLinks,
   getTeamMembers,
+  previewTeamInvite,
   rejectApplication,
   revokeTeamInviteLink,
   setTeamScrap,
@@ -34,6 +36,8 @@ export const teamKeys = {
   applications: (teamId: number) => [...teamKeys.all, 'applications', teamId] as const,
   members: (teamId: number) => [...teamKeys.all, 'members', teamId] as const,
   inviteLinks: (teamId: number) => [...teamKeys.all, 'inviteLinks', teamId] as const,
+  invitePreview: (teamId: number, token: string) =>
+    [...teamKeys.all, 'invitePreview', teamId, token] as const,
 };
 
 type QueryOptions = { enabled?: boolean };
@@ -261,6 +265,38 @@ export function useRevokeTeamInviteLink() {
       revokeTeamInviteLink(teamId, inviteLinkId),
     onSuccess: (_data, { teamId }) => {
       void queryClient.invalidateQueries({ queryKey: teamKeys.inviteLinks(teamId) });
+    },
+  });
+}
+
+// 초대 미리보기. 링크 상태(만료·사용)는 실패 코드로 오니 다시 시도하지 않아요
+export function useTeamInvitePreview(
+  teamId: number,
+  token: string,
+  { enabled = true }: QueryOptions = {},
+) {
+  return useQuery({
+    queryKey: teamKeys.invitePreview(teamId, token),
+    queryFn: ({ signal }) => previewTeamInvite(teamId, token, signal),
+    enabled,
+    retry: false,
+    // 들어올 때마다 합류 가능 여부를 새로 확인해요
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+type AcceptTeamInviteVariables = { teamId: number; token: string };
+
+export function useAcceptTeamInvite() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, token }: AcceptTeamInviteVariables) => acceptTeamInvite(teamId, token),
+    onSuccess: ({ teamId }) => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
     },
   });
 }

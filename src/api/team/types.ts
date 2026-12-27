@@ -198,3 +198,20 @@ export type TeamInviteLinkSummary = {
 export type TeamInviteLink = TeamInviteLinkSummary & {
   inviteUrl: string;
 };
+
+// POST /api/teams/{teamId}/invite-links/preview 응답
+export type TeamInvitePreview = {
+  teamId: number;
+  teamName: string;
+  roleCode: string;
+  expiresAt: string;
+  // 지금 이 사용자가 합류할 수 있는지 (모집 상태·정원·참여 이력은 수락할 때 다시 검사해요)
+  joinable: boolean;
+};
+
+// POST /api/teams/{teamId}/invite-links/accept 응답
+export type TeamInviteJoin = {
+  teamId: number;
+  teamMemberId: number;
+  roleCode: string;
+};
