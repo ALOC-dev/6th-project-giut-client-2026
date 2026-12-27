@@ -18,18 +18,25 @@ export {
   ADMIN_COMPETITION_PAGE_SIZE,
   archiveAdminCompetition,
   getAdminCompetitions,
+  reviewAdminCompetition,
+  updateAdminCompetition,
+  type ReviewDecision,
+  type UpsertAdminCompetitionRequest,
 } from './adminCompetitionApi';
 export {
   adminCompetitionKeys,
   useAdminCompetitionCount,
   useAdminCompetitions,
   useArchiveAdminCompetition,
+  useReviewAdminCompetition,
+  type ReviewAdminCompetitionInput,
 } from './adminCompetitionQueries';
 export type {
   AdminCompetition,
   AdminCompetitionList,
   AdminCompetitionListParams,
   AdminCompetitionUrl,
+  CompetitionParticipationType,
   CompetitionUrlType,
   PublicationStatus,
   RegistrationSource,

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import {
   ADMIN_COMPETITION_PAGE_SIZE,
+  type AdminCompetition,
   useAdminCompetitions,
   useArchiveAdminCompetition,
 } from '@/api/admin';
@@ -23,6 +24,7 @@ import { AdminConfirmDialog } from '../ui/AdminConfirmDialog';
 import { AdminPagination } from '../ui/AdminPagination';
 import { AdminSearchField } from '../ui/AdminSearchField';
 import { AdminSelect } from '../ui/AdminSelect';
+import { AdminContestReviewDrawer } from './AdminContestReviewDrawer';
 import { AdminContestTable } from './AdminContestTable';
 import { AdminContestTabs } from './AdminContestTabs';
 import { toAdminContestRow, type AdminContestRow, type AdminContestTab } from './adminContestModel';
@@ -38,8 +40,7 @@ const CATEGORY_SELECT_OPTIONS = CATEGORY_OPTIONS.map((value) => ({
   label: CATEGORY_LABEL[value],
 }));
 
-// onReview가 없으면 검토하기 버튼을 숨겨요 (검토 창을 붙이기 전)
-export function AdminContestsScreen({ onReview }: { onReview?: (id: number) => void }) {
+export function AdminContestsScreen() {
   const [tab, setTab] = useState<AdminContestTab>('ALL');
   const [keywordInput, setKeywordInput] = useState('');
   const [keyword, setKeyword] = useState('');
@@ -47,6 +48,7 @@ export function AdminContestsScreen({ onReview }: { onReview?: (id: number) => v
   const [category, setCategory] = useState<Category | ''>('');
   const [page, setPage] = useState(0);
   const [archiveTarget, setArchiveTarget] = useState<AdminContestRow | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<AdminCompetition | null>(null);
   const [now] = useState(() => new Date());
   const { show: showToast, props: toastProps } = useToast();
 
@@ -73,6 +75,11 @@ export function AdminContestsScreen({ onReview }: { onReview?: (id: number) => v
     () => list.data?.competitions.map((competition) => toAdminContestRow(competition, now)) ?? [],
     [list.data, now],
   );
+
+  const openReview = (id: number) => {
+    const competition = list.data?.competitions.find((item) => item.id === id);
+    if (competition) setReviewTarget(competition);
+  };
 
   const changeTab = (next: AdminContestTab) => {
     setTab(next);
@@ -156,7 +163,7 @@ export function AdminContestsScreen({ onReview }: { onReview?: (id: number) => v
           </View>
         ) : (
           <View style={list.isPlaceholderData && styles.stale}>
-            <AdminContestTable rows={rows} onReview={onReview} onArchive={setArchiveTarget} />
+            <AdminContestTable rows={rows} onReview={openReview} onArchive={setArchiveTarget} />
             <AdminPagination page={page} totalPages={list.data.totalPages} onChange={setPage} />
           </View>
         )}
@@ -171,6 +178,17 @@ export function AdminContestsScreen({ onReview }: { onReview?: (id: number) => v
         onConfirm={confirmArchive}
         onCancel={() => setArchiveTarget(null)}
       />
+      {reviewTarget ? (
+        <AdminContestReviewDrawer
+          key={reviewTarget.id}
+          competition={reviewTarget}
+          onClose={() => setReviewTarget(null)}
+          onDone={(decision) => {
+            setReviewTarget(null);
+            showToast(decision === 'APPROVE' ? '승인하고 게시했어요.' : '반려했어요.');
+          }}
+        />
+      ) : null}
       <Toast {...toastProps} bottom={32} />
     </>
   );

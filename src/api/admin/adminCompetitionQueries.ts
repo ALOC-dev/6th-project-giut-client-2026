@@ -1,6 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { archiveAdminCompetition, getAdminCompetitions } from './adminCompetitionApi';
+import {
+  archiveAdminCompetition,
+  getAdminCompetitions,
+  reviewAdminCompetition,
+  updateAdminCompetition,
+  type ReviewDecision,
+  type UpsertAdminCompetitionRequest,
+} from './adminCompetitionApi';
 import type { AdminCompetitionListParams, PublicationStatus } from './adminCompetitionTypes';
 import { ADMIN_QUERY_ROOT } from './adminQueryKeys';
 
@@ -40,5 +47,30 @@ export function useArchiveAdminCompetition() {
   return useMutation({
     mutationFn: archiveAdminCompetition,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminCompetitionKeys.all }),
+  });
+}
+
+export type ReviewAdminCompetitionInput = {
+  competitionId: number;
+  decision: ReviewDecision;
+  reason?: string;
+  // 검토하면서 고친 내용. 있으면 먼저 저장하고 검토해요
+  changes?: UpsertAdminCompetitionRequest;
+};
+
+export function useReviewAdminCompetition() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      competitionId,
+      decision,
+      reason,
+      changes,
+    }: ReviewAdminCompetitionInput) => {
+      if (changes) await updateAdminCompetition(competitionId, changes);
+      return reviewAdminCompetition(competitionId, decision, reason);
+    },
+    // 저장만 되고 검토가 실패해도 목록을 새로 받아야 해서, 성공·실패 모두 새로 고쳐요
+    onSettled: () => queryClient.invalidateQueries({ queryKey: adminCompetitionKeys.all }),
   });
 }
