@@ -124,12 +124,7 @@ export function useSetTeamScrap() {
 type ApplyTeamVariables = { teamId: number; request: ApplyTeamRequest };
 
 export function useApplyTeam() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({ teamId, request }: ApplyTeamVariables) => applyTeam(teamId, request),
-    onSuccess: (_application, { teamId }) => {
-      void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
-    },
   });
 }
