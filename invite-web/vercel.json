@@ -8,7 +8,7 @@
   "rewrites": [
     {
       "source": "/((?!\\.well-known/).*)",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ],
   "headers": [
