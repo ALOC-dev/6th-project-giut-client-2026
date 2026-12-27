@@ -131,7 +131,7 @@ describe('toApplicationCard', () => {
     });
   });
 
-  it('falls back to the role code and zero hours', () => {
+  it('falls back to the role code and keeps missing hours empty', () => {
     const card = toApplicationCard(
       { ...application, roleCode: 'NEW_ROLE', weeklyAvailableHours: null, meetingTimeSlots: [] },
       '루매',
@@ -141,7 +141,7 @@ describe('toApplicationCard', () => {
     expect(card).toMatchObject({
       position: 'NEW_ROLE',
       field: '개발',
-      hours: 0,
+      hours: null,
       availableSlots: [],
     });
   });

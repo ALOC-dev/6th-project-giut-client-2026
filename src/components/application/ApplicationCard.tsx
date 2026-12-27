@@ -34,7 +34,7 @@ export type ApplicationCardData = {
   name: string;
   position: string;
   field: string;
-  hours: number;
+  hours: number | null;
   availableSlots: number[];
   answers: ApplicationAnswer[];
 };
@@ -128,9 +128,17 @@ export function ApplicationCard({
           <Text variant="badge" color="textMuted" style={styles.statLabel}>
             참여 시간
           </Text>
-          <HoursGauge hours={application.hours} />
-          <Text variant="label" style={styles.hoursText}>
-            {application.hours >= 20 ? '주 20시간 이상' : `주 ${application.hours}시간`}
+          <HoursGauge hours={application.hours ?? 0} />
+          <Text
+            variant="label"
+            color={application.hours === null ? 'textMuted' : undefined}
+            style={styles.hoursText}
+          >
+            {application.hours === null
+              ? '입력하지 않았어요'
+              : application.hours >= 20
+                ? '주 20시간 이상'
+                : `주 ${application.hours}시간`}
           </Text>
         </View>
         <View

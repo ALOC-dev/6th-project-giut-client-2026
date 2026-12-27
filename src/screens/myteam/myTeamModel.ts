@@ -81,7 +81,7 @@ export function toApplicationCard(
     name,
     position: role?.name ?? application.roleCode,
     field: ROLE_LABEL[role?.role ?? 'dev'],
-    hours: application.weeklyAvailableHours ?? 0,
+    hours: application.weeklyAvailableHours ?? null,
     availableSlots: toAvailableCells(application.meetingTimeSlots ?? []),
     answers: [...application.answers]
       .sort((a, b) => a.displayOrder - b.displayOrder)
