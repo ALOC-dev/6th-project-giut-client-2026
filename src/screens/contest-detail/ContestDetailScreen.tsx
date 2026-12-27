@@ -37,6 +37,7 @@ type ContestDetailScreenProps = {
   teamsStatus?: 'loading' | 'error' | 'ready';
   onRetryTeams?: () => void;
   onToggleTeamBookmark: (team: Team) => void;
+  onApplyOwnTeam: () => void;
   bookmarked: boolean;
   toast?: ToastProps;
   onToggleBookmark: () => void;
@@ -51,6 +52,7 @@ export function ContestDetailScreen({
   teamsStatus = 'ready',
   onRetryTeams,
   onToggleTeamBookmark,
+  onApplyOwnTeam,
   bookmarked,
   toast,
   onToggleBookmark,
@@ -197,7 +199,11 @@ export function ContestDetailScreen({
                   retryAccessibilityLabel="모집 중인 팀 다시 불러오기"
                 />
               ) : (
-                <RecruitingTeamList teams={teams} onToggleBookmark={onToggleTeamBookmark} />
+                <RecruitingTeamList
+                  teams={teams}
+                  onToggleBookmark={onToggleTeamBookmark}
+                  onApplyOwnTeam={onApplyOwnTeam}
+                />
               )}
             </ContestDetailSection>
           </ContestDetailPanel>

@@ -81,4 +81,12 @@ describe('toRecruitingTeam', () => {
     expect(team.description).toBe('');
     expect(team.recruitEndDate).toBe('9999-12-31');
   });
+
+  it('marks the team as mine only when I lead it', () => {
+    const team = { summary, detail: null };
+
+    expect(toRecruitingTeam(team, contest, roles, 12).isMine).toBe(true);
+    expect(toRecruitingTeam(team, contest, roles, 15).isMine).toBe(false);
+    expect(toRecruitingTeam(team, contest, roles).isMine).toBe(false);
+  });
 });

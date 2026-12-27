@@ -71,6 +71,7 @@ export function toRecruitingTeam(
   { summary, detail }: CompetitionTeam,
   contest: { id: string; deadline: string | null },
   roles: RoleLookup,
+  myUserId: number | null = null,
 ): Team {
   const teamId = String(summary.teamId);
   const roleOf = (code: string | null) => (code ? roles.get(code)?.role : undefined);
@@ -123,6 +124,7 @@ export function toRecruitingTeam(
   return {
     id: teamId,
     bookmarked: summary.scrapped,
+    isMine: myUserId !== null && summary.leaderUserId === myUserId,
     contestId: contest.id,
     name: summary.name,
     capacity: summary.maxMemberCount,
