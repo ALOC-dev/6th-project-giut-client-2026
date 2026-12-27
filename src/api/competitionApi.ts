@@ -187,6 +187,17 @@ export async function setCompetitionScrap(
   return response.data.scrapped;
 }
 
+const toCompetitionPage = (data: PublicCompetitionListResponse): CompetitionPage => ({
+  contests: data.competitions.map(toContest),
+  scrappedIds: data.competitions
+    .filter((competition) => competition.scrapped)
+    .map((competition) => String(competition.id)),
+  page: data.page,
+  totalElements: data.totalElements,
+  totalPages: data.totalPages,
+  hasNext: data.hasNext,
+});
+
 export async function getCompetitions({
   page = 0,
   size = COMPETITION_PAGE_SIZE,
@@ -197,15 +208,27 @@ export async function getCompetitions({
     params: { page, size, ...params },
     signal,
   });
+  return toCompetitionPage(response.data);
+}
 
-  return {
-    contests: response.data.competitions.map(toContest),
-    scrappedIds: response.data.competitions
-      .filter((competition) => competition.scrapped)
-      .map((competition) => String(competition.id)),
-    page: response.data.page,
-    totalElements: response.data.totalElements,
-    totalPages: response.data.totalPages,
-    hasNext: response.data.hasNext,
-  };
+export type ClosingSoonParams = {
+  page?: number;
+  size?: number;
+  category?: Category;
+  signal?: AbortSignal;
+};
+
+// 마감 임박 공모전
+// 모집 중이고 지금부터 7일 안에 마감되는 공모전을 마감이 가까운 순서로 줘요 (달력상 이번 주가 아니에요)
+export async function getClosingSoonCompetitions({
+  page = 0,
+  size = COMPETITION_PAGE_SIZE,
+  signal,
+  ...params
+}: ClosingSoonParams = {}): Promise<CompetitionPage> {
+  const response = await apiClient.get<PublicCompetitionListResponse>(
+    '/api/competitions/closing-soon',
+    { params: { page, size, ...params }, signal },
+  );
+  return toCompetitionPage(response.data);
 }

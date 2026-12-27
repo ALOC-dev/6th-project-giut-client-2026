@@ -1,6 +1,7 @@
 import { apiClient } from '../client';
 import {
   COMPETITION_PAGE_SIZE,
+  getClosingSoonCompetitions,
   getCompetitionDetail,
   getCompetitions,
   setCompetitionScrap,
@@ -271,6 +272,33 @@ describe('competition API', () => {
         views: contest.views,
         scraps: contest.scraps,
       });
+    });
+  });
+
+  it('loads closing-soon competitions page by page', async () => {
+    const signal = new AbortController().signal;
+    jest.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        competitions: [competition, { ...competition, id: 32, scrapped: true }],
+        page: 0,
+        size: 5,
+        totalElements: 7,
+        totalPages: 2,
+        hasNext: true,
+      },
+    });
+
+    await expect(getClosingSoonCompetitions({ size: 5, signal })).resolves.toEqual({
+      contests: [toContest(competition), toContest({ ...competition, id: 32 })],
+      scrappedIds: ['32'],
+      page: 0,
+      totalElements: 7,
+      totalPages: 2,
+      hasNext: true,
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/closing-soon', {
+      params: { page: 0, size: 5 },
+      signal,
     });
   });
 });
