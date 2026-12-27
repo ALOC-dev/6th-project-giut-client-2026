@@ -9,7 +9,7 @@ import { color, radius, space, text } from '@/theme';
 import { getDday } from '@/utils/date';
 
 import { CategorySection } from './CategorySection';
-import { DeadlineSection } from './DeadlineSection';
+import { DeadlineSection, type DeadlineContest } from './DeadlineSection';
 import { InterestBanner } from './InterestBanner';
 import { RecommendationSection } from './RecommendationSection';
 
@@ -19,7 +19,12 @@ const RECOMMEND_COUNT = 3;
 
 type HomeScreenProps = {
   userName?: string; // 프로필이 없으면 undefined
-  contests: ContestDetail[];
+  contests: ContestDetail[]; // 추천에 쓰는 목업. TODO: 추천 API가 생기면 교체
+  // 일주일 내 마감 배너 (아직 못 받았으면 undefined)
+  deadlineContests: DeadlineContest[] | undefined;
+  deadlineError: boolean;
+  onRetryDeadline: () => void;
+  onOpenClosingSoon: () => void; // 일주일 내 마감 더보기
   // 분야를 넘기면 그 분야 탭으로, 안 넘기면 전체 탭으로 공모전 목록을 열어요
   onOpenContestList: (activityType?: ActivityType) => void;
   onOpenOnboarding?: () => void;
@@ -28,6 +33,10 @@ type HomeScreenProps = {
 export function HomeScreen({
   userName,
   contests,
+  deadlineContests,
+  deadlineError,
+  onRetryDeadline,
+  onOpenClosingSoon,
   onOpenContestList,
   onOpenOnboarding,
 }: HomeScreenProps) {
@@ -65,8 +74,13 @@ export function HomeScreen({
         </View>
       )}
       <ScrollView>
-        {/* 이번 주 마감 공모전은 섹션 안에서 고르고, 없으면 안내 카드를 보여줘요 */}
-        <DeadlineSection contests={contests} />
+        {/* 일주일 내 마감 공모전. 없으면 안내 카드를 보여줘요 */}
+        <DeadlineSection
+          contests={deadlineContests}
+          isError={deadlineError}
+          onRetry={onRetryDeadline}
+          onPressMore={onOpenClosingSoon}
+        />
         <CategorySection
           onPressAll={() => onOpenContestList()}
           onPressCategory={onOpenContestList}

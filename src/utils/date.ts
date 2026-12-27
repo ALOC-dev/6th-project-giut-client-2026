@@ -18,6 +18,13 @@ export function formatDday(endDate: string) {
   return `D-${dday}`;
 }
 
+// 이 기기 날짜로 'YYYY-MM-DD' (days: 며칠 뒤)
+export function toLocalIsoDate(base: Date = new Date(), days = 0) {
+  const date = new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 // '2026-11-10' → '11.10'

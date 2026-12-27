@@ -1,0 +1,140 @@
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
+import { useCallback, useEffect, useRef } from 'react';
+
+import {
+  COMPETITION_PAGE_SIZE,
+  getClosingSoonCompetitions,
+  setCompetitionScrap,
+  type CompetitionPage,
+} from './competitionApi';
+import { subscribeCompetitionChange, type CompetitionChange } from './competitionEvents';
+
+// 홈 배너에 보여줄 마감 임박 공모전 수
+export const CLOSING_SOON_PREVIEW_SIZE = 5;
+
+export const competitionKeys = {
+  all: ['competition'] as const,
+  closingSoon: () => [...competitionKeys.all, 'closingSoon'] as const,
+  closingSoonPreview: () => [...competitionKeys.closingSoon(), 'preview'] as const,
+  closingSoonList: () => [...competitionKeys.closingSoon(), 'list'] as const,
+};
+
+// 홈 배너: 마감이 가장 가까운 5개
+// 화면이 열릴 때마다 뒤에서 한 번 새로 받아요 (staleTime 기본값 0)
+export function useClosingSoonPreview() {
+  return useQuery({
+    queryKey: competitionKeys.closingSoonPreview(),
+    queryFn: ({ signal }) =>
+      getClosingSoonCompetitions({ size: CLOSING_SOON_PREVIEW_SIZE, signal }),
+  });
+}
+
+// 마감 임박 더보기: 아래로 내리면 다음 페이지를 이어서 받아요
+export function useClosingSoonCompetitions() {
+  return useInfiniteQuery({
+    queryKey: competitionKeys.closingSoonList(),
+    queryFn: ({ pageParam, signal }) =>
+      getClosingSoonCompetitions({ page: pageParam, size: COMPETITION_PAGE_SIZE, signal }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
+  });
+}
+
+// 받아 둔 마감 임박 목록에서 한 공모전의 스크랩 상태, 스크랩 수, 조회수를 바꿔요
+// 스크랩 상태가 실제로 바뀔 때만 스크랩 수를 1 늘리거나 줄여서, 같은 변경이 두 번 와도 한 번만 반영돼요
+export function patchCompetitionInPages(
+  data: InfiniteData<CompetitionPage> | undefined,
+  competitionId: string,
+  { scrapped, scraps, views }: CompetitionChange,
+): InfiniteData<CompetitionPage> | undefined {
+  if (!data) return data;
+  const wasScrapped = data.pages.some((page) => page.scrappedIds.includes(competitionId));
+  const delta = scrapped === undefined || scrapped === wasScrapped ? 0 : scrapped ? 1 : -1;
+
+  return {
+    ...data,
+    pages: data.pages.map((page) => {
+      if (!page.contests.some((contest) => contest.id === competitionId)) return page;
+      const others = page.scrappedIds.filter((id) => id !== competitionId);
+      return {
+        ...page,
+        scrappedIds:
+          scrapped === undefined
+            ? page.scrappedIds
+            : scrapped
+              ? [...others, competitionId]
+              : others,
+        contests: page.contests.map((contest) =>
+          contest.id !== competitionId
+            ? contest
+            : {
+                ...contest,
+                scraps: scraps ?? Math.max(0, contest.scraps + delta),
+                views: views ?? contest.views,
+              },
+        ),
+      };
+    }),
+  };
+}
+
+// 마감 임박 화면의 스크랩 토글
+// - 누르면 바로 바뀌어 보이고, 실패하면 되돌린 뒤 onFail로 알려요
+// - 같은 공모전을 연달아 누르면 요청을 순서대로 보내요 (서버에 나중 요청이 먼저 닿아 어긋나지 않게)
+// - 다른 화면(공모전 상세, 공모전 목록)에서 바꾼 스크랩도 받아서 맞춰요
+export function useToggleClosingSoonScrap(onFail: (scrapped: boolean) => void) {
+  const queryClient = useQueryClient();
+  const queue = useRef(new Map<string, Promise<unknown>>());
+  const latest = useRef(new Map<string, number>());
+
+  const patch = useCallback(
+    (competitionId: string, change: CompetitionChange) =>
+      queryClient.setQueryData<InfiniteData<CompetitionPage>>(
+        competitionKeys.closingSoonList(),
+        (data) => patchCompetitionInPages(data, competitionId, change),
+      ),
+    [queryClient],
+  );
+
+  useEffect(
+    () =>
+      subscribeCompetitionChange((competitionId, change) => {
+        // 이 화면에서 보내는 중인 공모전은 무시해요
+        // 먼저 보낸 요청의 성공 알림이 방금 다시 누른 상태를 되돌리지 않게 하려는 거예요
+        if (queue.current.has(competitionId)) return;
+        patch(competitionId, change);
+      }),
+    [patch],
+  );
+
+  return useCallback(
+    (competitionId: string, scrapped: boolean) => {
+      patch(competitionId, { scrapped });
+      const order = (latest.current.get(competitionId) ?? 0) + 1;
+      latest.current.set(competitionId, order);
+
+      const previous = queue.current.get(competitionId) ?? Promise.resolve();
+      const request = previous
+        .catch(() => undefined)
+        .then(() => setCompetitionScrap(competitionId, scrapped));
+      queue.current.set(competitionId, request);
+
+      request
+        .catch(() => {
+          // 그 사이 다시 눌렀으면 마지막 요청의 결과를 따라요
+          if (latest.current.get(competitionId) !== order) return;
+          patch(competitionId, { scrapped: !scrapped });
+          onFail(scrapped);
+        })
+        .finally(() => {
+          if (queue.current.get(competitionId) === request) queue.current.delete(competitionId);
+        });
+    },
+    [onFail, patch],
+  );
+}

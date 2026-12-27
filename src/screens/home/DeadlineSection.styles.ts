@@ -87,6 +87,10 @@ export const S = StyleSheet.create({
   bottom: {
     gap: space[1],
   },
+  // 받는 중, 실패 안내를 카드 자리 가운데에 둬요
+  statusCard: {
+    justifyContent: 'center',
+  },
   emptyCard: {
     backgroundColor: color.brandTint,
   },

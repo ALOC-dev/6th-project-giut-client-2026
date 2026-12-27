@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
+import { useClosingSoonPreview } from '@/api';
 import { useMyProfile } from '@/api/profile';
 import { clearAuthTokens } from '@/auth';
 import type { ActivityType } from '@/screens/contests/contest';
@@ -9,8 +10,10 @@ import { HomeScreen } from '@/screens/home';
 
 export default function HomeRoute() {
   const { data } = useMyProfile();
-  // TODO: API 연결 시 서버에서 받아온 목록으로 교체
+  // 추천 섹션은 아직 목업이에요. TODO: 추천 API가 생기면 서버에서 받아온 목록으로 교체
   const contests = useMemo(() => getContestDetails(), []);
+  // 일주일 내 마감 배너 (마감이 가장 가까운 5개)
+  const closingSoon = useClosingSoonPreview();
 
   // 공모전 탭으로 이동 (navigate라서 화면이 쌓이지 않고 탭이 바뀌어요)
   // key: 같은 분야를 다시 눌러도 목록 화면이 새 요청으로 알아보도록 매번 바꿔요
@@ -29,6 +32,10 @@ export default function HomeRoute() {
     <HomeScreen
       userName={data?.profile?.nickname}
       contests={contests}
+      deadlineContests={closingSoon.data?.contests}
+      deadlineError={closingSoon.isError}
+      onRetryDeadline={() => void closingSoon.refetch()}
+      onOpenClosingSoon={() => router.push('/closing-soon')}
       onOpenContestList={openContestList}
       onOpenOnboarding={openOnboarding}
     />
