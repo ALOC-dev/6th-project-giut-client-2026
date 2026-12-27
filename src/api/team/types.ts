@@ -98,3 +98,43 @@ export type TeamScrapResponse = {
   teamId: number;
   scrapped: boolean;
 };
+
+export type TeamMeetingTimeSlot = 'MORNING' | 'AFTERNOON' | 'EVENING';
+
+export type TeamApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+
+export type TeamApplicationAnswerRequest = {
+  questionId: number;
+  answer: string;
+};
+
+export type ApplyTeamRequest = {
+  roleCode: string;
+  message?: string;
+  answers: TeamApplicationAnswerRequest[];
+  weeklyAvailableHours?: number;
+  meetingTimeSlots?: TeamMeetingTimeSlot[];
+};
+
+export type TeamApplicationAnswer = {
+  questionId: number;
+  question: string;
+  answer: string;
+  displayOrder: number;
+};
+
+export type TeamApplication = {
+  applicationId: number;
+  teamId: number;
+  userId: number;
+  roleCode: string;
+  assignedRoleCode: string | null;
+  rejectionReason: string | null;
+  message: string | null;
+  status: TeamApplicationStatus;
+  appliedAt: string;
+  decidedAt: string | null;
+  answers: TeamApplicationAnswer[];
+  weeklyAvailableHours: number | null;
+  meetingTimeSlots: TeamMeetingTimeSlot[];
+};

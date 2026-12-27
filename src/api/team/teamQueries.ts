@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { profileKeys } from '../profile/profileQueries';
 
-import { createTeam, getCompetitionTeams, getTeamDetail, setTeamScrap } from './teamApi';
-import type { TeamDetail, TeamSummary } from './types';
+import { applyTeam, createTeam, getCompetitionTeams, getTeamDetail, setTeamScrap } from './teamApi';
+import type { ApplyTeamRequest, TeamDetail, TeamSummary } from './types';
 
 export const COMPETITION_TEAM_PAGE_SIZE = 10;
 
@@ -12,6 +12,7 @@ export const teamKeys = {
   competitionLists: () => [...teamKeys.all, 'competitionList'] as const,
   competitionList: (competitionId: number) =>
     [...teamKeys.competitionLists(), competitionId] as const,
+  detail: (teamId: number) => [...teamKeys.all, 'detail', teamId] as const,
 };
 
 export type CompetitionTeam = {
@@ -52,6 +53,14 @@ export function useCompetitionTeams(
   return useQuery({
     queryKey: teamKeys.competitionList(competitionId),
     queryFn: ({ signal }) => fetchCompetitionTeams(competitionId, signal),
+    enabled,
+  });
+}
+
+export function useTeamDetail(teamId: number, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: teamKeys.detail(teamId),
+    queryFn: ({ signal }) => getTeamDetail(teamId, signal),
     enabled,
   });
 }
@@ -108,6 +117,19 @@ export function useSetTeamScrap() {
       if (queryClient.isFetching({ queryKey }) > 0) {
         void queryClient.invalidateQueries({ queryKey });
       }
+    },
+  });
+}
+
+type ApplyTeamVariables = { teamId: number; request: ApplyTeamRequest };
+
+export function useApplyTeam() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, request }: ApplyTeamVariables) => applyTeam(teamId, request),
+    onSuccess: (_application, { teamId }) => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
     },
   });
 }

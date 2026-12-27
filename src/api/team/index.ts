@@ -1,23 +1,31 @@
-export { createTeam, getCompetitionTeams, getTeamDetail, setTeamScrap } from './teamApi';
+export { applyTeam, createTeam, getCompetitionTeams, getTeamDetail, setTeamScrap } from './teamApi';
 export {
   COMPETITION_TEAM_PAGE_SIZE,
   teamKeys,
+  useApplyTeam,
   useCompetitionTeams,
   useCreateTeam,
   useSetTeamScrap,
+  useTeamDetail,
   type CompetitionTeam,
   type CompetitionTeams,
 } from './teamQueries';
 export type {
+  ApplyTeamRequest,
   CompetitionTeamListParams,
   CreateTeamRequest,
   CreateTeamResponse,
   TeamActivityMode,
+  TeamApplication,
+  TeamApplicationAnswer,
+  TeamApplicationAnswerRequest,
   TeamApplicationQuestion,
   TeamApplicationQuestionRequest,
+  TeamApplicationStatus,
   TeamCollaborationTool,
   TeamDetail,
   TeamMeetingPlace,
+  TeamMeetingTimeSlot,
   TeamPage,
   TeamRecruitment,
   TeamRecruitmentRequest,

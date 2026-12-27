@@ -1,5 +1,11 @@
 import { apiClient } from '../../client';
-import { createTeam, getCompetitionTeams, getTeamDetail, setTeamScrap } from '../teamApi';
+import {
+  applyTeam,
+  createTeam,
+  getCompetitionTeams,
+  getTeamDetail,
+  setTeamScrap,
+} from '../teamApi';
 import type { CreateTeamRequest, CreateTeamResponse } from '../types';
 
 jest.mock('../../client', () => ({
@@ -104,5 +110,21 @@ describe('setTeamScrap', () => {
 
     await expect(setTeamScrap(7, false)).resolves.toBe(false);
     expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7/scrap');
+  });
+});
+
+describe('applyTeam', () => {
+  it('posts the application to the team', async () => {
+    const application = { applicationId: 3, teamId: 7, status: 'PENDING' };
+    mockedPost.mockResolvedValue({ data: application });
+    const applyRequest = {
+      roleCode: 'BACKEND_DEVELOPER',
+      answers: [{ questionId: 1, answer: '공공데이터를 다뤄봤어요.' }],
+      weeklyAvailableHours: 10,
+      meetingTimeSlots: ['EVENING' as const],
+    };
+
+    await expect(applyTeam(7, applyRequest)).resolves.toEqual(application);
+    expect(mockedPost).toHaveBeenCalledWith('/api/teams/7/applications', applyRequest);
   });
 });
