@@ -86,9 +86,10 @@ export function changeTeamSize(teamSize: number, delta: number) {
   return Math.min(MAX_TEAM_SIZE, Math.max(MIN_TEAM_SIZE, teamSize + delta));
 }
 
-// 사진 더하기. 3장을 넘는 사진은 버려요
+// 사진 더하기. 이미 고른 사진(같은 경로)은 다시 넣지 않고, 3장을 넘는 사진은 버려요
+// 같은 사진이 두 번 들어가면 등록할 때 같은 사진을 두 번 올리게 돼요
 export function addPhotos(photos: string[], picked: string[]) {
-  return [...photos, ...picked].slice(0, MAX_PHOTOS);
+  return [...new Set([...photos, ...picked])].slice(0, MAX_PHOTOS);
 }
 
 // 링크 입력칸 더하기. 5칸이면 그대로 둬요

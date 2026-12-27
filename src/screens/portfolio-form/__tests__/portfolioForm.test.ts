@@ -119,6 +119,10 @@ describe('addPhotos', () => {
   it('keeps at most three photos in the picked order', () => {
     expect(addPhotos(['a'], ['b', 'c', 'd'])).toEqual(['a', 'b', 'c']);
   });
+
+  it('does not add a photo that is already chosen', () => {
+    expect(addPhotos(['a'], ['a', 'b', 'b'])).toEqual(['a', 'b']);
+  });
 });
 
 describe('link fields', () => {
