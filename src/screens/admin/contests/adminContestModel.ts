@@ -22,6 +22,9 @@ export const PUBLICATION_LABEL: Record<PublicationStatus, string> = {
 // 표의 상태별 버튼
 export type AdminContestAction = 'review' | 'archive';
 
+// 게시 상태 칸의 표시. 게시 중이어도 접수 기간이 지났으면 '마감'으로 보여줘요
+export type AdminContestStatusTone = PublicationStatus | 'CLOSED';
+
 export type AdminContestRow = {
   id: number;
   title: string;
@@ -31,6 +34,7 @@ export type AdminContestRow = {
   period: string;
   dday: string | null;
   status: PublicationStatus;
+  statusTone: AdminContestStatusTone;
   statusLabel: string;
   actions: AdminContestAction[];
 };
@@ -78,7 +82,14 @@ function actionsOf(status: PublicationStatus): AdminContestAction[] {
   }
 }
 
+function isClosed(endAt: string | null, now: Date) {
+  const end = toKstDate(endAt);
+  return end !== null && getDday(end, now) < 0;
+}
+
 export function toAdminContestRow(competition: AdminCompetition, now: Date): AdminContestRow {
+  const status = competition.publicationStatus;
+  const closed = status === 'PUBLISHED' && isClosed(competition.applicationEndAt, now);
   const host = competition.hostOrganization?.trim();
   const activityLabel = competition.activityType
     ? ACTIVITY_LABEL[competition.activityType]
@@ -92,8 +103,9 @@ export function toAdminContestRow(competition: AdminCompetition, now: Date): Adm
     categoryLabel: CATEGORY_LABEL[competition.category] ?? '-',
     period: formatApplicationPeriod(competition.applicationStartAt, competition.applicationEndAt),
     dday: formatDeadline(competition.applicationEndAt, now),
-    status: competition.publicationStatus,
-    statusLabel: PUBLICATION_LABEL[competition.publicationStatus],
-    actions: actionsOf(competition.publicationStatus),
+    status,
+    statusTone: closed ? 'CLOSED' : status,
+    statusLabel: closed ? '마감' : PUBLICATION_LABEL[status],
+    actions: actionsOf(status),
   };
 }

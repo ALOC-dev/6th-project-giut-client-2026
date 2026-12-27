@@ -88,6 +88,7 @@ describe('toAdminContestRow', () => {
       period: '11.20 – 12.19 (토)',
       dday: 'D-16',
       status: 'DRAFT',
+      statusTone: 'DRAFT',
       statusLabel: '검토 대기',
       actions: ['review'],
     });
@@ -103,6 +104,30 @@ describe('toAdminContestRow', () => {
     expect(toAdminContestRow(competition({ publicationStatus: 'ARCHIVED' }), NOW).actions).toEqual(
       [],
     );
+  });
+
+  it('게시 중이어도 접수 기간이 지났으면 마감으로 보여줘요', () => {
+    const closed = toAdminContestRow(
+      competition({ publicationStatus: 'PUBLISHED', applicationEndAt: '2026-12-01T00:00:00Z' }),
+      NOW,
+    );
+    expect(closed).toMatchObject({
+      status: 'PUBLISHED',
+      statusTone: 'CLOSED',
+      statusLabel: '마감',
+      actions: ['archive'],
+    });
+
+    const open = toAdminContestRow(competition({ publicationStatus: 'PUBLISHED' }), NOW);
+    expect(open).toMatchObject({ statusTone: 'PUBLISHED', statusLabel: '게시 중' });
+  });
+
+  it('마감일이 없는 게시 중 공모전은 게시 중 그대로예요', () => {
+    const row = toAdminContestRow(
+      competition({ publicationStatus: 'PUBLISHED', applicationEndAt: null }),
+      NOW,
+    );
+    expect(row.statusLabel).toBe('게시 중');
   });
 
   it('주최 기관이 없으면 번호만, 활동 유형이 없으면 서버 이름을 써요', () => {

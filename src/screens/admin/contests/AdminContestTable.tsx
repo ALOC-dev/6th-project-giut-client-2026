@@ -1,17 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { PublicationStatus } from '@/api/admin';
 import { Text } from '@/components/ui';
 import { color, space } from '@/theme';
 
 import { AdminSmallButton } from '../ui/AdminSmallButton';
-import type { AdminContestRow } from './adminContestModel';
+import type { AdminContestRow, AdminContestStatusTone } from './adminContestModel';
 
-const STATUS_COLOR: Record<PublicationStatus, string> = {
+const STATUS_COLOR: Record<AdminContestStatusTone, string> = {
   DRAFT: color.roleMktText,
   PUBLISHED: color.brandStrong,
   REJECTED: color.dangerStrong,
   ARCHIVED: color.textMuted,
+  CLOSED: color.textMuted,
 };
 
 export function AdminContestTable({
@@ -63,7 +63,7 @@ export function AdminContestTable({
           <Text
             variant="caption"
             style={[styles.colStatus, styles.status]}
-            color={STATUS_COLOR[row.status]}
+            color={STATUS_COLOR[row.statusTone]}
           >
             {row.statusLabel}
           </Text>
