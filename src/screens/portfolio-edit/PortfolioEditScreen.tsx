@@ -26,7 +26,7 @@ import {
 
 type PortfolioEditScreenProps = {
   items: PortfolioItem[]; // 내 포트폴리오 전체 (숨긴 항목 포함, 서버가 준 최신 등록순)
-  onPressAdd?: () => void; // TODO: 포트폴리오 추가 화면을 만들면 연결. 없으면 "준비 중" 안내
+  onPressAdd?: () => void; // 없으면 "준비 중" 안내
   onPressItem?: (item: PortfolioItem) => void; // TODO: 포트폴리오 수정 화면을 만들면 연결
   // 저장 요청만 해요. 성공하면 onDone으로 화면을 닫아요
   // 공개 목록은 저장됐는데 대표만 실패하면 RepresentativeSaveError를 던져요

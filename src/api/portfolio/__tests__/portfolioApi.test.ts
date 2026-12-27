@@ -1,16 +1,18 @@
 import { apiClient } from '../../client';
 import type { PortfolioItem } from '../../profile/types';
 import {
+  createPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
   updatePortfolioShowcase,
 } from '../portfolioApi';
 
 jest.mock('../../client', () => ({
-  apiClient: { get: jest.fn(), put: jest.fn(), patch: jest.fn() },
+  apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn() },
 }));
 
 const mockedGet = apiClient.get as jest.Mock;
+const mockedPost = apiClient.post as jest.Mock;
 const mockedPut = apiClient.put as jest.Mock;
 const mockedPatch = apiClient.patch as jest.Mock;
 
@@ -72,5 +74,26 @@ describe('setRepresentativePortfolio', () => {
       representative: true,
     });
     expect(mockedPatch).toHaveBeenCalledWith('/api/users/me/portfolio-items/3/representative');
+  });
+});
+
+describe('createPortfolioItem', () => {
+  it('sends the new portfolio and returns the created item', async () => {
+    const request = {
+      imageUrls: ['https://cdn.giut.store/portfolio/a.jpg'],
+      title: '기웃',
+      caption: '팀 매칭 앱',
+      projectStartDate: '2026-03-01',
+      projectEndDate: null,
+      teamSize: 4,
+      roles: ['FRONTEND_DEVELOPER'],
+      markdownContent: '팀 매칭 앱',
+      skillTagIds: [1],
+      links: [],
+    };
+    mockedPost.mockResolvedValue({ data: item });
+
+    await expect(createPortfolioItem(request)).resolves.toEqual(item);
+    expect(mockedPost).toHaveBeenCalledWith('/api/users/me/portfolio-items', request);
   });
 });

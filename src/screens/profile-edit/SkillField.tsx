@@ -31,9 +31,16 @@ type SkillFieldProps = {
   // 목록에 없는 기술을 새로 만들어요. 서버에 등록하고 받은 태그를 돌려줘요
   // 만들 수 없는 상황이면(예: 세부 역할을 안 고름) 안내는 부른 쪽이 하고 null을 돌려줘요
   onCreate: (name: string) => Promise<ProfileTag | null>;
+  max?: number; // 고를 수 있는 최대 개수. 프로필은 10개, 포트폴리오는 5개
 };
 
-export function SkillField({ options, value, onChange, onCreate }: SkillFieldProps) {
+export function SkillField({
+  options,
+  value,
+  onChange,
+  onCreate,
+  max = MAX_SKILLS,
+}: SkillFieldProps) {
   const isSelected = (skill: ProfileTag) => value.some((it) => it.id === skill.id);
 
   // 처음 고른 기술을 앞에 두고, 그 뒤로는 순서를 고정해요 (누를 때마다 칩이 움직이지 않게)
@@ -47,7 +54,7 @@ export function SkillField({ options, value, onChange, onCreate }: SkillFieldPro
   const [creating, setCreating] = useState(false);
   const canAdd = draft.trim() !== '' && !creating;
 
-  const isFull = value.length >= MAX_SKILLS;
+  const isFull = value.length >= max;
   const visibleItems = expanded
     ? items
     : items.filter((skill, index) => index < COLLAPSED_COUNT || isSelected(skill));
@@ -205,7 +212,7 @@ export function SkillField({ options, value, onChange, onCreate }: SkillFieldPro
 
       {isFull && (
         <Text variant="caption" color="textMuted">
-          최대 {MAX_SKILLS}개까지 고를 수 있어요
+          최대 {max}개까지 고를 수 있어요
         </Text>
       )}
     </View>

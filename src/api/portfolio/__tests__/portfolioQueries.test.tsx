@@ -5,23 +5,28 @@ import type { ReactNode } from 'react';
 import type { PortfolioItem } from '../../profile/types';
 import { profileKeys } from '../../profile/profileQueries';
 import {
+  createPortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
   updatePortfolioShowcase,
 } from '../portfolioApi';
 import {
   portfolioKeys,
+  PortfolioOrderError,
   RepresentativeSaveError,
+  useCreatePortfolioItem,
   useMyPortfolioItems,
   useSavePortfolioShowcase,
 } from '../portfolioQueries';
 
 jest.mock('../portfolioApi', () => ({
+  createPortfolioItem: jest.fn(),
   getMyPortfolioItems: jest.fn(),
   updatePortfolioShowcase: jest.fn(),
   setRepresentativePortfolio: jest.fn(),
 }));
 
+const mockedCreatePortfolioItem = createPortfolioItem as jest.Mock;
 const mockedGetMyPortfolioItems = getMyPortfolioItems as jest.Mock;
 const mockedUpdatePortfolioShowcase = updatePortfolioShowcase as jest.Mock;
 const mockedSetRepresentativePortfolio = setRepresentativePortfolio as jest.Mock;
@@ -230,5 +235,158 @@ describe('useSavePortfolioShowcase', () => {
     expect(error).toBe(failure);
     expect(mockedSetRepresentativePortfolio).not.toHaveBeenCalled();
     expect(items).toEqual(stored);
+  });
+});
+
+describe('useCreatePortfolioItem', () => {
+  const request = {
+    imageUrls: [],
+    title: '기웃',
+    caption: '팀 매칭 앱',
+    projectStartDate: '2026-03-01',
+    projectEndDate: null,
+    teamSize: 4,
+    roles: ['FRONTEND_DEVELOPER'],
+    markdownContent: '팀 매칭 앱',
+    skillTagIds: [],
+    links: [],
+  };
+  // 서버는 새 항목을 공개 1번으로 만들어요
+  const created: PortfolioItem = { ...item, id: 99, showcaseOrder: 1, representative: false };
+
+  // 공개 중인 항목 count개. 서버는 최신 등록순으로 줘서 공개 순서와 다를 수 있어요
+  // representativeId: 대표인 항목 (없으면 null)
+  const showcaseOf = (count: number, representativeId: number | null): PortfolioItem[] =>
+    Array.from({ length: count }, (_, index) => ({
+      ...item,
+      id: index + 1,
+      showcaseOrder: count - index,
+      representative: index + 1 === representativeId,
+    }));
+
+  async function create() {
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = await renderHook(() => useCreatePortfolioItem(), { wrapper });
+    let value: unknown;
+    let error: unknown;
+    await act(async () => {
+      await result.current.mutateAsync(request).then(
+        (v) => {
+          value = v;
+        },
+        (e: unknown) => {
+          error = e;
+        },
+      );
+    });
+    return { value, error, invalidate };
+  }
+
+  beforeEach(() => {
+    mockedCreatePortfolioItem.mockResolvedValue(created);
+    mockedUpdatePortfolioShowcase.mockImplementation(async () => ({
+      portfolioItems: [],
+      representativePortfolioItemId: 3,
+    }));
+  });
+
+  it('puts the new item right below the representative', async () => {
+    // 공개 순서: 3(대표), 2, 1
+    mockedGetMyPortfolioItems.mockResolvedValue(showcaseOf(3, 3));
+
+    const { value, error } = await create();
+
+    expect(error).toBeUndefined();
+    expect(mockedCreatePortfolioItem).toHaveBeenCalledWith(request);
+    expect(mockedCreatePortfolioItem.mock.invocationCallOrder[0]).toBeLessThan(
+      mockedUpdatePortfolioShowcase.mock.invocationCallOrder[0],
+    );
+    expect(mockedUpdatePortfolioShowcase).toHaveBeenCalledWith([3, 99, 2, 1]);
+    // 대표가 그대로라서 다시 지정하지 않아요
+    expect(mockedSetRepresentativePortfolio).not.toHaveBeenCalled();
+    expect(value).toEqual(created);
+  });
+
+  it('leaves the server order when there is no representative', async () => {
+    mockedGetMyPortfolioItems.mockResolvedValue(showcaseOf(3, null));
+
+    const { error } = await create();
+
+    expect(error).toBeUndefined();
+    expect(mockedUpdatePortfolioShowcase).not.toHaveBeenCalled();
+  });
+
+  it('leaves the server order when the representative is archived', async () => {
+    mockedGetMyPortfolioItems.mockResolvedValue([
+      ...showcaseOf(2, null),
+      { ...item, id: 7, showcaseOrder: null, representative: true },
+    ]);
+
+    await create();
+
+    expect(mockedUpdatePortfolioShowcase).not.toHaveBeenCalled();
+  });
+
+  it('sets the representative again when the server pushed it out', async () => {
+    // 공개 6개 중 마지막(1번 항목)이 대표. 서버가 새 항목을 넣으며 밀어내서 대표가 풀렸어요
+    mockedGetMyPortfolioItems.mockResolvedValue(showcaseOf(6, 1));
+    mockedUpdatePortfolioShowcase.mockResolvedValue({
+      portfolioItems: [],
+      representativePortfolioItemId: null,
+    });
+    mockedSetRepresentativePortfolio.mockResolvedValue({
+      portfolioItemId: 1,
+      representative: true,
+    });
+
+    const { error } = await create();
+
+    expect(error).toBeUndefined();
+    expect(mockedUpdatePortfolioShowcase).toHaveBeenCalledWith([6, 5, 4, 3, 1, 99]);
+    expect(mockedSetRepresentativePortfolio).toHaveBeenCalledWith(1);
+  });
+
+  it('tells apart a created item whose order could not be adjusted', async () => {
+    mockedGetMyPortfolioItems.mockResolvedValue(showcaseOf(3, 3));
+    const cause = new Error('500');
+    mockedUpdatePortfolioShowcase.mockRejectedValue(cause);
+
+    const { error } = await create();
+
+    expect(error).toBeInstanceOf(PortfolioOrderError);
+    expect(error).toMatchObject({ createdItem: created, cause });
+  });
+
+  it('does not create anything when the current showcase cannot be loaded', async () => {
+    mockedGetMyPortfolioItems.mockRejectedValue(new Error('network'));
+
+    const { error } = await create();
+
+    expect(error).toEqual(new Error('network'));
+    expect(mockedCreatePortfolioItem).not.toHaveBeenCalled();
+  });
+
+  it('passes a failed create through without touching the showcase', async () => {
+    mockedGetMyPortfolioItems.mockResolvedValue(showcaseOf(3, 3));
+    mockedCreatePortfolioItem.mockRejectedValue(new Error('400'));
+
+    const { error } = await create();
+
+    expect(error).toEqual(new Error('400'));
+    expect(mockedUpdatePortfolioShowcase).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['after creating', () => mockedCreatePortfolioItem.mockResolvedValue(created)],
+    ['after a failed create', () => mockedCreatePortfolioItem.mockRejectedValue(new Error('400'))],
+  ])('marks my portfolio and my profile to be loaded again %s', async (_, arrange) => {
+    mockedGetMyPortfolioItems.mockResolvedValue(showcaseOf(1, null));
+    arrange();
+
+    const { invalidate } = await create();
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: portfolioKeys.mine() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.me() });
   });
 });

@@ -13,6 +13,21 @@ export type PortfolioShowcaseResponse = {
   representativePortfolioItemId: number | null;
 };
 
+// 포트폴리오 항목 추가 요청 (POST /api/users/me/portfolio-items)
+// 응답은 만든 항목(PortfolioItem)이에요
+export type CreatePortfolioItemRequest = {
+  imageUrls: string[]; // 올린 사진 주소. 최대 3개, 첫 번째가 카드 대표 사진
+  title: string; // 서버는 100자까지 받지만 화면에서 40자로 제한해요
+  caption: string; // 카드에 보이는 짧은 설명(최대 200자). 설명 앞부분을 잘라 보내요
+  projectStartDate: string | null; // 'YYYY-MM-DD'
+  projectEndDate: string | null; // 'YYYY-MM-DD'. 진행 중이면 null
+  teamSize: number; // 개인이면 1
+  roles: string[]; // 세부 역할 코드 1~3개
+  markdownContent: string; // API 이름은 markdown이지만 줄글을 그대로 보내요
+  skillTagIds: number[]; // 최대 5개
+  links: string[]; // http(s) 주소. 최대 5개
+};
+
 // 대표 포트폴리오 지정 응답 (PATCH /api/users/me/portfolio-items/{id}/representative)
 export type RepresentativePortfolioResponse = {
   portfolioItemId: number;
