@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getCompetitionDetail, setCompetitionScrap } from '@/api';
-import { useAllProfileRoles } from '@/api/profile';
+import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import { useCompetitionTeams, useSetTeamScrap } from '@/api/team';
 import { useToast } from '@/components/ui';
 import {
@@ -49,15 +49,16 @@ function ContestDetailContent({ id }: { id: string }) {
   const roles = useAllProfileRoles({ enabled: isTeamable });
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
+  const myUserId = useMyProfile().data?.profile?.userId ?? null;
   const { mutateAsync: setTeamScrap } = useSetTeamScrap();
   const teamScrapPendingRef = useRef(new Set<string>());
 
   const teams = useMemo(
     () =>
       contest && teamsQuery.data && !waitingRoles
-        ? teamsQuery.data.teams.map((team) => toRecruitingTeam(team, contest, roleLookup))
+        ? teamsQuery.data.teams.map((team) => toRecruitingTeam(team, contest, roleLookup, myUserId))
         : [],
-    [contest, teamsQuery.data, waitingRoles, roleLookup],
+    [contest, teamsQuery.data, waitingRoles, roleLookup, myUserId],
   );
   const teamsStatus = teamsQuery.data
     ? waitingRoles
@@ -139,6 +140,7 @@ function ContestDetailContent({ id }: { id: string }) {
       teamsStatus={teamsStatus}
       onRetryTeams={() => void teamsQuery.refetch()}
       onToggleTeamBookmark={toggleTeamBookmark}
+      onApplyOwnTeam={() => showToast('내가 만든 팀에는 지원할 수 없어요.')}
       bookmarked={bookmarked}
       toast={toastProps}
       onToggleBookmark={toggleBookmark}

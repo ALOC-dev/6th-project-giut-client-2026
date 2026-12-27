@@ -9,14 +9,24 @@ import type { Team } from '@/screens/teams';
 type RecruitingTeamListProps = {
   teams: Team[];
   onToggleBookmark: (team: Team) => void;
+  onApplyOwnTeam: () => void;
 };
 
-export function RecruitingTeamList({ teams, onToggleBookmark }: RecruitingTeamListProps) {
+export function RecruitingTeamList({
+  teams,
+  onToggleBookmark,
+  onApplyOwnTeam,
+}: RecruitingTeamListProps) {
   const goTeam = (teamId: string) =>
     router.push({ pathname: '/team/[id]', params: { id: teamId } });
 
-  const goApply = (teamId: string) =>
-    router.push({ pathname: '/team/[id]/apply', params: { id: teamId } });
+  const goApply = (team: Team) => {
+    if (team.isMine) {
+      onApplyOwnTeam();
+      return;
+    }
+    router.push({ pathname: '/team/[id]/apply', params: { id: team.id } });
+  };
 
   if (teams.length === 0) {
     return (
@@ -38,7 +48,7 @@ export function RecruitingTeamList({ teams, onToggleBookmark }: RecruitingTeamLi
           bookmarked={team.bookmarked ?? false}
           onPress={() => goTeam(team.id)}
           onPressBookmark={() => onToggleBookmark(team)}
-          onPressApply={() => goApply(team.id)}
+          onPressApply={() => goApply(team)}
         />
       ))}
     </View>

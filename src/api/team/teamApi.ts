@@ -1,9 +1,11 @@
 import { apiClient } from '../client';
 
 import type {
+  ApplyTeamRequest,
   CompetitionTeamListParams,
   CreateTeamRequest,
   CreateTeamResponse,
+  TeamApplication,
   TeamDetail,
   TeamPage,
   TeamScrapResponse,
@@ -32,4 +34,12 @@ export async function setTeamScrap(teamId: number, scrapped: boolean) {
     ? await apiClient.post<TeamScrapResponse>(url)
     : await apiClient.delete<TeamScrapResponse>(url);
   return response.data.scrapped;
+}
+
+export async function applyTeam(teamId: number, request: ApplyTeamRequest) {
+  const response = await apiClient.post<TeamApplication>(
+    `${TEAMS_PATH}/${teamId}/applications`,
+    request,
+  );
+  return response.data;
 }

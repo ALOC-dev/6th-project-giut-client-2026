@@ -23,6 +23,7 @@ import {
   APPLY_DAYS,
   APPLY_HOURS,
   APPLY_TIMES,
+  isRequiredQuestion,
   type ApplyQuestion,
   type ApplySlot,
   type ApplyTeam,
@@ -329,7 +330,8 @@ function QuestionCard({
         </View>
         <View style={styles.questionCopy}>
           <Text variant="label">
-            {question.question} <Text color="brand">*</Text>
+            {question.question}
+            {isRequiredQuestion(question) ? <Text color="brand"> *</Text> : null}
           </Text>
           {!open ? (
             <Text
@@ -857,11 +859,15 @@ export function TeamApplyPreviewStep({
     field: api.slot ? ROLE_LABELS[api.slot.role] : '개발',
     hours: api.draft.hours,
     availableSlots: api.draft.availableSlots,
-    answers: questions.map((question, index) => ({
-      tag: `팀장 질문 ${index + 1}`,
-      question: question.question,
-      answer: api.draft.answers[question.id] ?? '',
-    })),
+    answers: questions
+      .map((question, index) => ({
+        tag: `팀장 질문 ${index + 1}`,
+        question: question.question,
+        answer: api.draft.answers[question.id]?.trim() ?? '',
+        required: isRequiredQuestion(question),
+      }))
+      .filter(({ answer, required }) => required || answer)
+      .map(({ tag, question, answer }) => ({ tag, question, answer })),
   };
 
   return (
