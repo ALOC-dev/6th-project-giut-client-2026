@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppHeader } from '@/components/ui';
+import { AppHeader, Toast, type ToastProps } from '@/components/ui';
 import type { ActivityType } from '@/screens/contests/contest';
 import type { ContestDetail } from '@/screens/contests/contestDetail';
 import { color, radius, space, text } from '@/theme';
@@ -25,6 +25,10 @@ type HomeScreenProps = {
   deadlineError: boolean;
   onRetryDeadline: () => void;
   onOpenClosingSoon: () => void; // 일주일 내 마감 더보기
+  // 당겨서 새로고침
+  refreshing: boolean;
+  onRefresh: () => void;
+  toast?: ToastProps; // 새로고침 실패 안내
   // 분야를 넘기면 그 분야 탭으로, 안 넘기면 전체 탭으로 공모전 목록을 열어요
   onOpenContestList: (activityType?: ActivityType) => void;
   onOpenOnboarding?: () => void;
@@ -37,6 +41,9 @@ export function HomeScreen({
   deadlineError,
   onRetryDeadline,
   onOpenClosingSoon,
+  refreshing,
+  onRefresh,
+  toast,
   onOpenContestList,
   onOpenOnboarding,
 }: HomeScreenProps) {
@@ -73,7 +80,18 @@ export function HomeScreen({
           </Pressable>
         </View>
       )}
-      <ScrollView>
+      <ScrollView
+        testID="home-scroll"
+        refreshControl={
+          // 공모전 목록과 같은 파란 로딩 표시
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={color.brand}
+            colors={[color.brand]}
+          />
+        }
+      >
         {/* 일주일 내 마감 공모전. 없으면 안내 카드를 보여줘요 */}
         <DeadlineSection
           contests={deadlineContests}
@@ -100,6 +118,7 @@ export function HomeScreen({
           />
         )}
       </ScrollView>
+      {toast && <Toast {...toast} />}
     </View>
   );
 }

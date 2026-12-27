@@ -1,8 +1,8 @@
-import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { ProfileCard } from '@/components/profile/ProfileCard';
 import { FolderTabBar } from '@/components/tabs/FolderTabBar';
-import { Text } from '@/components/ui';
+import { Text, Toast, type ToastProps } from '@/components/ui';
 import { color, radius, space, text } from '@/theme';
 
 import { ActivityHistorySection } from './ActivityHistorySection';
@@ -38,6 +38,10 @@ type MyPageScreenProps = {
   onPressPortfolio: (item: PortfolioItem) => void;
   onPressEditActivity: () => void;
   onPressScrap: (scrap: Scrap) => void;
+  // 당겨서 새로고침
+  refreshing: boolean;
+  onRefresh: () => void;
+  toast?: ToastProps; // 새로고침 실패 안내
   // 개발용 임시 진입. 목데이터에 프로필이 있어서 프로필 만들기 버튼이 안 보여요
   // TODO: 로그인 연동 후 프로필이 없으면 프로필 만들기로 보내게 되면 지우기
   onOpenProfileCreate?: () => void;
@@ -56,6 +60,9 @@ export function MyPageScreen({
   onPressPortfolio,
   onPressEditActivity,
   onPressScrap,
+  refreshing,
+  onRefresh,
+  toast,
   onOpenProfileCreate,
 }: MyPageScreenProps) {
   const { profile, summary } = myProfile;
@@ -96,6 +103,16 @@ export function MyPageScreen({
         ref={scrollRef}
         contentContainerStyle={S.content}
         stickyHeaderIndices={[1]}
+        testID="mypage-scroll"
+        refreshControl={
+          // 공모전 목록과 같은 파란 로딩 표시
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={color.brand}
+            colors={[color.brand]}
+          />
+        }
         {...scrollProps}
       >
         <View style={S.profile}>
@@ -158,6 +175,7 @@ export function MyPageScreen({
           </View>
         </View>
       </ScrollView>
+      {toast && <Toast {...toast} />}
     </View>
   );
 }
