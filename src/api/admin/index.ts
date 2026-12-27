@@ -42,4 +42,19 @@ export type {
   RegistrationSource,
   VerificationStatus,
 } from './adminCompetitionTypes';
+export {
+  getIngestionFailures,
+  getIngestionFailureSummary,
+  INGESTION_FAILURE_PAGE_SIZE,
+  type IngestionFailure,
+  type IngestionFailureList,
+  type IngestionFailureListParams,
+  type IngestionFailureSummary,
+  type IngestionFailureType,
+} from './adminIngestionApi';
+export {
+  adminIngestionKeys,
+  useIngestionFailures,
+  useIngestionFailureSummary,
+} from './adminIngestionQueries';
 export { ADMIN_QUERY_ROOT } from './adminQueryKeys';
