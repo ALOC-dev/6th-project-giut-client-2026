@@ -2,12 +2,13 @@ import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Card, Press, Text } from '@/components/ui';
+import { Card, ErrorView, LoadingView, Press, Text } from '@/components/ui';
 import { color, role } from '@/theme';
 import { formatMonthPeriod } from '@/utils/date';
 
 import { S } from './ActivityHistorySection.styles';
 import type { ActivityCategory, ActivityHistory } from './myProfile';
+import type { PortfolioSectionStatus } from './PortfolioSection';
 import { SectionHeader } from './SectionHeader';
 
 const MAX_VISIBLE = 2;
@@ -33,13 +34,36 @@ type ActivityHistorySectionProps = {
   items: ActivityHistory[];
   emptyMessage: string;
   onPressEdit?: () => void; // 없으면 편집 버튼 숨김
+  status?: PortfolioSectionStatus; // 없으면 ready. 포트폴리오 구역과 같은 상태예요
+  onRetry?: () => void; // error일 때 다시 시도
 };
 
 export function ActivityHistorySection({
   items,
   emptyMessage,
   onPressEdit,
+  status = 'ready',
+  onRetry,
 }: ActivityHistorySectionProps) {
+  if (status !== 'ready') {
+    return (
+      <View style={S.section}>
+        {/* 아직 개수를 모르니 숨겨요 */}
+        <SectionHeader title="활동 이력" onPressEdit={onPressEdit} />
+        {status === 'loading' ? (
+          <LoadingView variant="section" accessibilityLabel="활동 이력 불러오는 중" />
+        ) : (
+          <ErrorView
+            variant="section"
+            title="활동 이력을 불러오지 못했어요"
+            onRetry={() => onRetry?.()}
+            retryAccessibilityLabel="활동 이력 다시 불러오기"
+          />
+        )}
+      </View>
+    );
+  }
+
   const groups = CATEGORY_ORDER.map((category) => ({
     category,
     items: items.filter((item) => item.category === category).sort(compareLatest),

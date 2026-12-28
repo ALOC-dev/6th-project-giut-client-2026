@@ -1,9 +1,11 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { color } from '@/theme';
 
 import { MyPageScreen } from '../MyPageScreen';
+import type { ActivityHistory, Profile } from '../myProfile';
 
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
@@ -36,6 +38,9 @@ describe('MyPageScreen', () => {
           portfolioItems={[]}
           portfolioStatus="ready"
           onRetryPortfolio={jest.fn()}
+          activityHistories={[]}
+          activityStatus="ready"
+          onRetryActivity={jest.fn()}
           scraps={[]}
           onPressMenu={jest.fn()}
           onPressCreateProfile={jest.fn()}
@@ -59,5 +64,87 @@ describe('MyPageScreen', () => {
     });
     refreshControl.props.onRefresh();
     expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  describe('activity histories', () => {
+    const history = (id: number, title: string): ActivityHistory => ({
+      id,
+      category: 'AWARD',
+      categoryName: '수상',
+      title,
+      organization: '서울특별시',
+      startMonth: '2025-03',
+      endMonth: '2025-03',
+    });
+
+    const profile: Profile = {
+      userId: 1,
+      nickname: '기웃',
+      departmentName: '컴퓨터공학과',
+      grade: 3,
+      primaryRoles: [],
+      activityStatus: 'LOOKING_FOR_TEAM',
+      profileImageUrl: null,
+      bio: null,
+      searchable: true,
+      roles: [],
+      tags: [],
+      portfolioItems: [],
+      // 마이페이지는 이 값이 아니라 활동 이력 목록 API를 써요
+      activityHistories: [history(9, '프로필 응답의 이력')],
+    };
+
+    const renderWithActivity = (props: Partial<ComponentProps<typeof MyPageScreen>>) =>
+      render(
+        <SafeAreaProvider initialMetrics={SAFE_AREA}>
+          <MyPageScreen
+            myProfile={{ profileCompleted: true, universityVerified: true, profile, summary }}
+            portfolioItems={[]}
+            portfolioStatus="ready"
+            onRetryPortfolio={jest.fn()}
+            activityHistories={[]}
+            activityStatus="ready"
+            onRetryActivity={jest.fn()}
+            scraps={[]}
+            onPressMenu={jest.fn()}
+            onPressCreateProfile={jest.fn()}
+            onPressEditProfile={jest.fn()}
+            onPressEditPortfolio={jest.fn()}
+            onPressPortfolio={jest.fn()}
+            onPressEditActivity={jest.fn()}
+            onPressScrap={jest.fn()}
+            refreshing={false}
+            onRefresh={jest.fn()}
+            {...props}
+          />
+        </SafeAreaProvider>,
+      );
+
+    it('shows the histories from the activity history list', async () => {
+      const { getByText, queryByText } = await renderWithActivity({
+        activityHistories: [history(1, '데이터 공모전 우수상')],
+      });
+
+      expect(getByText('데이터 공모전 우수상')).toBeTruthy();
+      expect(queryByText('프로필 응답의 이력')).toBeNull();
+    });
+
+    it('shows loading while the list is loading', async () => {
+      const { getByLabelText } = await renderWithActivity({ activityStatus: 'loading' });
+
+      expect(getByLabelText('활동 이력 불러오는 중')).toBeTruthy();
+    });
+
+    it('retries when the list fails', async () => {
+      const onRetryActivity = jest.fn();
+      const { getByText, getByRole } = await renderWithActivity({
+        activityStatus: 'error',
+        onRetryActivity,
+      });
+
+      expect(getByText('활동 이력을 불러오지 못했어요')).toBeTruthy();
+      await fireEvent.press(getByRole('button', { name: '활동 이력 다시 불러오기' }));
+      expect(onRetryActivity).toHaveBeenCalledTimes(1);
+    });
   });
 });
