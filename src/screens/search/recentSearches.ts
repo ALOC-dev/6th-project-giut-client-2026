@@ -29,6 +29,7 @@ export function removeRecentSearch(list: readonly string[], keyword: string): st
 }
 
 // 저장된 값이 깨졌거나 예전 형식이면 빈 목록으로 봐요
+// 같은 단어가 겹쳐 있으면(영문 대소문자 무시) 앞의 것만 남겨요. 추가할 때와 같은 기준이에요
 function parseStored(value: string | null): string[] {
   if (!value) return [];
   try {
@@ -36,6 +37,9 @@ function parseStored(value: string | null): string[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+      .filter(
+        (item, index, list) => list.findIndex((other) => isSameKeyword(other, item)) === index,
+      )
       .slice(0, MAX_RECENT_SEARCHES);
   } catch {
     return [];

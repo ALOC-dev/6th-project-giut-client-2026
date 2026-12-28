@@ -53,6 +53,12 @@ describe('recent search list', () => {
 });
 
 describe('recent search storage', () => {
+  it('keeps only the first of the same saved words', async () => {
+    await AsyncStorage.setItem('recentSearches', JSON.stringify(['React', 'UX', 'react', 'UX']));
+
+    expect(await loadRecentSearches()).toEqual(['React', 'UX']);
+  });
+
   it('treats a broken saved value as empty', async () => {
     await AsyncStorage.setItem('recentSearches', '{broken');
     await expect(loadRecentSearches()).resolves.toEqual([]);
