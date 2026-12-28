@@ -7,7 +7,7 @@ import { color, radius, space, text } from '@/theme';
 
 import { ActivityHistorySection } from './ActivityHistorySection';
 import { MyPageHeader } from './MyPageHeader';
-import type { MyProfile, PortfolioItem } from './myProfile';
+import type { ActivityHistory, MyProfile, PortfolioItem } from './myProfile';
 import { MyProfileActions } from './MyProfileActions';
 import { PortfolioSection, type PortfolioSectionStatus } from './PortfolioSection';
 import { ProfileEmptyCard } from './ProfileEmptyCard';
@@ -30,13 +30,17 @@ type MyPageScreenProps = {
   portfolioItems: PortfolioItem[]; // 마이페이지에 보여줄 공개 포트폴리오 (공개 순서대로)
   portfolioStatus: PortfolioSectionStatus;
   onRetryPortfolio: () => void;
+  activityHistories: ActivityHistory[]; // 내 활동 이력 전체
+  activityStatus: PortfolioSectionStatus;
+  onRetryActivity: () => void;
   scraps: Scrap[];
   onPressMenu: () => void;
   onPressCreateProfile: () => void;
   onPressEditProfile: () => void;
   onPressEditPortfolio: () => void;
   onPressPortfolio: (item: PortfolioItem) => void;
-  onPressEditActivity: () => void;
+  onPressAddActivity: () => void;
+  onPressActivity: (item: ActivityHistory) => void; // 활동 이력 하나를 누르면 수정 화면으로
   onPressScrap: (scrap: Scrap) => void;
   // 당겨서 새로고침
   refreshing: boolean;
@@ -52,13 +56,17 @@ export function MyPageScreen({
   portfolioItems,
   portfolioStatus,
   onRetryPortfolio,
+  activityHistories,
+  activityStatus,
+  onRetryActivity,
   scraps,
   onPressMenu,
   onPressCreateProfile,
   onPressEditProfile,
   onPressEditPortfolio,
   onPressPortfolio,
-  onPressEditActivity,
+  onPressAddActivity,
+  onPressActivity,
   onPressScrap,
   refreshing,
   onRefresh,
@@ -161,13 +169,17 @@ export function MyPageScreen({
           </View>
           <View onLayout={onSectionLayout('activity')}>
             <ActivityHistorySection
-              items={profile?.activityHistories ?? []}
+              items={profile ? activityHistories : []}
+              // 프로필이 없으면 활동 이력도 없어서 목록 상태와 상관없이 빈 상태를 보여줘요
+              status={profile ? activityStatus : 'ready'}
+              onRetry={onRetryActivity}
               emptyMessage={
                 profile
                   ? '아직 등록한 활동 이력이 없어요'
                   : '프로필을 먼저 생성하고 활동 이력을 추가해 주세요'
               }
-              onPressEdit={profile ? onPressEditActivity : undefined}
+              onPressAdd={profile ? onPressAddActivity : undefined}
+              onPressItem={onPressActivity}
             />
           </View>
           <View onLayout={onSectionLayout('scrap')}>
