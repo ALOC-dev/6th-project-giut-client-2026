@@ -8,6 +8,7 @@ import {
   type AdminCompetition,
   useAdminCompetitions,
   useArchiveAdminCompetition,
+  useArchiveAdminCompetitions,
 } from '@/api/admin';
 import { getApiErrorMessage } from '@/api/errors';
 import { ErrorView, LoadingView, Text, Toast, useToast } from '@/components/ui';
@@ -23,6 +24,7 @@ import { color, radius, space } from '@/theme';
 
 import { AdminPageHeader } from '../AdminPageHeader';
 import { AdminConfirmDialog } from '../ui/AdminConfirmDialog';
+import { AdminSmallButton } from '../ui/AdminSmallButton';
 import { AdminPagination } from '../ui/AdminPagination';
 import { AdminSearchField } from '../ui/AdminSearchField';
 import { AdminSelect } from '../ui/AdminSelect';
@@ -31,6 +33,7 @@ import type { ContestSavedNotice } from './AdminContestFormScreen';
 import { AdminContestTable } from './AdminContestTable';
 import { AdminContestTabs } from './AdminContestTabs';
 import {
+  canSelectRow,
   toAdminContestRow,
   toTabFilter,
   type AdminContestRow,
@@ -38,6 +41,8 @@ import {
 } from './adminContestModel';
 
 const SEARCH_DELAY_MS = 300;
+
+const NO_SELECTION: ReadonlySet<number> = new Set();
 
 const SAVED_MESSAGE: Record<ContestSavedNotice, string> = {
   created: '공모전을 등록했어요.',
@@ -91,11 +96,58 @@ export function AdminContestsScreen() {
     ...toTabFilter(tab),
   });
   const archive = useArchiveAdminCompetition();
+  const archiveMany = useArchiveAdminCompetitions();
 
   const rows = useMemo(
     () => list.data?.competitions.map((competition) => toAdminContestRow(competition, now)) ?? [],
     [list.data, now],
   );
+
+  // 고른 공모전. 탭·검색·필터·페이지가 바뀌면 고른 것이 풀려요 (보이는 목록 기준으로만 골라요)
+  // 지금 표에 보이고 지울 수 있는 것만 남겨서, 지워져 사라진 줄은 자동으로 빠져요
+  const scope = JSON.stringify([tab, keyword, activityType, category, page]);
+  const [selection, setSelection] = useState<{ scope: string; ids: ReadonlySet<number> }>({
+    scope,
+    ids: NO_SELECTION,
+  });
+  const selectableIds = useMemo(() => rows.filter(canSelectRow).map((row) => row.id), [rows]);
+  const selectedIds = useMemo(() => {
+    if (selection.scope !== scope) return NO_SELECTION;
+    return new Set(selectableIds.filter((id) => selection.ids.has(id)));
+  }, [selection, scope, selectableIds]);
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
+
+  const toggleSelected = (id: number) => {
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelection({ scope, ids: next });
+  };
+  const toggleAllSelected = () => {
+    const allSelected = selectedIds.size === selectableIds.length;
+    setSelection({ scope, ids: allSelected ? NO_SELECTION : new Set(selectableIds) });
+  };
+  const clearSelection = () => setSelection({ scope, ids: NO_SELECTION });
+
+  const confirmArchiveMany = () => {
+    const ids = [...selectedIds];
+    archiveMany.mutate(ids, {
+      onSuccess: ({ archivedIds, failedIds }) => {
+        setBulkConfirmOpen(false);
+        // 실패한 것만 고른 채로 남겨서 다시 시도할 수 있게 해요
+        setSelection({ scope, ids: new Set(failedIds) });
+        showToast(
+          failedIds.length === 0
+            ? `${archivedIds.length}개를 삭제했어요.`
+            : `${ids.length}개 중 ${archivedIds.length}개를 삭제했어요. ${failedIds.length}개는 삭제하지 못했어요.`,
+        );
+      },
+      onError: () => {
+        setBulkConfirmOpen(false);
+        showToast('삭제하지 못했어요. 잠시 후 다시 시도해주세요.');
+      },
+    });
+  };
 
   const openReview = (id: number) => {
     const competition = list.data?.competitions.find((item) => item.id === id);
@@ -132,39 +184,55 @@ export function AdminContestsScreen() {
       <View style={styles.card}>
         <AdminContestTabs value={tab} onChange={changeTab} />
 
+        {/* 검색은 왼쪽, 거르기는 오른쪽. 거르기 이름은 선택 상자 안 첫 줄(○○ 전체)로 보여줘요 */}
         <View style={styles.filters}>
-          <AdminSearchField
-            value={keywordInput}
-            onChangeText={setKeywordInput}
-            placeholder="공모전 이름이나 주최 기관으로 찾기"
-          />
-          <View style={styles.filter}>
-            <Text variant="caption" color="textBody" style={styles.filterLabel}>
-              활동 유형
-            </Text>
+          <View style={styles.search}>
+            <AdminSearchField
+              value={keywordInput}
+              onChangeText={setKeywordInput}
+              placeholder="공모전 이름이나 주최 기관으로 찾기"
+            />
+          </View>
+          <View style={styles.selects}>
             <AdminSelect
               label="활동 유형"
               value={activityType}
               options={ACTIVITY_OPTIONS}
+              placeholder="활동 유형 전체"
+              highlightSelected
+              width={156}
               onChange={(value) => {
                 setActivityType(value);
                 setPage(0);
               }}
             />
-          </View>
-          <View style={styles.filter}>
-            <Text variant="caption" color="textBody" style={styles.filterLabel}>
-              분야
-            </Text>
             <AdminSelect
               label="분야"
               value={category}
               options={CATEGORY_SELECT_OPTIONS}
+              placeholder="분야 전체"
+              highlightSelected
+              width={156}
               onChange={(value) => {
                 setCategory(value);
                 setPage(0);
               }}
             />
+            {activityType || category ? (
+              <Pressable
+                role="button"
+                onPress={() => {
+                  setActivityType('');
+                  setCategory('');
+                  setPage(0);
+                }}
+                style={styles.reset}
+              >
+                <Text variant="caption" color="textMuted" style={styles.resetText}>
+                  초기화
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
 
@@ -185,6 +253,21 @@ export function AdminContestsScreen() {
           </View>
         ) : (
           <View style={list.isPlaceholderData && styles.stale}>
+            {selectedIds.size > 0 ? (
+              <View style={styles.bulkBar}>
+                <Text variant="label" color="brandStrong">
+                  {`${selectedIds.size}개 선택됨`}
+                </Text>
+                <View style={styles.bulkActions}>
+                  <AdminSmallButton label="선택 해제" onPress={clearSelection} />
+                  <AdminSmallButton
+                    label="선택 삭제"
+                    variant="danger"
+                    onPress={() => setBulkConfirmOpen(true)}
+                  />
+                </View>
+              </View>
+            ) : null}
             <AdminContestTable
               rows={rows}
               onReview={openReview}
@@ -192,6 +275,9 @@ export function AdminContestsScreen() {
                 router.navigate({ pathname: '/admin/contests/[id]/edit', params: { id } })
               }
               onArchive={setArchiveTarget}
+              selectedIds={selectedIds}
+              onToggle={toggleSelected}
+              onToggleAll={toggleAllSelected}
             />
             <AdminPagination page={page} totalPages={list.data.totalPages} onChange={setPage} />
           </View>
@@ -206,6 +292,15 @@ export function AdminContestsScreen() {
         loading={archive.isPending}
         onConfirm={confirmArchive}
         onCancel={() => setArchiveTarget(null)}
+      />
+      <AdminConfirmDialog
+        visible={bulkConfirmOpen}
+        title={`고른 공모전 ${selectedIds.size}개를 삭제할까요?`}
+        description="앱의 목록과 상세에서 사라지고 되돌릴 수 없어요. 팀·채팅·스크랩 기록은 그대로 남아요."
+        confirmLabel={`${selectedIds.size}개 삭제하기`}
+        loading={archiveMany.isPending}
+        onConfirm={confirmArchiveMany}
+        onCancel={() => setBulkConfirmOpen(false)}
       />
       {reviewTarget ? (
         <AdminContestReviewDrawer
@@ -260,12 +355,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: space[2],
+    justifyContent: 'space-between',
+    gap: space[3],
     paddingHorizontal: space[5],
     paddingVertical: space[4],
   },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  filterLabel: { fontWeight: '700' },
+  // 검색창(AdminSearchField)이 flex: 1이라, 감싸는 칸을 가로 방향으로 둬야 높이가 줄지 않고 폭만 늘어나요
+  search: { flexDirection: 'row', flexGrow: 1, flexBasis: 320, maxWidth: 520 },
+  selects: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  reset: { height: 40, paddingHorizontal: space[1.5], justifyContent: 'center' },
+  resetText: { fontWeight: '600', textDecorationLine: 'underline' },
+  bulkBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space[5],
+    paddingVertical: space[2],
+    backgroundColor: color.brandSoft,
+    borderTopWidth: 1,
+    borderTopColor: color.lineSoft,
+  },
+  bulkActions: { flexDirection: 'row', gap: space[1.5] },
   empty: { alignItems: 'center', justifyContent: 'center', minHeight: 200 },
   stale: { opacity: 0.6 },
 });

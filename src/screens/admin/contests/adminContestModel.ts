@@ -25,6 +25,11 @@ export const PUBLICATION_LABEL: Record<PublicationStatus, string> = {
   ARCHIVED: '삭제됨',
 };
 
+// 여러 개 고르기는 삭제용이라, 삭제할 수 있는 줄만 고를 수 있어요
+export function canSelectRow(row: AdminContestRow) {
+  return row.actions.includes('archive');
+}
+
 // 탭별 목록 조건. 게시 중은 마감 안 된 것만, 마감은 게시 중이면서 마감된 것만
 export function toTabFilter(
   tab: AdminContestTab,
@@ -82,12 +87,13 @@ export function formatApplicationPeriod(startAt: string | null, endAt: string | 
   return startText ? `${startText} – ${endText}` : endText;
 }
 
-// 마감까지 남은 날: 'D-16', 'D-DAY', '마감'. 마감일이 없으면 null
+// 마감까지 남은 날: 'D-16', 'D-DAY'. 마감일이 없거나 이미 지났으면 null
+// (지난 건 게시 상태 칸에 '마감'으로 보여서 접수 기간 칸에는 따로 적지 않아요)
 export function formatDeadline(endAt: string | null, now: Date): string | null {
   const end = toKstDate(endAt);
   if (!end) return null;
   const dday = getDday(end, now);
-  if (dday < 0) return '마감';
+  if (dday < 0) return null;
   if (dday === 0) return 'D-DAY';
   return `D-${dday}`;
 }

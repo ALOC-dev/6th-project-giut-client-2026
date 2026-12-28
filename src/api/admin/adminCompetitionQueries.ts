@@ -8,6 +8,7 @@ import {
 
 import {
   archiveAdminCompetition,
+  archiveAdminCompetitions,
   createAdminCompetition,
   getAdminCompetitions,
   reviewAdminCompetition,
@@ -59,6 +60,15 @@ export function useArchiveAdminCompetition() {
   return useMutation({
     mutationFn: archiveAdminCompetition,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminCompetitionKeys.all }),
+  });
+}
+
+// 고른 공모전 여러 개 삭제. 일부만 성공해도 목록이 바뀌니 끝나면 항상 새로 받아요
+export function useArchiveAdminCompetitions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (competitionIds: number[]) => archiveAdminCompetitions(competitionIds),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: adminCompetitionKeys.all }),
   });
 }
 

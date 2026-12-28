@@ -38,6 +38,26 @@ export async function archiveAdminCompetition(competitionId: number) {
   await adminClient.delete(`/api/admin/competitions/${competitionId}`);
 }
 
+export type ArchiveManyResult = { archivedIds: number[]; failedIds: number[] };
+
+// 여러 개 삭제. 한 번에 지우는 API가 없어서 하나씩 요청하고, 서버에 무리가 없게 몇 개씩 나눠 보내요
+// 일부가 실패해도 나머지는 계속 지우고, 성공·실패한 ID를 나눠 돌려줘요
+export async function archiveAdminCompetitions(
+  competitionIds: number[],
+  concurrency = 4,
+): Promise<ArchiveManyResult> {
+  const archivedIds: number[] = [];
+  const failedIds: number[] = [];
+  for (let start = 0; start < competitionIds.length; start += concurrency) {
+    const chunk = competitionIds.slice(start, start + concurrency);
+    const results = await Promise.allSettled(chunk.map((id) => archiveAdminCompetition(id)));
+    results.forEach((result, index) =>
+      (result.status === 'fulfilled' ? archivedIds : failedIds).push(chunk[index]),
+    );
+  }
+  return { archivedIds, failedIds };
+}
+
 // PUT /api/admin/competitions/{id} 본문 (UpsertCompetitionRequest)
 // activityType, prizeInfo, totalPrizeAmount, participationType은 null이면 기존 값을 그대로 둬요
 export type UpsertAdminCompetitionRequest = {

@@ -17,11 +17,13 @@ export { useAdminSession } from './useAdminSession';
 export {
   ADMIN_COMPETITION_PAGE_SIZE,
   archiveAdminCompetition,
+  archiveAdminCompetitions,
   createAdminCompetition,
   getAdminCompetitions,
   reviewAdminCompetition,
   updateAdminCompetition,
   type ReviewDecision,
+  type ArchiveManyResult,
   type UpsertAdminCompetitionRequest,
 } from './adminCompetitionApi';
 export {
@@ -30,6 +32,7 @@ export {
   useAdminCompetitionCount,
   useAdminCompetitions,
   useArchiveAdminCompetition,
+  useArchiveAdminCompetitions,
   useCreateAdminCompetition,
   useReviewAdminCompetition,
   useUpdateAdminCompetition,

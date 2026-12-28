@@ -68,9 +68,9 @@ describe('formatDeadline', () => {
     expect(formatDeadline('2026-12-19T14:59:00Z', NOW)).toBe('D-16');
   });
 
-  it('오늘 마감이면 D-DAY, 지났으면 마감이에요', () => {
+  it('오늘 마감이면 D-DAY, 지났으면 적지 않아요', () => {
     expect(formatDeadline('2026-12-03T14:00:00Z', NOW)).toBe('D-DAY');
-    expect(formatDeadline('2026-12-01T00:00:00Z', NOW)).toBe('마감');
+    expect(formatDeadline('2026-12-01T00:00:00Z', NOW)).toBeNull();
   });
 
   it('마감일이 없으면 null이에요', () => {
