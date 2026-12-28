@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Card, ErrorView, LoadingView, Press, Text } from '@/components/ui';
-import { color, role } from '@/theme';
+import { color } from '@/theme';
 import { formatMonthPeriod } from '@/utils/date';
 
 import { S } from './ActivityHistorySection.styles';
+import { ACTIVITY_CATEGORY_COLOR } from './activityCategoryColor';
 import type { ActivityCategory, ActivityHistory } from './myProfile';
 import type { PortfolioSectionStatus } from './PortfolioSection';
 import { SectionHeader } from './SectionHeader';
@@ -21,14 +22,6 @@ const CATEGORY_ORDER: ActivityCategory[] = [
   'INTERNSHIP',
   'CERTIFICATION',
 ];
-
-const BADGE_COLOR: Record<ActivityCategory, { tint: string; text: string }> = {
-  AWARD: role.mkt,
-  EXTERNAL_ACTIVITY: role.design,
-  CLUB: { tint: color.lineSoft, text: color.textSecondary },
-  INTERNSHIP: role.plan,
-  CERTIFICATION: role.dev,
-};
 
 type ActivityHistorySectionProps = {
   items: ActivityHistory[];
@@ -110,10 +103,10 @@ function ActivityCard({ category, items }: ActivityCardProps) {
 
   return (
     <Card corner="2xl" elevation="raised" style={S.card}>
-      <View style={[S.badge, { backgroundColor: BADGE_COLOR[category].tint }]}>
+      <View style={[S.badge, { backgroundColor: ACTIVITY_CATEGORY_COLOR[category].tint }]}>
         <Text
           variant="badge"
-          color={BADGE_COLOR[category].text}
+          color={ACTIVITY_CATEGORY_COLOR[category].text}
           accessibilityLabel={`${categoryName} ${items.length}개`}
         >
           {items.length > 1 ? `${categoryName} ${items.length}` : categoryName}

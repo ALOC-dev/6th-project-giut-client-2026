@@ -1,0 +1,11 @@
+import { router } from 'expo-router';
+
+import { ActivityHistoryFormScreen } from '@/screens/activity-history-form';
+
+// 새 활동 이력 추가 (마이페이지 활동 이력의 "추가" 버튼에서 열려요)
+// 돌아갈 화면이 없으면 마이페이지로 가요
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/my'));
+
+export default function ActivityHistoryNewRoute() {
+  return <ActivityHistoryFormScreen title="활동 이력 추가" submitLabel="추가하기" onBack={leave} />;
+}
