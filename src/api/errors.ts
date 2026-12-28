@@ -10,8 +10,10 @@ export type ApiErrorBody = {
 
 // 서버가 보낸 에러 메시지를 꺼내요
 // 네트워크 끊김처럼 서버 응답이 없거나 메시지가 없으면 null이라서, 화면에서 기본 문구를 써요
+// 5xx는 "Internal Server Error" 같은 서버 내부 문구라서 보여주지 않고 null을 돌려줘요
 export function getApiErrorMessage(error: unknown): string | null {
   if (!isAxiosError(error)) return null;
+  if ((error.response?.status ?? 0) >= 500) return null;
 
   const body: unknown = error.response?.data;
   if (typeof body !== 'object' || body === null || !('message' in body)) return null;

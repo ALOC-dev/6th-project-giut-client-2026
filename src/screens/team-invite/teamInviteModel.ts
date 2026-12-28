@@ -38,7 +38,11 @@ export function toInvitePreviewUnavailable(error: unknown): InviteUnavailable {
     default:
       return {
         title: '초대 정보를 불러오지 못했어요',
-        body: getApiErrorMessage(error) ?? '인터넷 연결을 확인하고 다시 시도해주세요.',
+        body:
+          getApiErrorMessage(error) ??
+          (getApiErrorStatus(error) === null
+            ? '인터넷 연결을 확인하고 다시 시도해주세요.'
+            : '잠시 후 다시 시도해주세요.'),
         action: 'retry',
       };
   }

@@ -29,11 +29,14 @@ describe('toInvitePreviewUnavailable', () => {
   });
 
   it('서버 오류나 연결 문제는 다시 시도하게 해요', () => {
-    expect(toInvitePreviewUnavailable(httpError(500, '서버 내부 오류'))).toMatchObject({
-      body: '서버 내부 오류',
+    expect(toInvitePreviewUnavailable(httpError(500, 'Internal Server Error'))).toMatchObject({
+      body: '잠시 후 다시 시도해주세요.',
       action: 'retry',
     });
-    expect(toInvitePreviewUnavailable(new AxiosError('Network Error')).action).toBe('retry');
+    expect(toInvitePreviewUnavailable(new AxiosError('Network Error'))).toMatchObject({
+      body: '인터넷 연결을 확인하고 다시 시도해주세요.',
+      action: 'retry',
+    });
   });
 });
 
@@ -43,7 +46,9 @@ describe('getInviteAcceptErrorMessage', () => {
     expect(getInviteAcceptErrorMessage(httpError(400))).toBe(
       '이 분야는 지금 모집하지 않아요. 팀장에게 확인해주세요.',
     );
-    expect(getInviteAcceptErrorMessage(httpError(500, '서버 내부 오류'))).toBe('서버 내부 오류');
+    expect(getInviteAcceptErrorMessage(httpError(500, 'Internal Server Error'))).toBe(
+      '잠시 후 다시 시도해주세요.',
+    );
   });
 });
 
