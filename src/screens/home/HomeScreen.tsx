@@ -22,6 +22,7 @@ type HomeScreenProps = {
   deadlineError: boolean;
   onRetryDeadline: () => void;
   onOpenClosingSoon: () => void; // 일주일 내 마감 더보기
+  onOpenRecommendation: () => void; // 추천 공모전 더보기
   onOpenSearch: () => void; // 헤더 검색 버튼
   // 당겨서 새로고침
   refreshing: boolean;
@@ -39,6 +40,7 @@ export function HomeScreen({
   deadlineError,
   onRetryDeadline,
   onOpenClosingSoon,
+  onOpenRecommendation,
   onOpenSearch,
   refreshing,
   onRefresh,
@@ -101,6 +103,7 @@ export function HomeScreen({
         <RecommendationSection
           userName={userName}
           contests={recommended}
+          onPressMore={onOpenRecommendation}
           // 배너를 닫으면 분야 섹션과 바로 붙어서 간격을 더 둬요
           style={!showBanner && S.recommendationSpaced}
         />

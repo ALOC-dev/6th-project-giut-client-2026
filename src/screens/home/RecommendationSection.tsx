@@ -10,10 +10,16 @@ import { color, space } from '@/theme';
 type RecommendationSectionProps = {
   userName?: string;
   contests: Contest[];
+  onPressMore: () => void; // 추천 공모전 더보기 화면으로
   style?: StyleProp<ViewStyle>;
 };
 
-export function RecommendationSection({ userName, contests, style }: RecommendationSectionProps) {
+export function RecommendationSection({
+  userName,
+  contests,
+  onPressMore,
+  style,
+}: RecommendationSectionProps) {
   // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
@@ -43,13 +49,11 @@ export function RecommendationSection({ userName, contests, style }: Recommendat
     <View style={[S.section, style]}>
       <View style={S.header}>
         <Text variant="titleLg">{userName ? `${userName}님을 위한 추천` : '추천 공모전'}</Text>
-        {/* TODO: 공모전 목록 연결 작업 때 관심 분야로 필터된 목록으로 이동 후 disabled 제거 */}
         <Press
-          disabled
+          onPress={onPressMore}
           touchSize={20}
           accessibilityRole="button"
           accessibilityLabel="추천 공모전 더보기"
-          accessibilityState={{ disabled: true }}
         >
           <Text variant="caption" color="textMuted">
             더보기 ›
