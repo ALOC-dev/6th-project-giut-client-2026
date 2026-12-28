@@ -33,7 +33,7 @@ const BADGE_COLOR: Record<ActivityCategory, { tint: string; text: string }> = {
 type ActivityHistorySectionProps = {
   items: ActivityHistory[];
   emptyMessage: string;
-  onPressEdit?: () => void; // 없으면 편집 버튼 숨김
+  onPressAdd?: () => void; // 없으면 추가 버튼 숨김
   status?: PortfolioSectionStatus; // 없으면 ready. 포트폴리오 구역과 같은 상태예요
   onRetry?: () => void; // error일 때 다시 시도
 };
@@ -41,7 +41,7 @@ type ActivityHistorySectionProps = {
 export function ActivityHistorySection({
   items,
   emptyMessage,
-  onPressEdit,
+  onPressAdd,
   status = 'ready',
   onRetry,
 }: ActivityHistorySectionProps) {
@@ -49,7 +49,7 @@ export function ActivityHistorySection({
     return (
       <View style={S.section}>
         {/* 아직 개수를 모르니 숨겨요 */}
-        <SectionHeader title="활동 이력" onPressEdit={onPressEdit} />
+        <SectionHeader title="활동 이력" onPressEdit={onPressAdd} actionLabel="추가" />
         {status === 'loading' ? (
           <LoadingView variant="section" accessibilityLabel="활동 이력 불러오는 중" />
         ) : (
@@ -71,7 +71,12 @@ export function ActivityHistorySection({
 
   return (
     <View style={S.section}>
-      <SectionHeader title="활동 이력" count={items.length} onPressEdit={onPressEdit} />
+      <SectionHeader
+        title="활동 이력"
+        count={items.length}
+        onPressEdit={onPressAdd}
+        actionLabel="추가"
+      />
 
       {groups.map((group) => (
         <ActivityCard key={group.category} category={group.category} items={group.items} />

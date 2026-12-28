@@ -85,8 +85,8 @@ export default function MyPageRoute() {
       onPressEditProfile={() => router.push('/profile-edit')}
       onPressEditPortfolio={() => router.push('/portfolio/edit')}
       onPressPortfolio={openPortfolio}
-      // TODO: 활동 이력 편집 화면이 생기면 이동
-      onPressEditActivity={() => {}}
+      // TODO: 활동 이력 추가 화면이 생기면 이동
+      onPressAddActivity={() => {}}
       onPressScrap={openScrap}
       onOpenProfileCreate={() => router.push('/profile-create')}
       refreshing={refreshing}

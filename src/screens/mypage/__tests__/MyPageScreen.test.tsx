@@ -47,7 +47,7 @@ describe('MyPageScreen', () => {
           onPressEditProfile={jest.fn()}
           onPressEditPortfolio={jest.fn()}
           onPressPortfolio={jest.fn()}
-          onPressEditActivity={jest.fn()}
+          onPressAddActivity={jest.fn()}
           onPressScrap={jest.fn()}
           refreshing
           onRefresh={onRefresh}
@@ -111,7 +111,7 @@ describe('MyPageScreen', () => {
             onPressEditProfile={jest.fn()}
             onPressEditPortfolio={jest.fn()}
             onPressPortfolio={jest.fn()}
-            onPressEditActivity={jest.fn()}
+            onPressAddActivity={jest.fn()}
             onPressScrap={jest.fn()}
             refreshing={false}
             onRefresh={jest.fn()}
@@ -127,6 +127,17 @@ describe('MyPageScreen', () => {
 
       expect(getByText('데이터 공모전 우수상')).toBeTruthy();
       expect(queryByText('프로필 응답의 이력')).toBeNull();
+    });
+
+    it('shows an add button instead of edit for activity histories', async () => {
+      const onPressAddActivity = jest.fn();
+      const { getByRole, queryByRole } = await renderWithActivity({ onPressAddActivity });
+
+      expect(queryByRole('button', { name: '활동 이력 편집' })).toBeNull();
+      await fireEvent.press(getByRole('button', { name: '활동 이력 추가' }));
+      expect(onPressAddActivity).toHaveBeenCalledTimes(1);
+      // 포트폴리오는 그대로 편집이에요
+      expect(getByRole('button', { name: '포트폴리오 편집' })).toBeTruthy();
     });
 
     it('shows loading while the list is loading', async () => {
