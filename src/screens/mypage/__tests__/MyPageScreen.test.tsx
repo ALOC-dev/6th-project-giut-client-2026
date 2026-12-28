@@ -129,6 +129,17 @@ describe('MyPageScreen', () => {
       expect(queryByText('프로필 응답의 이력')).toBeNull();
     });
 
+    it('shows only the category name on the badge, without the count', async () => {
+      const { getByText, queryByText, getByLabelText } = await renderWithActivity({
+        activityHistories: [history(1, '우수상'), history(2, '대상')],
+      });
+
+      expect(getByText('수상')).toBeTruthy();
+      expect(queryByText('수상 2')).toBeNull();
+      // 화면 읽기에서는 개수까지 읽어줘요
+      expect(getByLabelText('수상 2개')).toBeTruthy();
+    });
+
     it('shows an add button instead of edit for activity histories', async () => {
       const onPressAddActivity = jest.fn();
       const { getByRole, queryByRole } = await renderWithActivity({ onPressAddActivity });

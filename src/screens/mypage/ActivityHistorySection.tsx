@@ -109,7 +109,7 @@ function ActivityCard({ category, items }: ActivityCardProps) {
           color={ACTIVITY_CATEGORY_COLOR[category].text}
           accessibilityLabel={`${categoryName} ${items.length}개`}
         >
-          {items.length > 1 ? `${categoryName} ${items.length}` : categoryName}
+          {categoryName}
         </Text>
       </View>
 
