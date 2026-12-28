@@ -28,11 +28,13 @@ export function ProfileCreateDone({ name }: ProfileCreateDoneProps) {
 type ProfileCreateDoneActionsProps = {
   onPressPortfolio: () => void;
   onPressHome: () => void;
+  homeLabel?: string; // 아래 버튼 문구. 초대받아 팀에 합류한 뒤라면 '내 팀 보기'
 };
 
 export function ProfileCreateDoneActions({
   onPressPortfolio,
   onPressHome,
+  homeLabel = '홈으로 가기',
 }: ProfileCreateDoneActionsProps) {
   return (
     <View style={S.actions}>
@@ -41,7 +43,7 @@ export function ProfileCreateDoneActions({
         left={<PlusIcon size={18} color={color.surface} weight="bold" />}
         onPress={onPressPortfolio}
       />
-      <Button label="홈으로 가기" variant="secondary" onPress={onPressHome} />
+      <Button label={homeLabel} variant="secondary" onPress={onPressHome} />
     </View>
   );
 }

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addAuthExpiredHandler } from '@/api/client';
-import { clearQueryCache } from '@/api/queryClient';
+import { getMyProfile, profileKeys } from '@/api/profile';
+import { clearQueryCache, queryClient } from '@/api/queryClient';
 import { useAcceptTeamInvite, useTeamInvitePreview } from '@/api/team';
 import { getAccessToken, restoreAuthSession } from '@/auth';
 import { LoadingView } from '@/components/ui';
@@ -99,6 +100,21 @@ export default function TeamInviteRoute() {
   const goHome = () => leaveTo('/');
   const goMyTeam = () => leaveTo('/team');
 
+  // 합류한 뒤 내 팀으로 가기 전에, 프로필이 아직 없으면 (처음 가입한 사람) 프로필부터 만들어요
+  // 팀원 목록에 이름과 사진이 보여야 해서요. 확인이 실패하면 그냥 내 팀으로 가요
+  const [checkingProfile, setCheckingProfile] = useState(false);
+  const goMyTeamAfterJoin = async () => {
+    if (checkingProfile) return;
+    setCheckingProfile(true);
+    const hasProfile = await queryClient
+      .fetchQuery({ queryKey: profileKeys.me(), queryFn: getMyProfile })
+      .then((myProfile) => myProfile.profile !== null)
+      .catch(() => true);
+    setCheckingProfile(false);
+    if (hasProfile) goMyTeam();
+    else leaveTo({ pathname: '/profile-create', params: { next: 'team' } });
+  };
+
   if (valid && (auth === 'checking' || (auth === 'in' && !outcome && preview.isPending))) {
     return <LoadingView accessibilityLabel="초대장을 불러오는 중" />;
   }
@@ -148,7 +164,7 @@ export default function TeamInviteRoute() {
         );
         return;
       case 'joined':
-        goMyTeam();
+        void goMyTeamAfterJoin();
         return;
       case 'verify':
         // 학교 인증을 마치면 이 초대장으로 돌아오게 기억해둬요
@@ -179,11 +195,11 @@ export default function TeamInviteRoute() {
       <TeamInviteScreen
         view={view}
         copy={copy}
-        primaryLoading={accept.isPending}
+        primaryLoading={accept.isPending || checkingProfile}
         errorMessage={acceptMessage}
         onPrimary={handlePrimary}
         onSecondary={goHome}
-        onClose={view === 'joined' ? goMyTeam : goHome}
+        onClose={view === 'joined' ? () => void goMyTeamAfterJoin() : goHome}
       >
         {view === 'login' ? (
           <LoginSheet

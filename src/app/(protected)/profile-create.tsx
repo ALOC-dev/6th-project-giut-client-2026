@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { getApiErrorStatus } from '@/api/errors';
 
@@ -15,6 +15,9 @@ import { ProfileCreateScreen } from '@/screens/profile-create';
 import { toRoleOptions } from '@/screens/profile-edit';
 
 export default function ProfileCreateRoute() {
+  // next=team: 초대받아 팀에 합류한 뒤 왔어요. 다 만들거나 나가면 내 팀으로 가요
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const afterRoute = next === 'team' ? '/team' : '/';
   // 선택지는 한 번 받으면 1시간 동안 저장소에 있어서 다음부터는 바로 보여요
   const departments = useDepartments();
   const roles = useAllProfileRoles();
@@ -68,11 +71,14 @@ export default function ProfileCreateRoute() {
           }
         }}
         onPressVerify={() => router.replace('/student-verify')}
-        // 들어온 화면으로 돌아가요. 학생 인증 직후처럼 돌아갈 화면이 없으면 홈으로
+        // 들어온 화면으로 돌아가요. 학생 인증 직후처럼 돌아갈 화면이 없으면 홈으로 (초대 합류 뒤면 내 팀으로)
         // 이름을 입력했으면 화면을 떠나기 전에 프로필 만들기 화면이 확인 창을 띄워요
-        onPressExit={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        onPressExit={() =>
+          next !== 'team' && router.canGoBack() ? router.back() : router.replace(afterRoute)
+        }
         onPressPortfolio={() => router.replace('/portfolio/new')}
-        onPressHome={() => router.replace('/')}
+        onPressHome={() => router.replace(afterRoute)}
+        homeLabel={next === 'team' ? '내 팀 보기' : undefined}
       />
     </>
   );
