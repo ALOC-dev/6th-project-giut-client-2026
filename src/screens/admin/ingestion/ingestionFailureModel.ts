@@ -3,6 +3,7 @@ import { color } from '@/theme';
 
 import { formatKstShort } from '../adminDateTime';
 import { toSafeUrl } from '../adminSafeUrl';
+import { toKoreanIngestionError } from './ingestionErrorMessage';
 
 export const INGESTION_FAILURE_TYPES: {
   type: IngestionFailureType;
@@ -74,6 +75,7 @@ export function toIngestionFailureRow(failure: IngestionFailure): IngestionFailu
     color: color.textSecondary,
   };
   const title = failure.title?.trim();
+  const errorMessage = failure.errorMessage?.trim();
   const url = toSafeUrl(failure.primaryUrl);
 
   return {
@@ -86,7 +88,7 @@ export function toIngestionFailureRow(failure: IngestionFailure): IngestionFailu
     urlLabel: url ? url.replace(/^https?:\/\//i, '') : null,
     typeLabel: info.label,
     typeColor: info.color,
-    message: failure.errorMessage?.trim() || '오류 내용이 없어요.',
+    message: errorMessage ? toKoreanIngestionError(errorMessage) : '오류 내용이 없어요.',
     raw: formatRawPayload(failure.rawPayload),
   };
 }
