@@ -40,6 +40,7 @@ type MyPageScreenProps = {
   onPressEditPortfolio: () => void;
   onPressPortfolio: (item: PortfolioItem) => void;
   onPressAddActivity: () => void;
+  onPressActivity: (item: ActivityHistory) => void; // 활동 이력 하나를 누르면 수정 화면으로
   onPressScrap: (scrap: Scrap) => void;
   // 당겨서 새로고침
   refreshing: boolean;
@@ -65,6 +66,7 @@ export function MyPageScreen({
   onPressEditPortfolio,
   onPressPortfolio,
   onPressAddActivity,
+  onPressActivity,
   onPressScrap,
   refreshing,
   onRefresh,
@@ -177,6 +179,7 @@ export function MyPageScreen({
                   : '프로필을 먼저 생성하고 활동 이력을 추가해 주세요'
               }
               onPressAdd={profile ? onPressAddActivity : undefined}
+              onPressItem={onPressActivity}
             />
           </View>
           <View onLayout={onSectionLayout('scrap')}>

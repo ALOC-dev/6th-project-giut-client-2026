@@ -6,6 +6,8 @@ import {
   createEmptyActivityHistoryForm,
   formatActivityMonth,
   hasActivityHistoryInput,
+  isActivityHistoryFormChanged,
+  toActivityHistoryForm,
   toActivityHistoryRequest,
   type ActivityHistoryForm,
 } from '../activityHistoryForm';
@@ -85,5 +87,33 @@ describe('activity history form', () => {
 
   it('shows a month as year.month', () => {
     expect(formatActivityMonth('2025-03')).toBe('2025.03');
+  });
+
+  it('fills the form from a saved history and knows when it changed', () => {
+    const initial = toActivityHistoryForm({
+      id: 1,
+      category: 'CLUB',
+      categoryName: '동아리',
+      title: 'ALOC',
+      organization: '학교',
+      startMonth: '2024-03',
+      endMonth: '2025-02',
+    });
+
+    expect(initial).toEqual({
+      category: 'CLUB',
+      title: 'ALOC',
+      organization: '학교',
+      startMonth: '2024-03',
+      endMonth: '2025-02',
+    });
+    expect(isActivityHistoryFormChanged(initial, { ...initial })).toBe(false);
+    // 앞뒤 공백만 바뀌면 같다고 봐요
+    expect(isActivityHistoryFormChanged(initial, { ...initial, title: ' ALOC ' })).toBe(false);
+    expect(isActivityHistoryFormChanged(initial, { ...initial, title: 'ALOC 2기' })).toBe(true);
+    expect(isActivityHistoryFormChanged(initial, { ...initial, category: 'INTERNSHIP' })).toBe(
+      true,
+    );
+    expect(isActivityHistoryFormChanged(initial, { ...initial, endMonth: '2025-03' })).toBe(true);
   });
 });

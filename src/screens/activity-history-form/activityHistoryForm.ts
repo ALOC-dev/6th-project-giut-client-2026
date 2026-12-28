@@ -1,5 +1,5 @@
 import type { ActivityHistoryRequest } from '@/api/activity-history';
-import type { ActivityCategory } from '@/api/profile';
+import type { ActivityCategory, ActivityHistory } from '@/api/profile';
 
 // 서버 최대 길이
 export const MAX_ACTIVITY_TEXT_LENGTH = 100;
@@ -23,6 +23,31 @@ export type ActivityHistoryForm = {
 
 export function createEmptyActivityHistoryForm(): ActivityHistoryForm {
   return { category: null, title: '', organization: '', startMonth: null, endMonth: null };
+}
+
+// 수정 화면에 채울 기존 값
+export function toActivityHistoryForm(history: ActivityHistory): ActivityHistoryForm {
+  return {
+    category: history.category,
+    title: history.title,
+    organization: history.organization,
+    startMonth: history.startMonth,
+    endMonth: history.endMonth,
+  };
+}
+
+// 처음 값에서 바뀐 게 있는지 (수정 화면). 제목과 주최 기관은 앞뒤 공백만 바뀌면 같다고 봐요
+export function isActivityHistoryFormChanged(
+  initial: ActivityHistoryForm,
+  form: ActivityHistoryForm,
+) {
+  return (
+    initial.category !== form.category ||
+    initial.title.trim() !== form.title.trim() ||
+    initial.organization.trim() !== form.organization.trim() ||
+    initial.startMonth !== form.startMonth ||
+    initial.endMonth !== form.endMonth
+  );
 }
 
 // 수상, 자격증은 한 시점이라 끝 날짜를 고르지 않고 시작 날짜와 같게 둬요

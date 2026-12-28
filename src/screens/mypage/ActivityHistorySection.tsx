@@ -29,6 +29,7 @@ type ActivityHistorySectionProps = {
   onPressAdd?: () => void; // 없으면 추가 버튼 숨김
   status?: PortfolioSectionStatus; // 없으면 ready. 포트폴리오 구역과 같은 상태예요
   onRetry?: () => void; // error일 때 다시 시도
+  onPressItem?: (item: ActivityHistory) => void; // 없으면 이력을 누를 수 없어요 (다른 사람 프로필)
 };
 
 export function ActivityHistorySection({
@@ -37,6 +38,7 @@ export function ActivityHistorySection({
   onPressAdd,
   status = 'ready',
   onRetry,
+  onPressItem,
 }: ActivityHistorySectionProps) {
   if (status !== 'ready') {
     return (
@@ -72,7 +74,12 @@ export function ActivityHistorySection({
       />
 
       {groups.map((group) => (
-        <ActivityCard key={group.category} category={group.category} items={group.items} />
+        <ActivityCard
+          key={group.category}
+          category={group.category}
+          items={group.items}
+          onPressItem={onPressItem}
+        />
       ))}
 
       {items.length === 0 && (
@@ -89,10 +96,11 @@ export function ActivityHistorySection({
 type ActivityCardProps = {
   category: ActivityCategory;
   items: ActivityHistory[]; // 1개 이상, 최신순
+  onPressItem?: (item: ActivityHistory) => void;
 };
 
 // 같은 종류의 활동을 묶은 카드
-function ActivityCard({ category, items }: ActivityCardProps) {
+function ActivityCard({ category, items, onPressItem }: ActivityCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   const { categoryName } = items[0];
@@ -114,7 +122,12 @@ function ActivityCard({ category, items }: ActivityCardProps) {
       </View>
 
       {visibleItems.map((item, index) => (
-        <ActivityRow key={item.id} item={item} divided={index > 0} />
+        <ActivityRow
+          key={item.id}
+          item={item}
+          divided={index > 0}
+          onPress={onPressItem && (() => onPressItem(item))}
+        />
       ))}
 
       {hiddenCount > 0 && (
@@ -135,15 +148,16 @@ function ActivityCard({ category, items }: ActivityCardProps) {
   );
 }
 
-function ActivityRow({ item, divided }: { item: ActivityHistory; divided: boolean }) {
-  const period = formatMonthPeriod(item.startMonth, item.endMonth);
+type ActivityRowProps = {
+  item: ActivityHistory;
+  divided: boolean;
+  onPress?: () => void; // 있으면 이력 하나를 눌러 수정 화면으로 가요
+};
 
-  return (
-    <View
-      style={[S.row, divided ? S.dividedRow : S.firstRow]}
-      accessible
-      accessibilityLabel={`${item.title}, ${item.organization}, ${period}`}
-    >
+function ActivityRow({ item, divided, onPress }: ActivityRowProps) {
+  const period = formatMonthPeriod(item.startMonth, item.endMonth);
+  const content = (
+    <>
       <Text variant="titleSm" numberOfLines={2}>
         {item.title}
       </Text>
@@ -155,7 +169,29 @@ function ActivityRow({ item, divided }: { item: ActivityHistory; divided: boolea
           {` · ${period}`}
         </Text>
       </View>
-    </View>
+    </>
+  );
+  const style = [S.row, divided ? S.dividedRow : S.firstRow];
+  const label = `${item.title}, ${item.organization}, ${period}`;
+
+  if (!onPress) {
+    return (
+      <View style={style} accessible accessibilityLabel={label}>
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <Press
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint="눌러서 수정해요"
+      style={style}
+    >
+      {content}
+    </Press>
   );
 }
 

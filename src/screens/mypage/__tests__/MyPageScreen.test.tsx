@@ -48,6 +48,7 @@ describe('MyPageScreen', () => {
           onPressEditPortfolio={jest.fn()}
           onPressPortfolio={jest.fn()}
           onPressAddActivity={jest.fn()}
+          onPressActivity={jest.fn()}
           onPressScrap={jest.fn()}
           refreshing
           onRefresh={onRefresh}
@@ -112,6 +113,7 @@ describe('MyPageScreen', () => {
             onPressEditPortfolio={jest.fn()}
             onPressPortfolio={jest.fn()}
             onPressAddActivity={jest.fn()}
+            onPressActivity={jest.fn()}
             onPressScrap={jest.fn()}
             refreshing={false}
             onRefresh={jest.fn()}
@@ -138,6 +140,20 @@ describe('MyPageScreen', () => {
       expect(queryByText('수상 2')).toBeNull();
       // 화면 읽기에서는 개수까지 읽어줘요
       expect(getByLabelText('수상 2개')).toBeTruthy();
+    });
+
+    it('opens each history in a category card, including the hidden ones', async () => {
+      const onPressActivity = jest.fn();
+      const third = history(3, '장려상');
+      const { getByRole } = await renderWithActivity({
+        activityHistories: [history(1, '우수상'), history(2, '대상'), third],
+        onPressActivity,
+      });
+
+      await fireEvent.press(getByRole('button', { name: '수상 1개 더보기' }));
+      await fireEvent.press(getByRole('button', { name: /^장려상,/ }));
+
+      expect(onPressActivity).toHaveBeenCalledWith(third);
     });
 
     it('shows an add button instead of edit for activity histories', async () => {

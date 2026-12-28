@@ -277,4 +277,134 @@ describe('ActivityHistoryFormScreen', () => {
       alert.mockRestore();
     });
   });
+
+  describe('modify', () => {
+    const initialForm = {
+      category: 'CLUB' as const,
+      title: 'ALOC',
+      organization: '학교',
+      startMonth: '2024-03',
+      endMonth: '2025-02',
+    };
+    const renderModify = (props: Partial<ScreenProps> = {}) =>
+      renderScreen({
+        title: '활동 이력 수정',
+        submitLabel: '수정하기',
+        initialForm,
+        onDelete: jest.fn().mockResolvedValue(undefined),
+        onDeleted: jest.fn(),
+        ...props,
+      });
+
+    it('opens with the saved values and the button off until something changes', async () => {
+      const screen = await renderModify();
+
+      expect(screen.getByRole('header', { name: '활동 이력 수정' })).toBeTruthy();
+      expect(screen.getByRole('radio', { name: '동아리' })).toBeSelected();
+      expect(screen.getByLabelText('제목').props.value).toBe('ALOC');
+      expect(screen.getByLabelText('주최 기관').props.value).toBe('학교');
+      expect(screen.getByText('2024.03')).toBeTruthy();
+      expect(screen.getByText('2025.02')).toBeTruthy();
+      expect(screen.getByRole('button', { name: '수정하기' })).toBeDisabled();
+      // 바꾼 게 없으면 나가기 확인 창도 없어요
+      expect(mockPreventing).toBe(false);
+
+      await fireEvent.changeText(screen.getByLabelText('제목'), 'ALOC 2기');
+
+      expect(screen.getByRole('button', { name: '수정하기' })).toBeEnabled();
+      expect(mockPreventing).toBe(true);
+    });
+
+    it('sends the whole changed form', async () => {
+      const onSubmit = jest.fn().mockResolvedValue(undefined);
+      const onDone = jest.fn();
+      const screen = await renderModify({ onSubmit, onDone });
+      await fireEvent.changeText(screen.getByLabelText('제목'), 'ALOC 2기');
+
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('button', { name: '수정하기' }));
+      });
+
+      expect(onSubmit).toHaveBeenCalledWith({ ...initialForm, title: 'ALOC 2기' });
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the modify message when modifying fails', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      const screen = await renderModify({ onSubmit: jest.fn().mockRejectedValue(new Error('x')) });
+      await fireEvent.changeText(screen.getByLabelText('제목'), 'ALOC 2기');
+
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('button', { name: '수정하기' }));
+      });
+
+      expect(alert).toHaveBeenCalledWith('수정하지 못했어요', '잠시 후 다시 시도해 주세요');
+      alert.mockRestore();
+    });
+
+    it('deletes after confirming and leaves without asking', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      const onDelete = jest.fn().mockResolvedValue(undefined);
+      const onDeleted = jest.fn();
+      const screen = await renderModify({ onDelete, onDeleted });
+
+      await fireEvent.press(screen.getByRole('button', { name: '활동 이력 삭제' }));
+      expect(onDelete).not.toHaveBeenCalled();
+      const [title, , buttons] = alert.mock.calls[0];
+      expect(title).toBe('활동 이력을 삭제할까요?');
+
+      await act(async () => {
+        buttons?.find((button) => button.text === '삭제')?.onPress?.();
+      });
+
+      expect(onDelete).toHaveBeenCalledTimes(1);
+      expect(mockDisablePrevention).toHaveBeenCalledTimes(1);
+      expect(onDeleted).toHaveBeenCalledTimes(1);
+      alert.mockRestore();
+    });
+
+    it('blocks leaving while deleting even without changes', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      let finish = () => undefined as void;
+      const onDelete = jest.fn(() => new Promise<void>((resolve) => (finish = () => resolve())));
+      const screen = await renderModify({ onDelete });
+      expect(mockPreventing).toBe(false);
+
+      await fireEvent.press(screen.getByRole('button', { name: '활동 이력 삭제' }));
+      await act(async () => {
+        alert.mock.calls[0][2]?.find((button) => button.text === '삭제')?.onPress?.();
+      });
+
+      expect(mockPreventing).toBe(true);
+      expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeDisabled();
+      expect(screen.getByText('삭제하는 중')).toBeTruthy();
+      await act(async () => finish());
+      alert.mockRestore();
+    });
+
+    it('stays when deleting fails', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      const onDeleted = jest.fn();
+      const screen = await renderModify({
+        onDelete: jest.fn().mockRejectedValue(new Error('network')),
+        onDeleted,
+      });
+
+      await fireEvent.press(screen.getByRole('button', { name: '활동 이력 삭제' }));
+      await act(async () => {
+        alert.mock.calls[0][2]?.find((button) => button.text === '삭제')?.onPress?.();
+      });
+
+      expect(alert).toHaveBeenLastCalledWith('삭제하지 못했어요', '잠시 후 다시 시도해 주세요');
+      expect(onDeleted).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: '활동 이력 삭제' })).toBeEnabled();
+      alert.mockRestore();
+    });
+
+    it('has no delete button when adding', async () => {
+      const screen = await renderScreen();
+
+      expect(screen.queryByRole('button', { name: '활동 이력 삭제' })).toBeNull();
+    });
+  });
 });

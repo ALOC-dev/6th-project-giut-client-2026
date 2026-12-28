@@ -86,6 +86,9 @@ export default function MyPageRoute() {
       onPressEditPortfolio={() => router.push('/portfolio/edit')}
       onPressPortfolio={openPortfolio}
       onPressAddActivity={() => router.push('/activity-history/new')}
+      onPressActivity={(item) =>
+        router.push({ pathname: '/activity-history/modify/[id]', params: { id: String(item.id) } })
+      }
       onPressScrap={openScrap}
       onOpenProfileCreate={() => router.push('/profile-create')}
       refreshing={refreshing}
