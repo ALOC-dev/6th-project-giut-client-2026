@@ -528,7 +528,9 @@ function StepEntrance({ children }: { children: React.ReactNode }) {
       easing: EASE_OUT,
       useNativeDriver: true,
     });
-    animation.start(() => setEntered(true));
+    animation.start(({ finished }) => {
+      if (finished) setEntered(true);
+    });
     // 애니메이션이 끝나지 못해도 내용은 반드시 보이게 해요
     const fallback = setTimeout(() => setEntered(true), STEP_ENTER_DURATION + 200);
     return () => {
