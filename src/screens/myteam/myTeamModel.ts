@@ -135,10 +135,3 @@ export function toMembers(members: TeamMember[], myUserId: number | null): Membe
       isMe: myUserId !== null && member.userId === myUserId,
     }));
 }
-
-export function formatExpiresIn(expiresAt: string, now: number = Date.now()) {
-  const remaining = new Date(expiresAt).getTime() - now;
-  if (Number.isNaN(remaining) || remaining <= 0) return '만료됨';
-  if (remaining < HOUR) return `${Math.max(1, Math.floor(remaining / MINUTE))}분 남음`;
-  return `${Math.floor(remaining / HOUR)}시간 남음`;
-}

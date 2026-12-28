@@ -14,11 +14,9 @@ import {
   getMyTeams,
   getTeamApplications,
   getTeamDetail,
-  getTeamInviteLinks,
   getTeamMembers,
   previewTeamInvite,
   rejectApplication,
-  revokeTeamInviteLink,
   setTeamScrap,
 } from './teamApi';
 import type { ApplyTeamRequest, TeamDetail, TeamSummary } from './types';
@@ -35,7 +33,6 @@ export const teamKeys = {
   myApplications: () => [...teamKeys.all, 'myApplications'] as const,
   applications: (teamId: number) => [...teamKeys.all, 'applications', teamId] as const,
   members: (teamId: number) => [...teamKeys.all, 'members', teamId] as const,
-  inviteLinks: (teamId: number) => [...teamKeys.all, 'inviteLinks', teamId] as const,
   invitePreview: (teamId: number, token: string) =>
     [...teamKeys.all, 'invitePreview', teamId, token] as const,
 };
@@ -192,14 +189,6 @@ export function useTeamMembers(teamId: number, { enabled = true }: QueryOptions 
   });
 }
 
-export function useTeamInviteLinks(teamId: number, { enabled = true }: QueryOptions = {}) {
-  return useQuery({
-    queryKey: teamKeys.inviteLinks(teamId),
-    queryFn: ({ signal }) => getTeamInviteLinks(teamId, signal),
-    enabled,
-  });
-}
-
 type CancelApplicationVariables = { teamId: number; applicationId: number };
 
 export function useCancelApplication() {
@@ -244,28 +233,9 @@ export function useDecideApplication() {
 type InviteLinkVariables = { teamId: number; roleCode: string };
 
 export function useCreateTeamInviteLink() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({ teamId, roleCode }: InviteLinkVariables) =>
       createTeamInviteLink(teamId, roleCode),
-    onSuccess: (_link, { teamId }) => {
-      void queryClient.invalidateQueries({ queryKey: teamKeys.inviteLinks(teamId) });
-    },
-  });
-}
-
-type RevokeInviteLinkVariables = { teamId: number; inviteLinkId: number };
-
-export function useRevokeTeamInviteLink() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ teamId, inviteLinkId }: RevokeInviteLinkVariables) =>
-      revokeTeamInviteLink(teamId, inviteLinkId),
-    onSuccess: (_data, { teamId }) => {
-      void queryClient.invalidateQueries({ queryKey: teamKeys.inviteLinks(teamId) });
-    },
   });
 }
 
