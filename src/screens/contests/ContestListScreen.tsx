@@ -133,6 +133,8 @@ export type ContestListScreenProps = {
   toast?: ToastProps;
   onPressHome?: () => void;
   onPressSearch?: () => void;
+  onPressNotification?: () => void;
+  hasUnreadNotification?: boolean; // 종 버튼의 파란 점
   onToggleSave?: (c: Contest) => void;
   onPressContest?: (c: Contest) => void;
   onRefresh?: () => void;
@@ -160,6 +162,8 @@ export function ContestListScreen({
   toast,
   onPressHome,
   onPressSearch,
+  onPressNotification,
+  hasUnreadNotification = false,
   onToggleSave,
   onPressContest,
   onRefresh,
@@ -242,9 +246,9 @@ export function ContestListScreen({
     <View style={[screenStyles.screen, { paddingTop: insets.top }]}>
       <AppHeader
         onPressLogo={onPressHome}
-        onPressNotification={() => undefined}
+        onPressNotification={onPressNotification ?? (() => undefined)}
         onPressSearch={onPressSearch ?? (() => undefined)}
-        hasUnreadNotification
+        hasUnreadNotification={hasUnreadNotification}
         style={screenStyles.header}
       />
 

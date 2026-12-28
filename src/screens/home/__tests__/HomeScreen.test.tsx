@@ -28,6 +28,8 @@ describe('HomeScreen', () => {
           onOpenClosingSoon={jest.fn()}
           onOpenRecommendation={jest.fn()}
           onOpenSearch={jest.fn()}
+          onOpenNotifications={jest.fn()}
+          hasUnreadNotification={false}
           refreshing
           onRefresh={onRefresh}
           onOpenContestList={jest.fn()}
@@ -58,6 +60,8 @@ describe('HomeScreen', () => {
           onOpenClosingSoon={jest.fn()}
           onOpenRecommendation={jest.fn()}
           onOpenSearch={jest.fn()}
+          onOpenNotifications={jest.fn()}
+          hasUnreadNotification={false}
           refreshing={false}
           onRefresh={jest.fn()}
           onOpenContestList={jest.fn()}
@@ -81,6 +85,8 @@ describe('HomeScreen', () => {
           onOpenClosingSoon={jest.fn()}
           onOpenRecommendation={jest.fn()}
           onOpenSearch={onOpenSearch}
+          onOpenNotifications={jest.fn()}
+          hasUnreadNotification={false}
           refreshing={false}
           onRefresh={jest.fn()}
           onOpenContestList={jest.fn()}
@@ -105,6 +111,8 @@ describe('HomeScreen', () => {
           onOpenClosingSoon={jest.fn()}
           onOpenRecommendation={jest.fn()}
           onOpenSearch={jest.fn()}
+          onOpenNotifications={jest.fn()}
+          hasUnreadNotification={false}
           refreshing={false}
           onRefresh={jest.fn()}
           onOpenContestList={jest.fn()}
@@ -129,6 +137,8 @@ describe('HomeScreen', () => {
           onOpenClosingSoon={jest.fn()}
           onOpenRecommendation={onOpenRecommendation}
           onOpenSearch={jest.fn()}
+          onOpenNotifications={jest.fn()}
+          hasUnreadNotification={false}
           refreshing={false}
           onRefresh={jest.fn()}
           onOpenContestList={jest.fn()}
@@ -141,5 +151,35 @@ describe('HomeScreen', () => {
     await fireEvent.press(more);
 
     expect(onOpenRecommendation).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the notifications from the bell, showing the dot only with unread ones', async () => {
+    const onOpenNotifications = jest.fn();
+    const renderHome = (hasUnreadNotification: boolean) => (
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <HomeScreen
+          recommendedContests={[]}
+          deadlineContests={[]}
+          deadlineError={false}
+          onRetryDeadline={jest.fn()}
+          onOpenClosingSoon={jest.fn()}
+          onOpenRecommendation={jest.fn()}
+          onOpenSearch={jest.fn()}
+          onOpenNotifications={onOpenNotifications}
+          hasUnreadNotification={hasUnreadNotification}
+          refreshing={false}
+          onRefresh={jest.fn()}
+          onOpenContestList={jest.fn()}
+        />
+      </SafeAreaProvider>
+    );
+    const { getByRole, queryByRole, rerender } = await render(renderHome(true));
+
+    await fireEvent.press(getByRole('button', { name: '알림, 안 읽은 알림 있음' }));
+    expect(onOpenNotifications).toHaveBeenCalledTimes(1);
+
+    await rerender(renderHome(false));
+    expect(getByRole('button', { name: '알림' })).toBeTruthy();
+    expect(queryByRole('button', { name: '알림, 안 읽은 알림 있음' })).toBeNull();
   });
 });
