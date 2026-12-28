@@ -1,111 +1,201 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
-import { Button, Text } from '@/components/ui';
-import { color, radius, space } from '@/theme';
+import { Button, Press, Text } from '@/components/ui';
+import { color, space, text, useMotion } from '@/theme';
+
+import { CREW_SIZE, InviteCrew } from './InviteCrew';
+import { InviteEnvelope } from './InviteEnvelope';
+import type { InviteCopy, InviteView } from './teamInviteModel';
+
+// 그림 영역. 봉투(200×144)와 바닥 그림자가 들어가는 크기이고, 합류 그림도 이 크기에 맞춰 줄여요
+const ART_SIZE = 270;
+const CREW_SCALE = ART_SIZE / CREW_SIZE;
+const TEXT_GAP = 20;
+const TEXT_ENTER = { delay: 600, duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) } as const;
 
 export type TeamInviteScreenProps = {
-  teamName: string;
-  roleLabel: string;
-  expiryText: string;
-  joinable: boolean;
-  accepting: boolean;
-  errorMessage: string | null;
-  onAccept: () => void;
-  onLater: () => void;
+  view: InviteView;
+  copy: InviteCopy;
+  primaryLoading?: boolean;
+  errorMessage?: string | null;
+  onPrimary: () => void;
+  onSecondary?: () => void;
+  onClose: () => void;
+  // 로그인 시트처럼 화면 위에 덮는 것
+  children?: ReactNode;
 };
 
 export function TeamInviteScreen({
-  teamName,
-  roleLabel,
-  expiryText,
-  joinable,
-  accepting,
-  errorMessage,
-  onAccept,
-  onLater,
+  view,
+  copy,
+  primaryLoading = false,
+  errorMessage = null,
+  onPrimary,
+  onSecondary,
+  onClose,
+  children,
 }: TeamInviteScreenProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View
-      style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + space[4] }]}
-    >
-      <View style={styles.body}>
-        <Text variant="caption" color="brandStrong" style={styles.eyebrow}>
-          팀 초대
-        </Text>
-        <Text variant="titleXl" style={styles.center}>
-          {teamName}
-        </Text>
-        <Text variant="body" color="textBody" style={styles.center}>
-          팀에서 함께하자고 초대했어요.
-        </Text>
+    <View style={styles.screen}>
+      <View style={{ height: insets.top }} />
+      <Press
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="닫기"
+        style={[styles.close, { top: insets.top + 6 }]}
+      >
+        <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+          <Path d="M6 6l12 12M18 6L6 18" stroke={color.ink} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+      </Press>
 
-        <View style={styles.card}>
-          <Row label="합류할 분야" value={roleLabel} strong />
-          <View style={styles.divider} />
-          <Row label="초대 링크" value={expiryText} />
+      {/* 그림과 문구를 버튼 위 빈 곳 가운데에 둬요 */}
+      <View style={styles.content}>
+        <View style={styles.art}>
+          <InviteArt view={view} />
         </View>
 
-        {!joinable ? (
-          <Text variant="caption" color="textMuted" style={styles.center}>
-            지금은 이 팀에 합류할 수 없어요. 이미 참여 중이거나 모집이 끝났을 수 있어요.
+        <RiseIn key={view} style={styles.copy}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {copy.title}
           </Text>
-        ) : null}
+          {copy.body ? <Text style={styles.body}>{copy.body}</Text> : null}
+        </RiseIn>
       </View>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + space[7] }]}>
         {errorMessage ? (
-          <Text variant="caption" color="danger" role="alert" style={styles.center}>
+          <Text variant="caption" color="danger" role="alert" style={styles.error}>
             {errorMessage}
           </Text>
         ) : null}
-        <Button label="팀에 합류하기" onPress={onAccept} loading={accepting} disabled={!joinable} />
-        <Button label="다음에 할게요" variant="link" onPress={onLater} disabled={accepting} />
+        <Button label={copy.primary} onPress={onPrimary} loading={primaryLoading} />
+        {copy.secondary && onSecondary ? (
+          <Button
+            label={copy.secondary}
+            variant="link"
+            onPress={onSecondary}
+            disabled={primaryLoading}
+          />
+        ) : null}
       </View>
+
+      {children}
     </View>
   );
 }
 
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function InviteArt({ view }: { view: InviteView }) {
+  if (view === 'joined') {
+    return (
+      <View style={{ transform: [{ scale: CREW_SCALE }] }}>
+        <InviteCrew />
+      </View>
+    );
+  }
+  // 모습이 바뀌면 봉투가 다시 날아오게 key를 바꿔요
   return (
-    <View style={styles.row}>
-      <Text variant="body" color="textMuted">
-        {label}
-      </Text>
-      <Text variant={strong ? 'bodyStrong' : 'body'} color={strong ? 'brandStrong' : 'ink'}>
-        {value}
-      </Text>
+    <View style={styles.envelopeArea}>
+      <InviteEnvelope
+        key={view}
+        torn={view === 'expired'}
+        muted={view === 'expired' || view === 'unavailable' || view === 'notFound'}
+      />
     </View>
+  );
+}
+
+function RiseIn({ children, style }: { children: ReactNode; style?: object }) {
+  const { reduced } = useMotion();
+  const [progress] = useState(() => new Animated.Value(reduced ? 1 : 0));
+
+  useEffect(() => {
+    if (reduced) {
+      progress.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      ...TEXT_ENTER,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [progress, reduced]);
+
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: progress,
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    paddingHorizontal: space[5],
-    backgroundColor: color.surface,
+  screen: { flex: 1, backgroundColor: color.surface },
+  close: {
+    position: 'absolute',
+    zIndex: 5,
+    right: space[2],
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  body: {
+  content: {
     flex: 1,
     justifyContent: 'center',
+    // 닫기 버튼 줄만큼 띄워요
+    paddingTop: 50,
+  },
+  art: {
+    height: ART_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  envelopeArea: {
+    width: ART_SIZE,
+    height: ART_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  copy: {
+    marginTop: TEXT_GAP,
+    paddingHorizontal: space[6],
+  },
+  title: {
+    ...text.titleXl,
+    fontSize: 26,
+    lineHeight: 36,
+    letterSpacing: -0.8,
+    color: color.ink,
+    textAlign: 'center',
+  },
+  body: {
+    ...text.body,
+    fontSize: 15,
+    lineHeight: 24,
+    color: color.textMuted,
+    textAlign: 'center',
+    marginTop: space[3],
+  },
+  footer: {
+    paddingHorizontal: space[5],
     gap: space[2],
   },
-  eyebrow: { textAlign: 'center', fontWeight: '700' },
-  center: { textAlign: 'center' },
-  card: {
-    marginTop: space[6],
-    paddingHorizontal: space[4],
-    borderRadius: radius.card,
-    backgroundColor: color.surfaceSunken,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 52,
-  },
-  divider: { height: 1, backgroundColor: color.lineSoft },
-  footer: { gap: space[2] },
+  error: { textAlign: 'center' },
 });
