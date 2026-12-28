@@ -1,8 +1,9 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { addAuthExpiredHandler } from '@/api/client';
 import { clearQueryCache } from '@/api/queryClient';
 import { useAcceptTeamInvite, useTeamInvitePreview } from '@/api/team';
 import { getAccessToken, restoreAuthSession } from '@/auth';
@@ -42,9 +43,16 @@ export default function TeamInviteRoute() {
   const accept = useAcceptTeamInvite();
 
   // 화면까지 왔으면 로그인 후 이어가기용으로 기억해둔 초대는 비워요
+  // 로그인하지 않은 채 화면을 떠나면 (닫기 등) 다시 기억해서, 나중에 로그인하면 이 초대장으로 돌아와요
   useEffect(() => {
     setPendingTeamInvite(null);
-  }, []);
+    return () => {
+      if (!valid) return;
+      void getAccessToken().then((accessToken) =>
+        setPendingTeamInvite(accessToken ? null : { teamId, token }),
+      );
+    };
+  }, [teamId, token, valid]);
 
   useEffect(() => {
     let active = true;
@@ -59,38 +67,37 @@ export default function TeamInviteRoute() {
     };
   }, [authAttempt]);
 
-  // 로그인이 만료돼 요청이 실패하면 앱이 저장된 로그인 정보를 지워요
-  // 이 화면은 로그인 보호 밖이라 로그인 화면으로 자동으로 가지 않아서, 직접 로그인 모습으로 바꿔요
-  const switchToLoginIfSignedOut = useCallback(async () => {
-    if (await getAccessToken()) return false;
-    setOutcome(null);
-    setAuth('out');
-    return true;
-  }, []);
-
-  useEffect(() => {
-    if (!preview.isError) return;
-    let active = true;
-    void getAccessToken().then((accessToken) => {
-      if (!active || accessToken) return;
-      setOutcome(null);
-      setAuth('out');
-    });
-    return () => {
-      active = false;
-    };
-  }, [preview.isError, preview.errorUpdatedAt]);
+  // 이 화면이 떠 있는 동안 로그인이 만료되면 온보딩으로 보내지 않고, 이 자리에서 로그인 모습으로 바꿔요
+  // (아래에 깔린 로그인 보호 화면의 처리보다 이 화면 것이 먼저 불려요)
+  const { reset: resetAccept } = accept;
+  useEffect(
+    () =>
+      addAuthExpiredHandler(() => {
+        resetAccept();
+        setOutcome(null);
+        setAuth('out');
+      }),
+    [resetAccept],
+  );
 
   const handleLoggedIn = useCallback(() => {
     // 이전에 로그인했던 사람의 데이터가 남아 있지 않게 비워요
     clearQueryCache();
+    resetAccept();
     setSheetOpen(false);
     setAuth('in');
-  }, []);
+  }, [resetAccept]);
   const { isKakaoLoading, isAppleLoading, loginWithKakao, loginWithApple } =
     useSocialLogin(handleLoggedIn);
 
-  const goHome = () => router.replace('/');
+  // 아래에 이미 앱 화면이 깔려 있으면 그 화면으로 돌아가고, 링크로 앱을 처음 열었으면 새로 열어요
+  // (replace로 가면 로그인 보호 화면이 하나 더 쌓여요)
+  const leaveTo = (href: Href) => {
+    if (router.canGoBack()) router.dismissTo(href);
+    else router.replace(href);
+  };
+  const goHome = () => leaveTo('/');
+  const goMyTeam = () => leaveTo('/team');
 
   if (valid && (auth === 'checking' || (auth === 'in' && !outcome && preview.isPending))) {
     return <LoadingView accessibilityLabel="초대장을 불러오는 중" />;
@@ -133,8 +140,7 @@ export default function TeamInviteRoute() {
           { teamId, token },
           {
             onSuccess: () => setOutcome('joined'),
-            onError: async (error) => {
-              if (await switchToLoginIfSignedOut()) return;
+            onError: (error) => {
               const next = toAcceptErrorView(error);
               if (next) setOutcome(next);
             },
@@ -142,7 +148,7 @@ export default function TeamInviteRoute() {
         );
         return;
       case 'joined':
-        router.replace('/team');
+        goMyTeam();
         return;
       case 'verify':
         // 학교 인증을 마치면 이 초대장으로 돌아오게 기억해둬요
@@ -177,7 +183,7 @@ export default function TeamInviteRoute() {
         errorMessage={acceptMessage}
         onPrimary={handlePrimary}
         onSecondary={goHome}
-        onClose={view === 'joined' ? () => router.replace('/team') : goHome}
+        onClose={view === 'joined' ? goMyTeam : goHome}
       >
         {view === 'login' ? (
           <LoginSheet
