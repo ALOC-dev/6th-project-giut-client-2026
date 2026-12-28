@@ -26,6 +26,7 @@ export async function getAdminCompetitions(
       category: params.category,
       activityType: params.activityType,
       publicationStatus: params.publicationStatus,
+      closed: params.closed,
     },
     signal,
   });

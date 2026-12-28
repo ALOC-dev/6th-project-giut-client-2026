@@ -1,13 +1,19 @@
-import type { AdminCompetition, PublicationStatus } from '@/api/admin/adminCompetitionTypes';
+import type {
+  AdminCompetition,
+  AdminCompetitionListParams,
+  PublicationStatus,
+} from '@/api/admin/adminCompetitionTypes';
 import { ACTIVITY_LABEL, CATEGORY_LABEL } from '@/screens/contests/contest';
 import { formatMonthDay, formatWeekday, getDday } from '@/utils/date';
 
-export type AdminContestTab = 'ALL' | PublicationStatus;
+// CLOSED(마감): 게시 중인데 접수 마감이 지난 공모전. 서버 상태값은 아니고 closed 조건으로 걸러요
+export type AdminContestTab = 'ALL' | PublicationStatus | 'CLOSED';
 
 export const ADMIN_CONTEST_TABS: { key: AdminContestTab; label: string }[] = [
   { key: 'ALL', label: '전체' },
   { key: 'DRAFT', label: '검토 대기' },
   { key: 'PUBLISHED', label: '게시 중' },
+  { key: 'CLOSED', label: '마감' },
   { key: 'REJECTED', label: '반려' },
   { key: 'ARCHIVED', label: '삭제됨' },
 ];
@@ -18,6 +24,22 @@ export const PUBLICATION_LABEL: Record<PublicationStatus, string> = {
   REJECTED: '반려',
   ARCHIVED: '삭제됨',
 };
+
+// 탭별 목록 조건. 게시 중은 마감 안 된 것만, 마감은 게시 중이면서 마감된 것만
+export function toTabFilter(
+  tab: AdminContestTab,
+): Pick<AdminCompetitionListParams, 'publicationStatus' | 'closed'> {
+  switch (tab) {
+    case 'ALL':
+      return {};
+    case 'PUBLISHED':
+      return { publicationStatus: 'PUBLISHED', closed: false };
+    case 'CLOSED':
+      return { publicationStatus: 'PUBLISHED', closed: true };
+    default:
+      return { publicationStatus: tab };
+  }
+}
 
 // 표의 상태별 버튼
 export type AdminContestAction = 'review' | 'edit' | 'archive';

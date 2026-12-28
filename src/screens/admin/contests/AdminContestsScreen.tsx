@@ -30,7 +30,12 @@ import { AdminContestReviewDrawer } from './AdminContestReviewDrawer';
 import type { ContestSavedNotice } from './AdminContestFormScreen';
 import { AdminContestTable } from './AdminContestTable';
 import { AdminContestTabs } from './AdminContestTabs';
-import { toAdminContestRow, type AdminContestRow, type AdminContestTab } from './adminContestModel';
+import {
+  toAdminContestRow,
+  toTabFilter,
+  type AdminContestRow,
+  type AdminContestTab,
+} from './adminContestModel';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -83,7 +88,7 @@ export function AdminContestsScreen() {
     keyword: keyword || undefined,
     activityType: activityType || undefined,
     category: category || undefined,
-    publicationStatus: tab === 'ALL' ? undefined : tab,
+    ...toTabFilter(tab),
   });
   const archive = useArchiveAdminCompetition();
 

@@ -5,6 +5,7 @@ import {
   formatDeadline,
   toAdminContestRow,
   toKstDate,
+  toTabFilter,
 } from '../adminContestModel';
 
 const competition = (overrides: Partial<AdminCompetition> = {}): AdminCompetition => ({
@@ -137,5 +138,18 @@ describe('toAdminContestRow', () => {
     );
     expect(row.subtitle).toBe('#214');
     expect(row.activityLabel).toBe('-');
+  });
+});
+
+describe('toTabFilter', () => {
+  it('게시 중은 마감 안 된 것만, 마감은 게시 중이면서 마감된 것만 받아요', () => {
+    expect(toTabFilter('PUBLISHED')).toEqual({ publicationStatus: 'PUBLISHED', closed: false });
+    expect(toTabFilter('CLOSED')).toEqual({ publicationStatus: 'PUBLISHED', closed: true });
+  });
+
+  it('나머지 탭은 게시 상태로만 거르고, 전체는 조건이 없어요', () => {
+    expect(toTabFilter('ALL')).toEqual({});
+    expect(toTabFilter('DRAFT')).toEqual({ publicationStatus: 'DRAFT' });
+    expect(toTabFilter('ARCHIVED')).toEqual({ publicationStatus: 'ARCHIVED' });
   });
 });

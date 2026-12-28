@@ -60,4 +60,6 @@ export type AdminCompetitionListParams = {
   category?: Category;
   activityType?: ActivityType;
   publicationStatus?: PublicationStatus;
+  // true: 접수 마감이 지난 것만, false: 마감일이 없거나 아직 안 지난 것만, 생략: 둘 다
+  closed?: boolean;
 };

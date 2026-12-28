@@ -4,7 +4,7 @@ import { useAdminCompetitionCount } from '@/api/admin';
 import { Text } from '@/components/ui';
 import { color, radius, space } from '@/theme';
 
-import { ADMIN_CONTEST_TABS, type AdminContestTab } from './adminContestModel';
+import { ADMIN_CONTEST_TABS, toTabFilter, type AdminContestTab } from './adminContestModel';
 
 export function AdminContestTabs({
   value,
@@ -39,7 +39,7 @@ function TabButton({
   active: boolean;
   onPress: () => void;
 }) {
-  const count = useAdminCompetitionCount(tab);
+  const count = useAdminCompetitionCount(toTabFilter(tab));
 
   return (
     <Pressable

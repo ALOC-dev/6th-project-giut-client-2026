@@ -19,16 +19,20 @@ import type {
   AdminCompetition,
   AdminCompetitionList,
   AdminCompetitionListParams,
-  PublicationStatus,
 } from './adminCompetitionTypes';
 import { ADMIN_QUERY_ROOT } from './adminQueryKeys';
+
+export type AdminCompetitionCountFilter = Pick<
+  AdminCompetitionListParams,
+  'publicationStatus' | 'closed'
+>;
 
 export const adminCompetitionKeys = {
   all: [...ADMIN_QUERY_ROOT, 'competitions'] as const,
   list: (params: AdminCompetitionListParams) =>
     [...adminCompetitionKeys.all, 'list', params] as const,
-  count: (status: PublicationStatus | 'ALL') =>
-    [...adminCompetitionKeys.all, 'count', status] as const,
+  count: (filter: AdminCompetitionCountFilter) =>
+    [...adminCompetitionKeys.all, 'count', filter] as const,
 };
 
 export function useAdminCompetitions(params: AdminCompetitionListParams) {
@@ -41,15 +45,11 @@ export function useAdminCompetitions(params: AdminCompetitionListParams) {
 }
 
 // 탭 옆 건수: 건수 API가 없어서 1개만 받아 전체 개수(totalElements)를 써요
-// 'ALL'은 서버 기본값처럼 삭제된 공모전(ARCHIVED)을 뺀 전체예요
-export function useAdminCompetitionCount(status: PublicationStatus | 'ALL') {
+// 조건을 비우면 서버 기본값처럼 삭제된 공모전(ARCHIVED)을 뺀 전체예요
+export function useAdminCompetitionCount(filter: AdminCompetitionCountFilter) {
   return useQuery({
-    queryKey: adminCompetitionKeys.count(status),
-    queryFn: ({ signal }) =>
-      getAdminCompetitions(
-        { page: 0, size: 1, publicationStatus: status === 'ALL' ? undefined : status },
-        signal,
-      ),
+    queryKey: adminCompetitionKeys.count(filter),
+    queryFn: ({ signal }) => getAdminCompetitions({ ...filter, page: 0, size: 1 }, signal),
     select: (data) => data.totalElements,
   });
 }
