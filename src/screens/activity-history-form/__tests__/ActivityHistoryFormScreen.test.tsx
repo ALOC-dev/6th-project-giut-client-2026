@@ -94,7 +94,7 @@ describe('ActivityHistoryFormScreen', () => {
 
   it('turns off the end month for awards and certifications', async () => {
     const { getByRole } = await renderScreen();
-    const endMonth = () => getByRole('button', { name: '끝 날짜, 선택 안 함' });
+    const endMonth = () => getByRole('button', { name: '종료 날짜, 선택 안 함' });
 
     expect(endMonth()).toBeEnabled();
     await fireEvent.press(getByRole('radio', { name: '수상' }));
@@ -148,7 +148,7 @@ describe('ActivityHistoryFormScreen', () => {
       expect(screen.getByText(`${year}.03`)).toBeTruthy();
       expect(screen.getByRole('button', { name: '추가하기' })).toBeDisabled();
 
-      await pickMonth(screen, '끝 날짜', 6);
+      await pickMonth(screen, '종료 날짜', 6);
       expect(screen.getByText(`${year}.06`)).toBeTruthy();
       expect(screen.getByRole('button', { name: '추가하기' })).toBeEnabled();
     });
@@ -157,7 +157,7 @@ describe('ActivityHistoryFormScreen', () => {
       const screen = await renderScreen();
       await pickMonth(screen, '시작 날짜', 5);
 
-      await fireEvent.press(screen.getByRole('button', { name: /^끝 날짜,/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /^종료 날짜,/ }));
 
       expect(screen.getByText('끝 날짜 선택')).toBeTruthy();
       expect(screen.getByRole('button', { name: new RegExp(`^${year}년 4월`) })).toBeDisabled();
@@ -180,7 +180,7 @@ describe('ActivityHistoryFormScreen', () => {
 
       await pickMonth(screen, '시작 날짜', 7);
 
-      expect(screen.getByRole('button', { name: `끝 날짜, ${year}년 7월` })).toBeDisabled();
+      expect(screen.getByRole('button', { name: `종료 날짜, ${year}년 7월` })).toBeDisabled();
       expect(screen.getAllByText(`${year}.${mm(7)}`)).toHaveLength(2);
     });
   });
