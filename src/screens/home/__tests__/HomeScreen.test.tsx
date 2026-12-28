@@ -1,6 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { createRecommendationMocks, getRecommendedContests } from '@/screens/recommendation';
 import { color } from '@/theme';
 
 import { HomeScreen } from '../HomeScreen';
@@ -20,11 +21,12 @@ describe('HomeScreen', () => {
     const { getByTestId } = await render(
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
-          contests={[]}
+          recommendedContests={[]}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
           onOpenClosingSoon={jest.fn()}
+          onOpenRecommendation={jest.fn()}
           onOpenSearch={jest.fn()}
           refreshing
           onRefresh={onRefresh}
@@ -49,11 +51,12 @@ describe('HomeScreen', () => {
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
           userName="기웃"
-          contests={[]}
+          recommendedContests={[]}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
           onOpenClosingSoon={jest.fn()}
+          onOpenRecommendation={jest.fn()}
           onOpenSearch={jest.fn()}
           refreshing={false}
           onRefresh={jest.fn()}
@@ -71,11 +74,12 @@ describe('HomeScreen', () => {
     const { getByRole } = await render(
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
-          contests={[]}
+          recommendedContests={[]}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
           onOpenClosingSoon={jest.fn()}
+          onOpenRecommendation={jest.fn()}
           onOpenSearch={onOpenSearch}
           refreshing={false}
           onRefresh={jest.fn()}
@@ -87,5 +91,55 @@ describe('HomeScreen', () => {
     await fireEvent.press(getByRole('button', { name: '검색' }));
 
     expect(onOpenSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows only the first three recommendations', async () => {
+    const recommended = getRecommendedContests(createRecommendationMocks());
+    const { getByText, queryByText } = await render(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <HomeScreen
+          recommendedContests={recommended}
+          deadlineContests={[]}
+          deadlineError={false}
+          onRetryDeadline={jest.fn()}
+          onOpenClosingSoon={jest.fn()}
+          onOpenRecommendation={jest.fn()}
+          onOpenSearch={jest.fn()}
+          refreshing={false}
+          onRefresh={jest.fn()}
+          onOpenContestList={jest.fn()}
+        />
+      </SafeAreaProvider>,
+    );
+
+    expect(getByText(recommended[0].title)).toBeTruthy();
+    expect(getByText(recommended[2].title)).toBeTruthy();
+    expect(queryByText(recommended[3].title)).toBeNull();
+  });
+
+  it('opens the recommendation list from 더보기', async () => {
+    const onOpenRecommendation = jest.fn();
+    const { getByRole } = await render(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <HomeScreen
+          recommendedContests={[]}
+          deadlineContests={[]}
+          deadlineError={false}
+          onRetryDeadline={jest.fn()}
+          onOpenClosingSoon={jest.fn()}
+          onOpenRecommendation={onOpenRecommendation}
+          onOpenSearch={jest.fn()}
+          refreshing={false}
+          onRefresh={jest.fn()}
+          onOpenContestList={jest.fn()}
+        />
+      </SafeAreaProvider>,
+    );
+
+    const more = getByRole('button', { name: '추천 공모전 더보기' });
+    expect(more).toBeEnabled();
+    await fireEvent.press(more);
+
+    expect(onOpenRecommendation).toHaveBeenCalledTimes(1);
   });
 });

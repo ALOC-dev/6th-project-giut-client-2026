@@ -4,24 +4,25 @@ import { View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
 import { Button, Card, Chip, Press, Text } from '@/components/ui';
+import type { Category } from '@/screens/contests/contest';
 import { color, duration, easing, useMotion } from '@/theme';
 
-import { HOME_CATEGORIES, type HomeCategoryLabel } from './categories';
+import { INTEREST_CATEGORIES } from './interestCategories';
 import { S } from './InterestBanner.styles';
 import { RingingBell } from './RingingBell';
 
 type InterestBannerProps = {
-  onSubmit: (categories: HomeCategoryLabel[]) => void;
+  onSubmit: (categories: Category[]) => void;
   onClose: () => void;
 };
 
 export function InterestBanner({ onSubmit, onClose }: InterestBannerProps) {
   const [expanded, setExpanded] = useState(false);
-  const [selected, setSelected] = useState<HomeCategoryLabel[]>([]);
+  const [selected, setSelected] = useState<Category[]>([]);
 
-  const toggle = (label: HomeCategoryLabel) => {
+  const toggle = (category: Category) => {
     setSelected((prev) =>
-      prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label],
+      prev.includes(category) ? prev.filter((item) => item !== category) : [...prev, category],
     );
   };
 
@@ -63,14 +64,14 @@ export function InterestBanner({ onSubmit, onClose }: InterestBannerProps) {
         {expanded && (
           <>
             <View style={S.chips}>
-              {HOME_CATEGORIES.map(({ label, Icon }, index) => {
-                const on = selected.includes(label);
+              {INTEREST_CATEGORIES.map(({ category, label, Icon }, index) => {
+                const on = selected.includes(category);
                 return (
-                  <Animated.View key={label} entering={enter.fadeUp(index, stagger.tight)}>
+                  <Animated.View key={category} entering={enter.fadeUp(index, stagger.tight)}>
                     <Chip
                       label={label}
                       selected={on}
-                      onPress={() => toggle(label)}
+                      onPress={() => toggle(category)}
                       icon={<Icon size={14} color={on ? color.surface : color.textBody} />}
                     />
                   </Animated.View>
@@ -78,7 +79,7 @@ export function InterestBanner({ onSubmit, onClose }: InterestBannerProps) {
               })}
             </View>
 
-            <Animated.View entering={enter.fadeUp(HOME_CATEGORIES.length, stagger.tight)}>
+            <Animated.View entering={enter.fadeUp(INTEREST_CATEGORIES.length, stagger.tight)}>
               <Button
                 label={
                   selected.length > 0
