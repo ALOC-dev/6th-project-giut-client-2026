@@ -79,4 +79,15 @@ export {
   useReviewProfileReport,
   type ReviewProfileReportInput,
 } from './adminProfileReportQueries';
+export {
+  changeUserDepartment,
+  getAdminDepartments,
+  revokeUniversityVerification,
+} from './adminUserApi';
+export {
+  adminUserKeys,
+  useAdminDepartments,
+  useChangeUserDepartment,
+  useRevokeUniversityVerification,
+} from './adminUserQueries';
 export { ADMIN_QUERY_ROOT } from './adminQueryKeys';
