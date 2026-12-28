@@ -26,14 +26,17 @@ const CATEGORY_SELECT_OPTIONS = CATEGORY_OPTIONS.map((value) => ({
 }));
 
 // 공모전 입력 항목 묶음 (검토 창, 등록·수정 화면에서 같이 써요)
+// withLinks가 false면 링크 칸을 빼요 (등록·수정 화면은 링크를 따로 카드로 그려요)
 export function ContestFormFields({
   form,
   errors,
   onChange,
+  withLinks = true,
 }: {
   form: ContestForm;
   errors: ContestFormErrors;
   onChange: (patch: Partial<ContestForm>) => void;
+  withLinks?: boolean;
 }) {
   return (
     <>
@@ -42,6 +45,7 @@ export function ContestFormFields({
           value={form.title}
           onChangeText={(title) => onChange({ title })}
           maxLength={200}
+          placeholder="공모전 이름을 그대로 적어 주세요"
           invalid={Boolean(errors.title)}
           accessibilityLabel="제목"
         />
@@ -88,6 +92,7 @@ export function ContestFormFields({
             value={form.totalPrizeAmount}
             onChangeText={(totalPrizeAmount) => onChange({ totalPrizeAmount })}
             inputMode="numeric"
+            placeholder="예: 5000000"
             invalid={Boolean(errors.totalPrizeAmount)}
             accessibilityLabel="총 상금"
           />
@@ -123,6 +128,7 @@ export function ContestFormFields({
           multiline
           minHeight={64}
           maxLength={3000}
+          placeholder="예: 전국 대학(원)생 개인 또는 팀(최대 4인)"
           accessibilityLabel="참가 대상"
         />
       </AdminField>
@@ -146,21 +152,24 @@ export function ContestFormFields({
           multiline
           minHeight={84}
           maxLength={3000}
+          placeholder="예: 대상 1팀 300만 원, 최우수상 2팀 각 100만 원"
           accessibilityLabel="시상 내역"
         />
       </AdminField>
 
-      <AdminField
-        label="링크"
-        right={`${form.links.length} / ${MAX_CONTEST_LINKS}`}
-        error={errors.links}
-      >
-        <ContestLinksEditor
-          links={form.links}
-          invalid={Boolean(errors.links)}
-          onChange={(links) => onChange({ links })}
-        />
-      </AdminField>
+      {withLinks ? (
+        <AdminField
+          label="링크"
+          right={`${form.links.length} / ${MAX_CONTEST_LINKS}`}
+          error={errors.links}
+        >
+          <ContestLinksEditor
+            links={form.links}
+            invalid={Boolean(errors.links)}
+            onChange={(links) => onChange({ links })}
+          />
+        </AdminField>
+      ) : null}
     </>
   );
 }

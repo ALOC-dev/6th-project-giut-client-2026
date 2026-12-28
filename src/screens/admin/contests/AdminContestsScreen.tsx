@@ -1,5 +1,7 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import {
   ADMIN_COMPETITION_PAGE_SIZE,
@@ -25,11 +27,17 @@ import { AdminPagination } from '../ui/AdminPagination';
 import { AdminSearchField } from '../ui/AdminSearchField';
 import { AdminSelect } from '../ui/AdminSelect';
 import { AdminContestReviewDrawer } from './AdminContestReviewDrawer';
+import type { ContestSavedNotice } from './AdminContestFormScreen';
 import { AdminContestTable } from './AdminContestTable';
 import { AdminContestTabs } from './AdminContestTabs';
 import { toAdminContestRow, type AdminContestRow, type AdminContestTab } from './adminContestModel';
 
 const SEARCH_DELAY_MS = 300;
+
+const SAVED_MESSAGE: Record<ContestSavedNotice, string> = {
+  created: '공모전을 등록했어요.',
+  updated: '수정 내용을 저장했어요.',
+};
 
 const ACTIVITY_OPTIONS = [...ACTIVITY_TABS, 'NOT_ACTIVITY' as const].map((value) => ({
   value,
@@ -51,6 +59,14 @@ export function AdminContestsScreen() {
   const [reviewTarget, setReviewTarget] = useState<AdminCompetition | null>(null);
   const [now] = useState(() => new Date());
   const { show: showToast, props: toastProps } = useToast();
+  const { saved } = useLocalSearchParams<{ saved?: string }>();
+
+  // 등록·수정 화면에서 저장하고 돌아오면 알려주고, 새로고침해도 다시 뜨지 않게 주소에서 지워요
+  useEffect(() => {
+    if (saved !== 'created' && saved !== 'updated') return;
+    showToast(SAVED_MESSAGE[saved]);
+    router.setParams({ saved: undefined });
+  }, [saved, showToast]);
 
   // 글자를 칠 때마다 요청하지 않게, 입력이 멈추면 검색해요
   useEffect(() => {
@@ -91,11 +107,11 @@ export function AdminContestsScreen() {
     archive.mutate(archiveTarget.id, {
       onSuccess: () => {
         setArchiveTarget(null);
-        showToast('보관했어요.');
+        showToast('삭제했어요.');
       },
       onError: (error) => {
         setArchiveTarget(null);
-        showToast(getApiErrorMessage(error) ?? '보관하지 못했어요. 잠시 후 다시 시도해주세요.');
+        showToast(getApiErrorMessage(error) ?? '삭제하지 못했어요. 잠시 후 다시 시도해주세요.');
       },
     });
   };
@@ -105,6 +121,7 @@ export function AdminContestsScreen() {
       <AdminPageHeader
         title="공모전 관리"
         description="AI가 모은 공모전을 검토하고, 직접 등록·수정해요."
+        right={<CreateButton onPress={() => router.navigate('/admin/contests/new')} />}
       />
 
       <View style={styles.card}>
@@ -163,7 +180,14 @@ export function AdminContestsScreen() {
           </View>
         ) : (
           <View style={list.isPlaceholderData && styles.stale}>
-            <AdminContestTable rows={rows} onReview={openReview} onArchive={setArchiveTarget} />
+            <AdminContestTable
+              rows={rows}
+              onReview={openReview}
+              onEdit={(id) =>
+                router.navigate({ pathname: '/admin/contests/[id]/edit', params: { id } })
+              }
+              onArchive={setArchiveTarget}
+            />
             <AdminPagination page={page} totalPages={list.data.totalPages} onChange={setPage} />
           </View>
         )}
@@ -171,9 +195,9 @@ export function AdminContestsScreen() {
 
       <AdminConfirmDialog
         visible={archiveTarget !== null}
-        title="이 공모전을 보관할까요?"
-        description="앱의 목록과 상세에서 사라져요. 팀·채팅·스크랩·링크 기록은 그대로 남아요."
-        confirmLabel="보관하기"
+        title="이 공모전을 삭제할까요?"
+        description="앱의 목록과 상세에서 사라지고 되돌릴 수 없어요. 팀·채팅·스크랩 기록은 그대로 남아요."
+        confirmLabel="삭제하기"
         loading={archive.isPending}
         onConfirm={confirmArchive}
         onCancel={() => setArchiveTarget(null)}
@@ -194,7 +218,34 @@ export function AdminContestsScreen() {
   );
 }
 
+function CreateButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      role="button"
+      onPress={onPress}
+      style={({ hovered }) => [styles.create, hovered && styles.createHover]}
+    >
+      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" aria-hidden>
+        <Path d="M12 5v14M5 12h14" stroke={color.surface} strokeWidth={2.4} strokeLinecap="round" />
+      </Svg>
+      <Text variant="label" color="surface">
+        공모전 등록하기
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  create: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    height: 40,
+    paddingHorizontal: space[4],
+    borderRadius: radius.md,
+    backgroundColor: color.brand,
+  },
+  createHover: { backgroundColor: color.brandStrong },
   card: {
     borderRadius: radius.lg,
     backgroundColor: color.surface,

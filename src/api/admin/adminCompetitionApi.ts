@@ -32,7 +32,7 @@ export async function getAdminCompetitions(
   return { ...data, competitions: data.competitions ?? [] };
 }
 
-// 공모전 보관 (서버는 ARCHIVED로 바꾸는 논리 삭제)
+// 공모전 삭제 (서버는 ARCHIVED로 바꾸는 논리 삭제라 기록은 남고, 되돌릴 수 없어요)
 export async function archiveAdminCompetition(competitionId: number) {
   await adminClient.delete(`/api/admin/competitions/${competitionId}`);
 }
@@ -78,5 +78,14 @@ export async function reviewAdminCompetition(
     `/api/admin/competitions/${competitionId}/review`,
     { decision, reason: reason?.trim() ? reason.trim() : undefined },
   );
+  return data;
+}
+
+// 관리자가 공모전을 직접 등록해요. 대표 링크는 정확히 하나여야 해요
+// PUBLISHED로 등록하면 바로 게시되고, DRAFT로 등록하면 검토 대기가 돼요
+export async function createAdminCompetition(
+  request: UpsertAdminCompetitionRequest,
+): Promise<AdminCompetition> {
+  const { data } = await adminClient.post<AdminCompetition>('/api/admin/competitions', request);
   return data;
 }

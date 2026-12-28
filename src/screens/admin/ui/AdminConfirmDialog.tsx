@@ -15,7 +15,7 @@ type AdminConfirmDialogProps = {
   onCancel: () => void;
 };
 
-// 되돌리기 어려운 작업 전에 한 번 더 묻는 창 (보관, 삭제 등)
+// 되돌리기 어려운 작업 전에 한 번 더 묻는 창 (삭제 등)
 export function AdminConfirmDialog({
   visible,
   title,

@@ -9,18 +9,18 @@ export const ADMIN_CONTEST_TABS: { key: AdminContestTab; label: string }[] = [
   { key: 'DRAFT', label: '검토 대기' },
   { key: 'PUBLISHED', label: '게시 중' },
   { key: 'REJECTED', label: '반려' },
-  { key: 'ARCHIVED', label: '보관' },
+  { key: 'ARCHIVED', label: '삭제됨' },
 ];
 
 export const PUBLICATION_LABEL: Record<PublicationStatus, string> = {
   DRAFT: '검토 대기',
   PUBLISHED: '게시 중',
   REJECTED: '반려',
-  ARCHIVED: '보관',
+  ARCHIVED: '삭제됨',
 };
 
 // 표의 상태별 버튼
-export type AdminContestAction = 'review' | 'archive';
+export type AdminContestAction = 'review' | 'edit' | 'archive';
 
 // 게시 상태 칸의 표시. 게시 중이어도 접수 기간이 지났으면 '마감'으로 보여줘요
 export type AdminContestStatusTone = PublicationStatus | 'CLOSED';
@@ -75,6 +75,7 @@ function actionsOf(status: PublicationStatus): AdminContestAction[] {
     case 'DRAFT':
       return ['review'];
     case 'PUBLISHED':
+      return ['edit', 'archive'];
     case 'REJECTED':
       return ['archive'];
     case 'ARCHIVED':

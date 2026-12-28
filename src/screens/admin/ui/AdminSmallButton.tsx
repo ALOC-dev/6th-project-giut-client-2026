@@ -5,7 +5,7 @@ import { color, radius, space } from '@/theme';
 
 export type AdminSmallButtonVariant = 'outline' | 'muted';
 
-// 표 안의 작은 버튼 (검토하기, 수정, 보관 등)
+// 표 안의 작은 버튼 (검토하기, 수정, 삭제 등)
 export function AdminSmallButton({
   label,
   variant = 'muted',

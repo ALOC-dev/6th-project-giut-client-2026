@@ -17,6 +17,7 @@ export { useAdminSession } from './useAdminSession';
 export {
   ADMIN_COMPETITION_PAGE_SIZE,
   archiveAdminCompetition,
+  createAdminCompetition,
   getAdminCompetitions,
   reviewAdminCompetition,
   updateAdminCompetition,
@@ -25,10 +26,13 @@ export {
 } from './adminCompetitionApi';
 export {
   adminCompetitionKeys,
+  findCachedAdminCompetition,
   useAdminCompetitionCount,
   useAdminCompetitions,
   useArchiveAdminCompetition,
+  useCreateAdminCompetition,
   useReviewAdminCompetition,
+  useUpdateAdminCompetition,
   type ReviewAdminCompetitionInput,
 } from './adminCompetitionQueries';
 export type {

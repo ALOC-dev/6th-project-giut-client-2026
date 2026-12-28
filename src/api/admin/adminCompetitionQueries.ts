@@ -1,14 +1,26 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import {
   archiveAdminCompetition,
+  createAdminCompetition,
   getAdminCompetitions,
   reviewAdminCompetition,
   updateAdminCompetition,
   type ReviewDecision,
   type UpsertAdminCompetitionRequest,
 } from './adminCompetitionApi';
-import type { AdminCompetitionListParams, PublicationStatus } from './adminCompetitionTypes';
+import type {
+  AdminCompetition,
+  AdminCompetitionList,
+  AdminCompetitionListParams,
+  PublicationStatus,
+} from './adminCompetitionTypes';
 import { ADMIN_QUERY_ROOT } from './adminQueryKeys';
 
 export const adminCompetitionKeys = {
@@ -29,7 +41,7 @@ export function useAdminCompetitions(params: AdminCompetitionListParams) {
 }
 
 // 탭 옆 건수: 건수 API가 없어서 1개만 받아 전체 개수(totalElements)를 써요
-// 'ALL'은 서버 기본값처럼 보관(ARCHIVED)을 뺀 전체예요
+// 'ALL'은 서버 기본값처럼 삭제된 공모전(ARCHIVED)을 뺀 전체예요
 export function useAdminCompetitionCount(status: PublicationStatus | 'ALL') {
   return useQuery({
     queryKey: adminCompetitionKeys.count(status),
@@ -73,4 +85,42 @@ export function useReviewAdminCompetition() {
     // 저장만 되고 검토가 실패해도 목록을 새로 받아야 해서, 성공·실패 모두 새로 고쳐요
     onSettled: () => queryClient.invalidateQueries({ queryKey: adminCompetitionKeys.all }),
   });
+}
+
+export function useCreateAdminCompetition() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createAdminCompetition,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminCompetitionKeys.all }),
+  });
+}
+
+export function useUpdateAdminCompetition() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      competitionId,
+      request,
+    }: {
+      competitionId: number;
+      request: UpsertAdminCompetitionRequest;
+    }) => updateAdminCompetition(competitionId, request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminCompetitionKeys.all }),
+  });
+}
+
+// 공모전 하나를 조회하는 관리자 API가 없어서, 이미 불러온 목록에서 찾아요
+// 수정 화면을 새로고침하면 목록이 없어서 찾지 못해요
+export function findCachedAdminCompetition(
+  queryClient: QueryClient,
+  competitionId: number,
+): AdminCompetition | null {
+  const lists = queryClient.getQueriesData<AdminCompetitionList>({
+    queryKey: [...adminCompetitionKeys.all, 'list'],
+  });
+  for (const [, list] of lists) {
+    const found = list?.competitions.find((item) => item.id === competitionId);
+    if (found) return found;
+  }
+  return null;
 }

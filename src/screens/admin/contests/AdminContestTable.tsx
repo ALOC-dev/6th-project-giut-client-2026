@@ -17,10 +17,12 @@ const STATUS_COLOR: Record<AdminContestStatusTone, string> = {
 export function AdminContestTable({
   rows,
   onReview,
+  onEdit,
   onArchive,
 }: {
   rows: AdminContestRow[];
   onReview?: (id: number) => void;
+  onEdit?: (id: number) => void;
   onArchive: (row: AdminContestRow) => void;
 }) {
   return (
@@ -75,8 +77,11 @@ export function AdminContestTable({
                 onPress={() => onReview(row.id)}
               />
             ) : null}
+            {onEdit && row.actions.includes('edit') ? (
+              <AdminSmallButton label="수정" onPress={() => onEdit(row.id)} />
+            ) : null}
             {row.actions.includes('archive') ? (
-              <AdminSmallButton label="보관" onPress={() => onArchive(row)} />
+              <AdminSmallButton label="삭제" onPress={() => onArchive(row)} />
             ) : null}
           </View>
         </View>

@@ -1,8 +1,10 @@
 import type { AdminCompetition } from '@/api/admin/adminCompetitionTypes';
 
 import {
+  emptyContestForm,
   fromKstDateTimeInput,
   isContestFormChanged,
+  isContestFormFilled,
   toContestForm,
   toKstDateTimeInput,
   toUpsertRequest,
@@ -101,6 +103,26 @@ describe('validateContestForm', () => {
         formOf({ applicationStartAt: '2026-12-20T09:00', applicationEndAt: '2026-12-19T09:00' }),
       ).period,
     ).toBe('접수 마감이 시작보다 빨라요.');
+  });
+
+  it('링크가 하나도 없으면 알려요', () => {
+    expect(validateContestForm(formOf({ links: [] })).links).toBe('링크를 하나 이상 넣어주세요.');
+  });
+
+  it('등록 화면의 빈 폼은 대표 링크 칸 하나로 시작하고, 꼭 채울 항목을 채워야 저장할 수 있어요', () => {
+    const empty = emptyContestForm();
+    expect(empty.links).toHaveLength(1);
+    expect(empty.links[0].primary).toBe(true);
+    expect(isContestFormFilled(empty)).toBe(false);
+    expect(
+      isContestFormFilled({
+        ...empty,
+        title: '공모전',
+        category: 'PLANNING_IDEA',
+        summary: '소개',
+        links: [{ ...empty.links[0], url: 'https://example.com' }],
+      }),
+    ).toBe(true);
   });
 
   it('링크 주소가 http(s)가 아니거나 대표가 하나가 아니면 알려요', () => {

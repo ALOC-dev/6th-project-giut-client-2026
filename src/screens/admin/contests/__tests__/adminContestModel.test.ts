@@ -94,9 +94,9 @@ describe('toAdminContestRow', () => {
     });
   });
 
-  it('게시 중·반려는 보관, 보관된 공모전은 버튼이 없어요', () => {
+  it('게시 중은 수정·삭제, 반려는 삭제, 삭제된 공모전은 버튼이 없어요', () => {
     expect(toAdminContestRow(competition({ publicationStatus: 'PUBLISHED' }), NOW).actions).toEqual(
-      ['archive'],
+      ['edit', 'archive'],
     );
     expect(toAdminContestRow(competition({ publicationStatus: 'REJECTED' }), NOW).actions).toEqual([
       'archive',
@@ -115,7 +115,7 @@ describe('toAdminContestRow', () => {
       status: 'PUBLISHED',
       statusTone: 'CLOSED',
       statusLabel: '마감',
-      actions: ['archive'],
+      actions: ['edit', 'archive'],
     });
 
     const open = toAdminContestRow(competition({ publicationStatus: 'PUBLISHED' }), NOW);

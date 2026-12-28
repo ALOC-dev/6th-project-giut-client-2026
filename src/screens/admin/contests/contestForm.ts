@@ -76,6 +76,33 @@ export function emptyContestLink(primary: boolean): ContestFormLink {
   return { key: newLinkKey(), type: 'RECRUITMENT', url: '', primary };
 }
 
+// 등록 화면의 처음 값. 대표 링크 칸 하나를 미리 둬요
+export function emptyContestForm(): ContestForm {
+  return {
+    title: '',
+    activityType: 'COMPETITION',
+    category: '',
+    hostOrganization: '',
+    totalPrizeAmount: '',
+    applicationStartAt: '',
+    applicationEndAt: '',
+    targetParticipants: '',
+    summary: '',
+    prizeInfo: '',
+    links: [emptyContestLink(true)],
+  };
+}
+
+// 꼭 채워야 하는 항목(제목, 분야, 요약, 링크 주소 하나)을 채웠는지. 저장 버튼을 켤 때 써요
+export function isContestFormFilled(form: ContestForm) {
+  return (
+    form.title.trim().length > 0 &&
+    form.category !== '' &&
+    form.summary.trim().length > 0 &&
+    form.links.some((link) => link.url.trim().length > 0)
+  );
+}
+
 export function toContestForm(competition: AdminCompetition): ContestForm {
   return {
     title: competition.title ?? '',
@@ -135,11 +162,14 @@ export function validateContestForm(form: ContestForm): ContestFormErrors {
   if (!form.summary.trim()) errors.summary = '요약을 입력해주세요.';
 
   const links = form.links;
-  if (links.length > MAX_CONTEST_LINKS) {
+  if (links.length === 0) {
+    // 서버는 대표 링크가 정확히 하나여야 받아요
+    errors.links = '링크를 하나 이상 넣어주세요.';
+  } else if (links.length > MAX_CONTEST_LINKS) {
     errors.links = `링크는 ${MAX_CONTEST_LINKS}개까지 넣을 수 있어요.`;
   } else if (links.some((link) => !isHttpUrl(link.url.trim()))) {
     errors.links = 'http:// 또는 https://로 시작하는 주소를 넣어주세요.';
-  } else if (links.length > 0 && links.filter((link) => link.primary).length !== 1) {
+  } else if (links.filter((link) => link.primary).length !== 1) {
     errors.links = '대표 링크를 하나 골라주세요.';
   }
 
