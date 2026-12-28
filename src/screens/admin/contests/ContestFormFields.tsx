@@ -40,7 +40,7 @@ export function ContestFormFields({
 }) {
   return (
     <>
-      <AdminField label="제목" error={errors.title}>
+      <AdminField label="제목" required error={errors.title}>
         <AdminInput
           value={form.title}
           onChangeText={(title) => onChange({ title })}
@@ -63,7 +63,7 @@ export function ContestFormFields({
             onChange={(activityType) => onChange({ activityType })}
           />
         </AdminField>
-        <AdminField label="분야" error={errors.category} style={styles.half}>
+        <AdminField label="분야" required error={errors.category} style={styles.half}>
           <AdminSelect
             label="분야"
             value={form.category}
@@ -133,7 +133,7 @@ export function ContestFormFields({
         />
       </AdminField>
 
-      <AdminField label="요약" error={errors.summary}>
+      <AdminField label="요약" required error={errors.summary}>
         <AdminInput
           value={form.summary}
           onChangeText={(summary) => onChange({ summary })}
@@ -160,6 +160,7 @@ export function ContestFormFields({
       {withLinks ? (
         <AdminField
           label="링크"
+          required
           right={`${form.links.length} / ${MAX_CONTEST_LINKS}`}
           error={errors.links}
         >

@@ -7,6 +7,8 @@ export type AdminInputProps = Omit<TextInputProps, 'style'> & {
   invalid?: boolean;
   // 여러 줄 입력칸의 최소 높이
   minHeight?: number;
+  // 입력칸 안 오른쪽에 버튼을 얹을 때, 글자가 버튼 밑으로 들어가지 않게 비워둘 폭
+  rightInset?: number;
 };
 
 // 관리자 폼 입력칸: 누르면 파란 테두리와 옅은 바깥 링, 오류면 빨간 테두리
@@ -14,6 +16,7 @@ export function AdminInput({
   invalid = false,
   multiline,
   minHeight = 64,
+  rightInset,
   onFocus,
   onBlur,
   ...rest
@@ -36,6 +39,7 @@ export function AdminInput({
       style={[
         styles.input,
         multiline ? [styles.multiline, { minHeight }] : styles.single,
+        rightInset !== undefined && { paddingRight: rightInset },
         invalid && styles.invalid,
         focused && styles.focused,
       ]}

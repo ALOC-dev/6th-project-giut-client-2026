@@ -13,6 +13,7 @@ import { Text } from '@/components/ui';
 import { color, radius, shadow, space } from '@/theme';
 
 import { AdminPageHeader } from '../AdminPageHeader';
+import { RequiredMark } from '../ui/AdminField';
 import { ContestFormFields } from './ContestFormFields';
 import { ContestLinksEditor } from './ContestLinksEditor';
 import {
@@ -94,14 +95,6 @@ export function AdminContestFormScreen({ competition }: { competition?: AdminCom
     }
   };
 
-  const hint = !isContestFormFilled(form)
-    ? '제목, 분야, 요약, 링크 하나는 꼭 채워 주세요.'
-    : mode === 'edit' && !changed
-      ? '바꾼 내용이 없어요.'
-      : mode === 'create'
-        ? '등록하면 바로 게시돼요.'
-        : '저장하면 공모전 관리 목록으로 돌아가요.';
-
   return (
     <>
       <View style={styles.headerBlock}>
@@ -132,7 +125,7 @@ export function AdminContestFormScreen({ competition }: { competition?: AdminCom
         <Card title="기본 정보">
           <ContestFormFields form={form} errors={errors} onChange={change} withLinks={false} />
         </Card>
-        <Card title="링크" right={`${form.links.length} / ${MAX_CONTEST_LINKS}`}>
+        <Card title="링크" required right={`${form.links.length} / ${MAX_CONTEST_LINKS}`}>
           <ContestLinksEditor
             links={form.links}
             invalid={Boolean(errors.links)}
@@ -166,9 +159,6 @@ export function AdminContestFormScreen({ competition }: { competition?: AdminCom
             {saving ? '저장하는 중…' : mode === 'edit' ? '수정 내용 저장하기' : '공모전 등록하기'}
           </Text>
         </Pressable>
-        <Text variant="caption" color="textMuted" style={styles.center}>
-          {hint}
-        </Text>
       </View>
     </>
   );
@@ -193,12 +183,23 @@ export function BackLink({ onPress }: { onPress: () => void }) {
   );
 }
 
-function Card({ title, right, children }: { title: string; right?: string; children: ReactNode }) {
+function Card({
+  title,
+  required = false,
+  right,
+  children,
+}: {
+  title: string;
+  required?: boolean;
+  right?: string;
+  children: ReactNode;
+}) {
   return (
     <View style={styles.card} role="region" aria-label={title}>
       <View style={styles.cardHead}>
         <Text variant="titleMd" role="heading" aria-level={2}>
           {title}
+          {required ? <RequiredMark /> : null}
         </Text>
         {right ? (
           <Text variant="caption" color="textMuted">
@@ -233,7 +234,16 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
     ...shadow.card,
   },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // 카드 제목 아래에 선을 그어서, 제목과 첫 입력 칸의 이름(제목, 링크 종류 등)이 섞여 보이지 않게 해요
+  cardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: space[3.5],
+    marginBottom: space[1.5],
+    borderBottomWidth: 1,
+    borderBottomColor: color.lineSoft,
+  },
   footer: { gap: space[2] },
   save: {
     height: 52,

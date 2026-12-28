@@ -1,3 +1,4 @@
+import { ArrowSquareOutIcon } from 'phosphor-react-native';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -13,6 +14,9 @@ import {
   MAX_CONTEST_LINKS,
   type ContestFormLink,
 } from './contestForm';
+
+// 열기 버튼(아이콘 + 글자) 폭만큼 주소 칸 오른쪽을 비워요
+const OPEN_BUTTON_INSET = 72;
 
 const LINK_TYPE_OPTIONS = (Object.keys(LINK_TYPE_LABEL) as CompetitionUrlType[]).map((value) => ({
   value,
@@ -55,7 +59,7 @@ export function ContestLinksEditor({
               value={link.type}
               options={LINK_TYPE_OPTIONS}
               placeholder={null}
-              width={136}
+              width={148}
               onChange={(type) => {
                 if (type) update(link.key, { type });
               }}
@@ -76,20 +80,6 @@ export function ContestLinksEditor({
               </Text>
             </Pressable>
             <Pressable
-              role="link"
-              disabled={!link.url.trim()}
-              onPress={() => void Linking.openURL(link.url.trim())}
-              style={styles.open}
-            >
-              <Text
-                variant="caption"
-                color={link.url.trim() ? 'brandStrong' : 'textDisabled'}
-                style={styles.chipText}
-              >
-                열기
-              </Text>
-            </Pressable>
-            <Pressable
               role="button"
               aria-label="링크 지우기"
               onPress={() => remove(link.key)}
@@ -105,21 +95,42 @@ export function ContestLinksEditor({
               </Svg>
             </Pressable>
           </View>
-          <AdminInput
-            value={link.url}
-            onChangeText={(url) => update(link.key, { url })}
-            placeholder="https://"
-            inputMode="url"
-            autoCapitalize="none"
-            autoCorrect={false}
-            invalid={invalid && !link.url.trim()}
-            accessibilityLabel={`${LINK_TYPE_LABEL[link.type]} 주소`}
-          />
+          {/* 주소 칸 안 오른쪽 끝에 열기 버튼을 둬요. 주소를 입력했을 때만 보여요 */}
+          <View style={styles.urlField}>
+            <AdminInput
+              value={link.url}
+              onChangeText={(url) => update(link.key, { url })}
+              placeholder="https://"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              invalid={invalid && !link.url.trim()}
+              accessibilityLabel={`${LINK_TYPE_LABEL[link.type]} 주소`}
+              rightInset={link.url.trim() ? OPEN_BUTTON_INSET : undefined}
+            />
+            {link.url.trim() ? (
+              <Pressable
+                role="link"
+                aria-label={`${LINK_TYPE_LABEL[link.type]} 주소 새 창에서 열기`}
+                onPress={() => void Linking.openURL(link.url.trim())}
+                style={({ hovered }) => [styles.open, hovered && styles.openHover]}
+              >
+                <ArrowSquareOutIcon size={14} color={color.ink} weight="bold" />
+                <Text color="ink" style={styles.openText}>
+                  열기
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       ))}
 
       {links.length < MAX_CONTEST_LINKS ? (
-        <Pressable role="button" onPress={add} style={styles.add}>
+        <Pressable
+          role="button"
+          onPress={add}
+          style={({ hovered }) => [styles.add, hovered && styles.addHover]}
+        >
           <Text variant="caption" color="brandStrong" style={styles.chipText}>
             + 링크 더하기
           </Text>
@@ -151,7 +162,29 @@ const styles = StyleSheet.create({
   },
   chipActive: { borderColor: color.brand, backgroundColor: color.brandSoft },
   chipText: { fontWeight: '700' },
-  open: { height: 34, paddingHorizontal: space[2.5], justifyContent: 'center' },
+  urlField: { justifyContent: 'center' },
+  open: {
+    position: 'absolute',
+    right: space[1.5],
+    height: 30,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    paddingHorizontal: space[2],
+    borderRadius: radius.sm,
+  },
+  openHover: { backgroundColor: color.surfaceMuted },
+  openText: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
   remove: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  add: { alignSelf: 'flex-start', paddingVertical: space[1] },
+  // 링크 칸 아래 점선 테두리 버튼. 누르면 새 링크 칸이 생긴다는 걸 보여줘요
+  add: {
+    height: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: color.brandBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addHover: { backgroundColor: color.brandSoft, borderColor: color.brand },
 });
