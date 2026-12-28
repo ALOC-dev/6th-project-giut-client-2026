@@ -159,7 +159,7 @@ describe('ActivityHistoryFormScreen', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: /^종료 날짜,/ }));
 
-      expect(screen.getByText('끝 날짜 선택')).toBeTruthy();
+      expect(screen.getByText('종료 날짜 선택')).toBeTruthy();
       expect(screen.getByRole('button', { name: new RegExp(`^${year}년 4월`) })).toBeDisabled();
       expect(screen.getByRole('button', { name: new RegExp(`^${year}년 5월`) })).toBeEnabled();
     });

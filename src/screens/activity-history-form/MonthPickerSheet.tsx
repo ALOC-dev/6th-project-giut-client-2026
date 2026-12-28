@@ -17,7 +17,7 @@ type MonthPickerSheetProps = {
   visible: boolean;
   title: string; // 예: 시작 날짜 선택
   value: string | null; // 지금 고른 연·월 ('YYYY-MM')
-  minMonth?: string | null; // 이 달보다 앞은 고를 수 없어요 (끝 날짜는 시작 날짜부터)
+  minMonth?: string | null; // 이 달보다 앞은 고를 수 없어요 (종료 날짜는 시작 날짜부터)
   onSelect: (month: string) => void;
   onClose: () => void;
 };

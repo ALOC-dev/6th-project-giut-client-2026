@@ -51,7 +51,7 @@ export function ActivityHistoryFormScreen({
   const canSubmit = canSubmitActivityHistory(form);
   const singleMonth = isSingleMonthCategory(form.category);
 
-  // 지금 열린 연·월 고르기 (시작 날짜 / 끝 날짜)
+  // 지금 열린 연·월 고르기 (시작 날짜 / 종료 날짜)
   const [monthPicking, setMonthPicking] = useState<'start' | 'end' | null>(null);
 
   // 입력한 게 있으면 뒤로 가기 버튼, 스와이프, 안드로이드 뒤로 가기 모두 확인 창을 먼저 띄워요
@@ -149,7 +149,7 @@ export function ActivityHistoryFormScreen({
 
       <MonthPickerSheet
         visible={monthPicking !== null}
-        title={monthPicking === 'end' ? '끝 날짜 선택' : '시작 날짜 선택'}
+        title={monthPicking === 'end' ? '종료 날짜 선택' : '시작 날짜 선택'}
         value={monthPicking === 'end' ? form.endMonth : form.startMonth}
         minMonth={monthPicking === 'end' ? form.startMonth : null}
         onSelect={(month) =>
