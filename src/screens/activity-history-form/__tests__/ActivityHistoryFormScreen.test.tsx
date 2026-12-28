@@ -229,6 +229,13 @@ describe('ActivityHistoryFormScreen', () => {
       });
       expect(mockDisablePrevention).toHaveBeenCalledTimes(1);
       expect(onDone).toHaveBeenCalledTimes(1);
+
+      // 화면이 닫히기 전에 한 번 더 눌러도 다시 보내지 않아요
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('button', { name: '추가하기' }));
+      });
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeDisabled();
     });
 
     it('sends only once while adding and blocks leaving', async () => {

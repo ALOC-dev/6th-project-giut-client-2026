@@ -69,6 +69,8 @@ export default function ActivityHistoryModifyRoute() {
       onSubmit={async (request) => {
         try {
           await updateActivityHistory({ activityHistoryId: history.id, request });
+          // 성공하면 바로 닫혀요. 그 사이 목록 새로 받기가 실패해도 오류 화면으로 바뀌지 않게 해요
+          setClosing(true);
         } catch (error) {
           if (!isNotFound(error)) throw error;
           setClosing(true);

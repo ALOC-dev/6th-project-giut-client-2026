@@ -111,6 +111,17 @@ describe('ActivityHistoryModifyRoute', () => {
     await expect(mockScreenProps.onSubmit(request)).rejects.toThrow('network');
   });
 
+  it('keeps the form while closing after modifying, even if refreshing the list fails', async () => {
+    const screen = await render(<ActivityHistoryModifyRoute />);
+    mockUpdate.mockResolvedValueOnce(request);
+    await act(() => mockScreenProps.onSubmit(request));
+
+    mockHistories = { ...mockHistories, isError: true };
+    await screen.rerender(<ActivityHistoryModifyRoute />);
+
+    expect(screen.getByText('form')).toBeTruthy();
+  });
+
   it('tells and closes when the history was already deleted while modifying', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = await render(<ActivityHistoryModifyRoute />);

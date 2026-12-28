@@ -127,8 +127,8 @@ export function ActivityHistoryFormScreen({
       return;
     }
     // 성공했을 때만 확인 창 없이 나가요
-    busyRef.current = false;
-    setSubmitting(false);
+    // 화면이 닫힐 때까지 모든 버튼을 누를 수 없는 채로 둬요(busyRef, submitting 유지)
+    // 닫히기 전에 한 번 더 눌러도 다시 보내지 않아요
     setLeaving(true);
     disablePrevention();
     onDone();
