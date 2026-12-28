@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -16,7 +17,27 @@ jest.mock('expo-router', () => ({
     return () => undefined;
   },
 }));
-jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
+// 바텀시트는 열렸을 때만 제목과 내용을 그려요
+jest.mock('@/components/ui/BottomSheet', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    BottomSheet: ({
+      visible,
+      title,
+      children,
+    }: {
+      visible: boolean;
+      title?: string;
+      children: ReactNode;
+    }) =>
+      visible ? (
+        <>
+          <Text>{title}</Text>
+          {children}
+        </>
+      ) : null,
+  };
+});
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 
 const SAFE_AREA = {
@@ -99,5 +120,68 @@ describe('ActivityHistoryFormScreen', () => {
       expect.any(Array),
     );
     alert.mockRestore();
+  });
+
+  describe('month picker', () => {
+    const year = new Date().getFullYear();
+    const pickMonth = async (
+      screen: Awaited<ReturnType<typeof renderScreen>>,
+      field: string,
+      monthNumber: number,
+    ) => {
+      await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${field},`) }));
+      await fireEvent.press(
+        screen.getByRole('button', { name: new RegExp(`^${year}년 ${monthNumber}월`) }),
+      );
+    };
+    const mm = (monthNumber: number) => String(monthNumber).padStart(2, '0');
+
+    it('picks the start and end months and turns on the add button', async () => {
+      const screen = await renderScreen();
+      await fireEvent.press(screen.getByRole('radio', { name: '동아리' }));
+      await fireEvent.changeText(screen.getByLabelText('제목'), 'ALOC');
+      await fireEvent.changeText(screen.getByLabelText('주최 기관'), '학교');
+
+      await pickMonth(screen, '시작 날짜', 3);
+      // 고르면 시트가 닫혀요
+      expect(screen.queryByText('시작 날짜 선택')).toBeNull();
+      expect(screen.getByText(`${year}.03`)).toBeTruthy();
+      expect(screen.getByRole('button', { name: '추가하기' })).toBeDisabled();
+
+      await pickMonth(screen, '끝 날짜', 6);
+      expect(screen.getByText(`${year}.06`)).toBeTruthy();
+      expect(screen.getByRole('button', { name: '추가하기' })).toBeEnabled();
+    });
+
+    it('does not let the end month go before the start month', async () => {
+      const screen = await renderScreen();
+      await pickMonth(screen, '시작 날짜', 5);
+
+      await fireEvent.press(screen.getByRole('button', { name: /^끝 날짜,/ }));
+
+      expect(screen.getByText('끝 날짜 선택')).toBeTruthy();
+      expect(screen.getByRole('button', { name: new RegExp(`^${year}년 4월`) })).toBeDisabled();
+      expect(screen.getByRole('button', { name: new RegExp(`^${year}년 5월`) })).toBeEnabled();
+    });
+
+    it('can move to another year, including future years', async () => {
+      const screen = await renderScreen();
+      await fireEvent.press(screen.getByRole('button', { name: /^시작 날짜,/ }));
+
+      await fireEvent.press(screen.getByRole('button', { name: '다음 해' }));
+      await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${year + 1}년 1월`) }));
+
+      expect(screen.getByText(`${year + 1}.01`)).toBeTruthy();
+    });
+
+    it('fills the end month with the start month for awards', async () => {
+      const screen = await renderScreen();
+      await fireEvent.press(screen.getByRole('radio', { name: '수상' }));
+
+      await pickMonth(screen, '시작 날짜', 7);
+
+      expect(screen.getByRole('button', { name: `끝 날짜, ${year}년 7월` })).toBeDisabled();
+      expect(screen.getAllByText(`${year}.${mm(7)}`)).toHaveLength(2);
+    });
   });
 });

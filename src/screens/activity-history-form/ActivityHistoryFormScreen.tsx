@@ -10,18 +10,21 @@ import { confirmLeave } from '@/screens/profile-edit/confirmLeave';
 import { FormField } from '@/screens/profile-edit/FormField';
 import { color, shadow, space } from '@/theme';
 
-import { ActivityTextInput } from './ActivityTextInput';
 import {
   canSubmitActivityHistory,
   changeCategory,
+  changeEndMonth,
+  changeStartMonth,
   createEmptyActivityHistoryForm,
   hasActivityHistoryInput,
   isSingleMonthCategory,
   MAX_ACTIVITY_TEXT_LENGTH,
   type ActivityHistoryForm,
 } from './activityHistoryForm';
+import { ActivityTextInput } from './ActivityTextInput';
 import { CategoryField } from './CategoryField';
 import { MonthField } from './MonthField';
+import { MonthPickerSheet } from './MonthPickerSheet';
 
 const LEAVE_TEXT = {
   title: '활동 이력 작성을 그만둘까요?',
@@ -47,6 +50,9 @@ export function ActivityHistoryFormScreen({
     setForm((current) => ({ ...current, ...change }));
   const canSubmit = canSubmitActivityHistory(form);
   const singleMonth = isSingleMonthCategory(form.category);
+
+  // 지금 열린 연·월 고르기 (시작 날짜 / 끝 날짜)
+  const [monthPicking, setMonthPicking] = useState<'start' | 'end' | null>(null);
 
   // 입력한 게 있으면 뒤로 가기 버튼, 스와이프, 안드로이드 뒤로 가기 모두 확인 창을 먼저 띄워요
   const [leaving, setLeaving] = useState(false);
@@ -108,18 +114,21 @@ export function ActivityHistoryFormScreen({
           <View style={S.months}>
             <View style={S.month}>
               <FormField label="시작 날짜">
-                {/* TODO: 연·월 선택 바텀시트 연결 */}
-                <MonthField label="시작 날짜" value={form.startMonth} onPress={() => undefined} />
+                <MonthField
+                  label="시작 날짜"
+                  value={form.startMonth}
+                  onPress={() => setMonthPicking('start')}
+                />
               </FormField>
             </View>
             <View style={S.month}>
-              <FormField label="끝 날짜">
+              <FormField label="종료 날짜">
                 {/* 수상, 자격증은 시작 날짜와 같아서 고를 수 없어요 */}
                 <MonthField
-                  label="끝 날짜"
+                  label="종료 날짜"
                   value={form.endMonth}
                   disabled={singleMonth}
-                  onPress={() => undefined}
+                  onPress={() => setMonthPicking('end')}
                 />
               </FormField>
             </View>
@@ -137,6 +146,21 @@ export function ActivityHistoryFormScreen({
           style={canSubmit && S.submitButton}
         />
       </View>
+
+      <MonthPickerSheet
+        visible={monthPicking !== null}
+        title={monthPicking === 'end' ? '끝 날짜 선택' : '시작 날짜 선택'}
+        value={monthPicking === 'end' ? form.endMonth : form.startMonth}
+        minMonth={monthPicking === 'end' ? form.startMonth : null}
+        onSelect={(month) =>
+          setForm((current) =>
+            monthPicking === 'end'
+              ? changeEndMonth(current, month)
+              : changeStartMonth(current, month),
+          )
+        }
+        onClose={() => setMonthPicking(null)}
+      />
     </View>
   );
 }
