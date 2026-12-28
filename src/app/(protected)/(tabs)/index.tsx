@@ -5,15 +5,18 @@ import { useClosingSoonPreview } from '@/api';
 import { useMyProfile } from '@/api/profile';
 import { clearAuthTokens } from '@/auth';
 import type { ActivityType } from '@/screens/contests/contest';
-import { getContestDetails } from '@/screens/contests/detailMocks';
 import { useToast } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { HomeScreen } from '@/screens/home';
+import { createRecommendationMocks, getRecommendedContests } from '@/screens/recommendation';
 
 export default function HomeRoute() {
   const { data, refetch: refetchProfile } = useMyProfile();
   // 추천 섹션은 아직 목업이에요. TODO: 추천 API가 생기면 서버에서 받아온 목록으로 교체
-  const contests = useMemo(() => getContestDetails(), []);
+  const recommendedContests = useMemo(
+    () => getRecommendedContests(createRecommendationMocks()),
+    [],
+  );
   // 일주일 내 마감 배너 (마감이 가장 가까운 5개)
   const closingSoon = useClosingSoonPreview();
 
@@ -40,7 +43,7 @@ export default function HomeRoute() {
   return (
     <HomeScreen
       userName={data?.profile?.nickname}
-      contests={contests}
+      recommendedContests={recommendedContests}
       deadlineContests={closingSoon.data?.contests}
       deadlineError={closingSoon.isError}
       onRetryDeadline={() => void closingSoon.refetch()}

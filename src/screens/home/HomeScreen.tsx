@@ -1,25 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader, Toast, type ToastProps } from '@/components/ui';
-import type { ActivityType } from '@/screens/contests/contest';
-import type { ContestDetail } from '@/screens/contests/contestDetail';
+import type { ActivityType, Contest } from '@/screens/contests/contest';
 import { color, radius, space, text } from '@/theme';
-import { getDday } from '@/utils/date';
 
 import { CategorySection } from './CategorySection';
 import { DeadlineSection, type DeadlineContest } from './DeadlineSection';
 import { InterestBanner } from './InterestBanner';
 import { RecommendationSection } from './RecommendationSection';
 
-// TODO: 관심 분야 기능이 생기면 실제 사용자 정보로 교체 (지금은 '공모전' 선택 가정)
-const TEMP_INTEREST: ActivityType = 'COMPETITION';
+// 홈 추천 섹션에 보여줄 개수 (전체는 추천 더보기 화면에서)
 const RECOMMEND_COUNT = 3;
 
 type HomeScreenProps = {
   userName?: string; // 프로필이 없으면 undefined
-  contests: ContestDetail[]; // 추천에 쓰는 목업. TODO: 추천 API가 생기면 교체
+  recommendedContests: Contest[]; // 추천 순서대로. 앞에서 3개만 보여줘요
   // 일주일 내 마감 배너 (아직 못 받았으면 undefined)
   deadlineContests: DeadlineContest[] | undefined;
   deadlineError: boolean;
@@ -37,7 +34,7 @@ type HomeScreenProps = {
 
 export function HomeScreen({
   userName,
-  contests,
+  recommendedContests,
   deadlineContests,
   deadlineError,
   onRetryDeadline,
@@ -52,18 +49,7 @@ export function HomeScreen({
   const insets = useSafeAreaInsets();
   const [showBanner, setShowBanner] = useState(true);
 
-  // 관심 분야 + 마감 전 공모전 중 조회수 순
-  // TODO: 추천 API가 생기면 서버 추천 결과로 교체
-  const recommended = useMemo(
-    () =>
-      contests
-        .filter(
-          (contest) => contest.activityType === TEMP_INTEREST && getDday(contest.deadline) >= 0,
-        )
-        .sort((a, b) => b.views - a.views)
-        .slice(0, RECOMMEND_COUNT),
-    [contests],
-  );
+  const recommended = recommendedContests.slice(0, RECOMMEND_COUNT);
 
   return (
     <View style={S.container}>
