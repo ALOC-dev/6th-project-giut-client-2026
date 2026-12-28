@@ -177,13 +177,9 @@ function RevokeVerificationCard({ onDone }: { onDone: (message: string) => void 
         role="button"
         onPress={() => setConfirming(true)}
         disabled={!ready}
-        style={({ hovered }) => [
-          styles.button,
-          styles.outline,
-          hovered && ready && styles.outlineHover,
-        ]}
+        style={[styles.button, ready ? styles.primary : styles.off]}
       >
-        <Text variant="label" color={ready ? 'danger' : 'textFaint'}>
+        <Text variant="label" color={ready ? 'surface' : 'textFaint'}>
           인증 취소하기
         </Text>
       </Pressable>
@@ -253,6 +249,4 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: color.brand },
   off: { backgroundColor: color.line },
-  outline: { borderWidth: 1, borderColor: color.line, backgroundColor: color.surface },
-  outlineHover: { backgroundColor: color.surfaceSubtle },
 });

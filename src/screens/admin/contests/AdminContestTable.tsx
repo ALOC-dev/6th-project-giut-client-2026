@@ -57,7 +57,11 @@ export function AdminContestTable({
               {row.period}
             </Text>
             {row.dday ? (
-              <Text variant="caption" color="textMuted" style={styles.dday}>
+              <Text
+                variant="caption"
+                color={row.dday === '마감' ? 'textMuted' : 'brandStrong'}
+                style={styles.dday}
+              >
                 {row.dday}
               </Text>
             ) : null}
