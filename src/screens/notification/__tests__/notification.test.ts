@@ -4,6 +4,7 @@ import {
   countUnread,
   filterNotifications,
   getNotificationKind,
+  groupNotificationsByDay,
   NOTIFICATION_TYPES,
   type AppNotification,
 } from '../notification';
@@ -113,5 +114,39 @@ describe('createNotificationMocks', () => {
     for (const item of mocks) {
       expect(item.readAt === null).toBe(!item.read);
     }
+  });
+});
+
+describe('groupNotificationsByDay', () => {
+  const at = (month: number, day: number, hour: number) =>
+    new Date(2026, month - 1, day, hour).toISOString();
+
+  it('groups newest-first notifications by day with today and yesterday titles', () => {
+    const list = [
+      notification({ id: 1, createdAt: at(12, 29, 14) }),
+      notification({ id: 2, createdAt: at(12, 29, 0) }),
+      notification({ id: 3, createdAt: at(12, 28, 23) }),
+      notification({ id: 4, createdAt: at(12, 26, 9) }),
+      notification({ id: 5, createdAt: new Date(2025, 11, 31, 9).toISOString() }),
+    ];
+
+    const sections = groupNotificationsByDay(list, BASE);
+
+    expect(sections.map((section) => section.title)).toEqual([
+      '오늘',
+      '어제',
+      '12월 26일',
+      '2025년 12월 31일',
+    ]);
+    expect(sections.map((section) => section.data.map((item) => item.id))).toEqual([
+      [1, 2],
+      [3],
+      [4],
+      [5],
+    ]);
+  });
+
+  it('gives nothing for an empty list', () => {
+    expect(groupNotificationsByDay([], BASE)).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import {
 } from 'phosphor-react-native';
 
 import { color, role } from '@/theme';
+import { toLocalIsoDate } from '@/utils/date';
 
 // 서버 알림 종류 (GET /api/notifications 의 type)
 // 공모전 등록(COMPETITION_EXTRACTION_*) 알림은 기능을 없애기로 해서 다루지 않아요
@@ -135,4 +136,35 @@ export function filterNotifications(notifications: AppNotification[], tab: Notif
 export function countUnread(notifications: AppNotification[], tab: NotificationTab = 'ALL') {
   return filterNotifications(notifications, tab).filter((notification) => !notification.read)
     .length;
+}
+
+export type NotificationSection = {
+  key: string; // 'YYYY-MM-DD'
+  title: string; // 오늘, 어제, 12월 26일
+  data: AppNotification[];
+};
+
+function dayTitle(day: Date, now: Date) {
+  const today = toLocalIsoDate(now);
+  const key = toLocalIsoDate(day);
+  if (key === today) return '오늘';
+  if (key === toLocalIsoDate(now, -1)) return '어제';
+  const monthDay = `${day.getMonth() + 1}월 ${day.getDate()}일`;
+  return day.getFullYear() === now.getFullYear() ? monthDay : `${day.getFullYear()}년 ${monthDay}`;
+}
+
+// 받은 순서(최신순)를 지키면서 이 기기 날짜로 묶어요
+export function groupNotificationsByDay(
+  notifications: AppNotification[],
+  now: Date = new Date(),
+): NotificationSection[] {
+  const sections: NotificationSection[] = [];
+  for (const notification of notifications) {
+    const day = new Date(notification.createdAt);
+    const key = toLocalIsoDate(day);
+    const last = sections[sections.length - 1];
+    if (last?.key === key) last.data.push(notification);
+    else sections.push({ key, title: dayTitle(day, now), data: [notification] });
+  }
+  return sections;
 }
