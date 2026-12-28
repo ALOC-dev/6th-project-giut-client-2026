@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -9,12 +9,13 @@ import { ActivityHistoryFormScreen } from '../ActivityHistoryFormScreen';
 
 // 나가기 막기: 막는 중인지와, 막혔을 때 부르는 함수를 기억해요
 let mockPreventing = false;
+const mockDisablePrevention = jest.fn();
 let mockOnPrevent: ((options: { repeat: () => void }) => void) | undefined;
 jest.mock('expo-router', () => ({
   usePreventRemove: (prevent: boolean, callback: typeof mockOnPrevent) => {
     mockPreventing = prevent;
     mockOnPrevent = callback;
-    return () => undefined;
+    return mockDisablePrevention;
   },
 }));
 // 바텀시트는 열렸을 때만 제목과 내용을 그려요
@@ -45,14 +46,24 @@ const SAFE_AREA = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-const renderScreen = () =>
+type ScreenProps = Parameters<typeof ActivityHistoryFormScreen>[0];
+
+const renderScreen = (props: Partial<ScreenProps> = {}) =>
   render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
-      <ActivityHistoryFormScreen title="활동 이력 추가" submitLabel="추가하기" onBack={jest.fn()} />
+      <ActivityHistoryFormScreen
+        title="활동 이력 추가"
+        submitLabel="추가하기"
+        onBack={jest.fn()}
+        onSubmit={jest.fn()}
+        onDone={jest.fn()}
+        {...props}
+      />
     </SafeAreaProvider>,
   );
 
 beforeEach(() => {
+  mockDisablePrevention.mockClear();
   mockPreventing = false;
   mockOnPrevent = undefined;
 });
@@ -182,6 +193,88 @@ describe('ActivityHistoryFormScreen', () => {
 
       expect(screen.getByRole('button', { name: `종료 날짜, ${year}년 7월` })).toBeDisabled();
       expect(screen.getAllByText(`${year}.${mm(7)}`)).toHaveLength(2);
+    });
+  });
+
+  describe('add', () => {
+    const year = new Date().getFullYear();
+
+    // 동아리, ALOC, 학교, 올해 3월 ~ 6월로 채워요
+    const fillForm = async (screen: Awaited<ReturnType<typeof renderScreen>>) => {
+      await fireEvent.press(screen.getByRole('radio', { name: '동아리' }));
+      await fireEvent.changeText(screen.getByLabelText('제목'), '  ALOC ');
+      await fireEvent.changeText(screen.getByLabelText('주최 기관'), '학교');
+      await fireEvent.press(screen.getByRole('button', { name: /^시작 날짜,/ }));
+      await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${year}년 3월`) }));
+      await fireEvent.press(screen.getByRole('button', { name: /^종료 날짜,/ }));
+      await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${year}년 6월`) }));
+    };
+
+    it('sends the trimmed form and leaves without asking', async () => {
+      const onSubmit = jest.fn().mockResolvedValue(undefined);
+      const onDone = jest.fn();
+      const screen = await renderScreen({ onSubmit, onDone });
+      await fillForm(screen);
+
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('button', { name: '추가하기' }));
+      });
+
+      expect(onSubmit).toHaveBeenCalledWith({
+        category: 'CLUB',
+        title: 'ALOC',
+        organization: '학교',
+        startMonth: `${year}-03`,
+        endMonth: `${year}-06`,
+      });
+      expect(mockDisablePrevention).toHaveBeenCalledTimes(1);
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends only once while adding and blocks leaving', async () => {
+      let finish = () => undefined as void;
+      const onSubmit = jest.fn(() => new Promise<void>((resolve) => (finish = () => resolve())));
+      const screen = await renderScreen({ onSubmit });
+      await fillForm(screen);
+
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      const button = screen.getByRole('button', { name: '추가하기' });
+
+      // 화면이 다시 그려지기 전에 연달아 눌러요
+      await act(async () => {
+        void fireEvent.press(button);
+        void fireEvent.press(button);
+      });
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: '뒤로 가기' })).toBeDisabled();
+      // 추가 중에 스와이프나 안드로이드 뒤로 가기로 나가려 하면 확인 창 없이 막아요
+      expect(mockPreventing).toBe(true);
+      mockOnPrevent?.({ repeat: jest.fn() });
+      expect(alert).not.toHaveBeenCalled();
+
+      await act(async () => finish());
+      alert.mockRestore();
+    });
+
+    it('keeps the input and lets you try again when adding fails', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      const onSubmit = jest.fn().mockRejectedValue(new Error('network'));
+      const onDone = jest.fn();
+      const screen = await renderScreen({ onSubmit, onDone });
+      await fillForm(screen);
+
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('button', { name: '추가하기' }));
+      });
+
+      expect(alert).toHaveBeenCalledWith('추가하지 못했어요', '잠시 후 다시 시도해 주세요');
+      expect(onDone).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('제목').props.value).toBe('  ALOC ');
+      expect(screen.getByRole('button', { name: '추가하기' })).toBeEnabled();
+      // 입력이 남아 있으니 나가기 확인은 그대로예요
+      expect(mockPreventing).toBe(true);
+      alert.mockRestore();
     });
   });
 });
