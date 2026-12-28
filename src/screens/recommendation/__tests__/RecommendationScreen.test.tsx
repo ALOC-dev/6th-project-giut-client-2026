@@ -52,6 +52,22 @@ describe('RecommendationScreen', () => {
     expect(onPressContest).toHaveBeenCalledWith(contests[1]);
   });
 
+  it('toggles the scrap on screen like the home section', async () => {
+    const { getAllByRole, getByText } = await renderScreen({ contests: [contests[0]] });
+    const count = contests[0].scraps;
+
+    await fireEvent.press(getAllByRole('button', { name: '스크랩' })[0]);
+
+    expect(getAllByRole('button', { name: '스크랩 해제' })[0].props.accessibilityState).toEqual(
+      expect.objectContaining({ selected: true }),
+    );
+    expect(getByText((count + 1).toLocaleString())).toBeTruthy();
+
+    await fireEvent.press(getAllByRole('button', { name: '스크랩 해제' })[0]);
+
+    expect(getAllByRole('button', { name: '스크랩' })).toHaveLength(1);
+  });
+
   it('shows a guide when there is nothing to recommend', async () => {
     const { getByText } = await renderScreen({ contests: [] });
 

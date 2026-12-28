@@ -7,6 +7,12 @@ import {
   getRecommendedContests,
   RecommendationScreen,
 } from '@/screens/recommendation';
+import type { Contest } from '@/screens/contests/contest';
+
+// ContestCard가 memo라서 렌더마다 새 함수가 생기지 않게 밖에 둬요
+function openContest(contest: Contest) {
+  router.push({ pathname: '/contest/[id]', params: { id: contest.id } });
+}
 
 // 추천 공모전 더보기 (홈의 "OOO님을 위한 추천" 더보기에서 열려요)
 export default function RecommendationRoute() {
@@ -19,9 +25,7 @@ export default function RecommendationRoute() {
     <RecommendationScreen
       userName={data?.profile?.nickname}
       contests={contests}
-      onPressContest={(contest) =>
-        router.push({ pathname: '/contest/[id]', params: { id: contest.id } })
-      }
+      onPressContest={openContest}
     />
   );
 }
