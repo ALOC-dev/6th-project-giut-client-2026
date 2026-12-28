@@ -1,6 +1,9 @@
 import type { IngestionFailure, IngestionFailureType } from '@/api/admin/adminIngestionApi';
 import { color } from '@/theme';
 
+import { formatKstShort } from '../adminDateTime';
+import { toSafeUrl } from '../adminSafeUrl';
+
 export const INGESTION_FAILURE_TYPES: {
   type: IngestionFailureType;
   label: string;
@@ -28,7 +31,6 @@ export const INGESTION_RANGES: { value: IngestionRange; label: string }[] = [
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const pad = (n: number) => String(n).padStart(2, '0');
 
 // 기간의 시작 시각(ISO). 한국 시간 자정 기준으로, 오늘을 포함해 days일 전 자정이에요
 export function getRangeStart(days: IngestionRange, now: Date): string {
@@ -38,12 +40,7 @@ export function getRangeStart(days: IngestionRange, now: Date): string {
 }
 
 // '12.03 09:14' (한국 시간)
-export function formatReceivedAt(value: string): string {
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return '—';
-  const kst = new Date(time + KST_OFFSET_MS);
-  return `${pad(kst.getUTCMonth() + 1)}.${pad(kst.getUTCDate())} ${pad(kst.getUTCHours())}:${pad(kst.getUTCMinutes())}`;
-}
+export const formatReceivedAt = formatKstShort;
 
 // 원본은 AI 서버가 보낸 그대로라 읽기 좋게 들여쓰기해요. JSON이 아니면 그대로 보여줘요
 export function formatRawPayload(raw: string | null): string {
@@ -55,12 +52,7 @@ export function formatRawPayload(raw: string | null): string {
   }
 }
 
-// AI가 보낸 주소라 http(s)만 링크로 열어요 (javascript: 같은 주소를 막아요)
-export function toSafeUrl(value: string | null): string | null {
-  const url = value?.trim();
-  if (!url || !/^https?:\/\/[^\s]+$/i.test(url)) return null;
-  return url;
-}
+export { toSafeUrl };
 
 export type IngestionFailureRow = {
   id: number;

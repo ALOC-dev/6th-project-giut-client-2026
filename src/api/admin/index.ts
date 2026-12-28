@@ -57,4 +57,26 @@ export {
   useIngestionFailures,
   useIngestionFailureSummary,
 } from './adminIngestionQueries';
+export {
+  getProfileReport,
+  getProfileReports,
+  MAX_REVIEW_NOTE_LENGTH,
+  PROFILE_REPORT_PAGE_SIZE,
+  reviewProfileReport,
+  type ProfileReportDecision,
+  type ProfileReportDetail,
+  type ProfileReportListParams,
+  type ProfileReportPage,
+  type ProfileReportReason,
+  type ProfileReportStatus,
+  type ProfileReportSummary,
+} from './adminProfileReportApi';
+export {
+  adminProfileReportKeys,
+  useProfileReport,
+  useProfileReportCount,
+  useProfileReports,
+  useReviewProfileReport,
+  type ReviewProfileReportInput,
+} from './adminProfileReportQueries';
 export { ADMIN_QUERY_ROOT } from './adminQueryKeys';
