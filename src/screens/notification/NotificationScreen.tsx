@@ -3,7 +3,6 @@ import { SectionList, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { Press, Text } from '@/components/ui';
-import { useToday } from '@/screens/closing-soon/useToday';
 
 import {
   countUnread,
@@ -13,13 +12,20 @@ import {
   type AppNotification,
   type NotificationTab,
 } from './notification';
+import { NotificationItem, type NotificationAnswer } from './NotificationItem';
 import { S } from './NotificationScreen.styles';
 import { NotificationTabs } from './NotificationTabs';
+import { useNow } from './useNow';
 
 type NotificationScreenProps = {
   notifications: AppNotification[]; // 최신순
   onReadAll: () => void;
+  respondedIds?: ReadonlySet<number>; // 수락/거절을 마친 알림
+  onPressNotification?: (notification: AppNotification) => void;
+  onRespond?: (notification: AppNotification, answer: NotificationAnswer) => void;
 };
+
+const NO_IDS: ReadonlySet<number> = new Set();
 
 const EMPTY_TEXT: Record<NotificationTab, string> = {
   ALL: '아직 받은 알림이 없어요',
@@ -28,10 +34,16 @@ const EMPTY_TEXT: Record<NotificationTab, string> = {
 };
 
 // 알림함. 홈과 공모전 탭의 종 버튼에서 열려요
-export function NotificationScreen({ notifications, onReadAll }: NotificationScreenProps) {
+export function NotificationScreen({
+  notifications,
+  onReadAll,
+  respondedIds = NO_IDS,
+  onPressNotification,
+  onRespond,
+}: NotificationScreenProps) {
   const [tab, setTab] = useState<NotificationTab>('ALL');
-  // 자정을 넘기면 "오늘", "어제" 묶음을 새 날짜로 다시 그려요
-  const now = useToday();
+  // '5분 전' 같은 시간과 오늘/어제 묶음을 1분마다 새로 그려요
+  const now = useNow();
 
   const unreadCounts = Object.fromEntries(
     NOTIFICATION_TABS.map(({ key }) => [key, countUnread(notifications, key)]),
@@ -79,11 +91,14 @@ export function NotificationScreen({ notifications, onReadAll }: NotificationScr
             {section.title}
           </Text>
         )}
-        // TODO: 3단계에서 종류별 카드로 바꿔요
         renderItem={({ item }) => (
-          <View style={S.item}>
-            <Text variant="body">{item.title}</Text>
-          </View>
+          <NotificationItem
+            notification={item}
+            now={now}
+            responded={respondedIds.has(item.id)}
+            onPress={onPressNotification}
+            onRespond={onRespond}
+          />
         )}
         ListEmptyComponent={
           <View style={S.empty}>

@@ -31,12 +31,6 @@ export const S = StyleSheet.create({
     paddingTop: space[5],
     paddingBottom: space[2],
   },
-  item: {
-    paddingHorizontal: space[5],
-    paddingVertical: space[4],
-    borderBottomWidth: 1,
-    borderBottomColor: color.lineSoft,
-  },
   empty: {
     flex: 1,
     paddingVertical: space[8],

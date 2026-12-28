@@ -46,7 +46,8 @@ export const NOTIFICATION_TABS: { key: NotificationTab; label: string }[] = [
   { key: 'COMPETITION', label: '공모전' },
 ];
 
-type Tone = { tint: string; text: string };
+// tint: 아이콘 배경, text: 아이콘과 종류 이름 색, label: 종류 이름만 다른 색일 때
+type Tone = { tint: string; text: string; label?: string };
 
 const NEUTRAL: Tone = { tint: color.surfaceMuted, text: color.textSecondary };
 const BRAND: Tone = { tint: color.brandTint, text: color.brand };
@@ -54,7 +55,7 @@ const BRAND: Tone = { tint: color.brandTint, text: color.brand };
 export type NotificationKind = {
   label: string; // 카드 위의 종류 이름
   Icon: typeof UserPlusIcon;
-  tone: Tone; // 아이콘 배경(tint)과 아이콘·이름 색(text)
+  tone: Tone;
   tab: Exclude<NotificationTab, 'ALL'> | null; // null이면 전체 탭에만 나와요
   actionable: boolean; // 수락하기 / 거절 버튼이 있는지
 };
@@ -105,7 +106,8 @@ const NOTIFICATION_KIND: Record<NotificationType, NotificationKind> = {
   COMPETITION_DEADLINE_SOON: {
     label: '스크랩한 공모전',
     Icon: BookmarkSimpleIcon,
-    tone: { tint: color.dangerTint, text: color.danger },
+    // 시안에서 종류 이름은 검정이에요
+    tone: { tint: color.dangerTint, text: color.danger, label: color.ink },
     tab: 'COMPETITION',
     actionable: false,
   },
@@ -167,4 +169,20 @@ export function groupNotificationsByDay(
     else sections.push({ key, title: dayTitle(day, now), data: [notification] });
   }
   return sections;
+}
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+// 알림 시각. 1시간 안이면 'N분 전', 오늘이면 'N시간 전', 이전 날짜는 날짜 묶음 아래라 '오후 3:20'
+export function formatNotificationTime(createdAt: string, now: Date = new Date()) {
+  const time = new Date(createdAt);
+  const diff = now.getTime() - time.getTime();
+  if (diff < MINUTE_MS) return '방금 전';
+  if (diff < HOUR_MS) return `${Math.floor(diff / MINUTE_MS)}분 전`;
+  if (toLocalIsoDate(time) === toLocalIsoDate(now)) return `${Math.floor(diff / HOUR_MS)}시간 전`;
+
+  const hours = time.getHours();
+  const minutes = String(time.getMinutes()).padStart(2, '0');
+  return `${hours < 12 ? '오전' : '오후'} ${hours % 12 || 12}:${minutes}`;
 }

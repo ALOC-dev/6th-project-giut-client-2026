@@ -3,6 +3,7 @@ import { color } from '@/theme';
 import {
   countUnread,
   filterNotifications,
+  formatNotificationTime,
   getNotificationKind,
   groupNotificationsByDay,
   NOTIFICATION_TYPES,
@@ -148,5 +149,29 @@ describe('groupNotificationsByDay', () => {
 
   it('gives nothing for an empty list', () => {
     expect(groupNotificationsByDay([], BASE)).toEqual([]);
+  });
+});
+
+describe('formatNotificationTime', () => {
+  const ago = (minutes: number) => new Date(BASE.getTime() - minutes * 60_000).toISOString();
+
+  it('shows minutes within an hour and hours within today', () => {
+    expect(formatNotificationTime(ago(0), BASE)).toBe('방금 전');
+    expect(formatNotificationTime(ago(5), BASE)).toBe('5분 전');
+    expect(formatNotificationTime(ago(59), BASE)).toBe('59분 전');
+    expect(formatNotificationTime(ago(60), BASE)).toBe('1시간 전');
+    expect(formatNotificationTime(ago(15 * 60), BASE)).toBe('15시간 전');
+  });
+
+  it('shows the time of day for earlier days', () => {
+    expect(formatNotificationTime(new Date(2026, 11, 28, 23, 5).toISOString(), BASE)).toBe(
+      '오후 11:05',
+    );
+    expect(formatNotificationTime(new Date(2026, 11, 26, 0, 30).toISOString(), BASE)).toBe(
+      '오전 12:30',
+    );
+    expect(formatNotificationTime(new Date(2026, 11, 26, 12, 0).toISOString(), BASE)).toBe(
+      '오후 12:00',
+    );
   });
 });

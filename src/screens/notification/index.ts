@@ -3,6 +3,7 @@ export {
   NOTIFICATION_TYPES,
   countUnread,
   filterNotifications,
+  formatNotificationTime,
   getNotificationKind,
   groupNotificationsByDay,
   type AppNotification,
@@ -12,4 +13,5 @@ export {
   type NotificationType,
 } from './notification';
 export { createNotificationMocks } from './notificationMocks';
+export { NotificationItem, type NotificationAnswer } from './NotificationItem';
 export { NotificationScreen } from './NotificationScreen';
