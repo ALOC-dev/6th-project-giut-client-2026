@@ -9,14 +9,14 @@
       "distribution": "internal",
       "environment": "development",
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://api.dev.giut.store"
+        "EXPO_PUBLIC_API_BASE_URL": "https://api-dev.giut.store"
       }
     },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://api.dev.giut.store"
+        "EXPO_PUBLIC_API_BASE_URL": "https://api-dev.giut.store"
       }
     },
     "production": {
