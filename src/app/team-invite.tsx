@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { clearQueryCache } from '@/api/queryClient';
 import { useAcceptTeamInvite, useTeamInvitePreview } from '@/api/team';
-import { restoreAuthSession } from '@/auth';
+import { getAccessToken, restoreAuthSession } from '@/auth';
 import { LoadingView } from '@/components/ui';
 import { LoginSheet, useSocialLogin } from '@/screens/onboarding';
 import {
@@ -59,6 +59,28 @@ export default function TeamInviteRoute() {
     };
   }, [authAttempt]);
 
+  // 로그인이 만료돼 요청이 실패하면 앱이 저장된 로그인 정보를 지워요
+  // 이 화면은 로그인 보호 밖이라 로그인 화면으로 자동으로 가지 않아서, 직접 로그인 모습으로 바꿔요
+  const switchToLoginIfSignedOut = useCallback(async () => {
+    if (await getAccessToken()) return false;
+    setOutcome(null);
+    setAuth('out');
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (!preview.isError) return;
+    let active = true;
+    void getAccessToken().then((accessToken) => {
+      if (!active || accessToken) return;
+      setOutcome(null);
+      setAuth('out');
+    });
+    return () => {
+      active = false;
+    };
+  }, [preview.isError, preview.errorUpdatedAt]);
+
   const handleLoggedIn = useCallback(() => {
     // 이전에 로그인했던 사람의 데이터가 남아 있지 않게 비워요
     clearQueryCache();
@@ -111,7 +133,8 @@ export default function TeamInviteRoute() {
           { teamId, token },
           {
             onSuccess: () => setOutcome('joined'),
-            onError: (error) => {
+            onError: async (error) => {
+              if (await switchToLoginIfSignedOut()) return;
               const next = toAcceptErrorView(error);
               if (next) setOutcome(next);
             },

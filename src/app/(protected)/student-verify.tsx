@@ -57,7 +57,11 @@ export default function StudentVerifyRoute() {
   }, [nextRoute]);
 
   // 나중에 하기: 홈으로 (인증하지 않으면 프로필을 만들 수 없어요)
-  const handleFinish = useCallback(() => setNextRoute('/'), []);
+  // 초대장에서 왔더라도 인증을 미뤘으니, 돌아갈 초대장 기억은 지워요
+  const handleFinish = useCallback(() => {
+    setPendingTeamInvite(null);
+    setNextRoute('/');
+  }, []);
   // 인증 완료 후 시작하기: 초대장에서 왔으면 초대장으로, 아니면 이어서 프로필 만들기로
   const handleVerifiedStart = useCallback(
     () => setNextRoute(getPendingTeamInvite() ? 'invite' : '/profile-create'),
