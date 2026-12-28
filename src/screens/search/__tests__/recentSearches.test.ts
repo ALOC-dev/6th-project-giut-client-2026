@@ -19,6 +19,10 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('recent search list', () => {
   it('trims the keyword and ignores an empty one', () => {
     expect(normalizeKeyword('  서울시  ')).toBe('서울시');
@@ -82,5 +86,40 @@ describe('useRecentSearches', () => {
     await act(async () => result.current.clear());
     expect(result.current.searches).toEqual([]);
     await waitFor(async () => expect(await loadRecentSearches()).toEqual([]));
+  });
+
+  it('keeps the saved list when it changes before the saved list is read', async () => {
+    await AsyncStorage.setItem('recentSearches', JSON.stringify(['서울시', 'UX']));
+    // 저장된 목록을 읽기 전에 검색해요
+    let releaseRead = () => undefined as void;
+    const getItem = AsyncStorage.getItem;
+    jest
+      .spyOn(AsyncStorage, 'getItem')
+      .mockImplementationOnce(
+        (key) => new Promise((resolve) => (releaseRead = () => resolve(getItem(key)))),
+      );
+    const { result } = await renderHook(() => useRecentSearches());
+
+    await act(async () => result.current.add('해커톤'));
+    expect(result.current.searches).toEqual(['해커톤']);
+
+    await act(async () => releaseRead());
+
+    await waitFor(() => expect(result.current.searches).toEqual(['해커톤', '서울시', 'UX']));
+    await waitFor(async () =>
+      expect(await loadRecentSearches()).toEqual(['해커톤', '서울시', 'UX']),
+    );
+  });
+
+  it('saves once for each change', async () => {
+    const setItem = jest.spyOn(AsyncStorage, 'setItem');
+    const { result } = await renderHook(() => useRecentSearches());
+    await waitFor(() => expect(result.current.searches).toEqual([]));
+    setItem.mockClear();
+
+    await act(async () => result.current.add('해커톤'));
+
+    await waitFor(() => expect(setItem).toHaveBeenCalledTimes(1));
+    expect(setItem).toHaveBeenCalledWith('recentSearches', JSON.stringify(['해커톤']));
   });
 });

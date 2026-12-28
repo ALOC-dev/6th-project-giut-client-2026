@@ -59,27 +59,38 @@ export async function clearRecentSearches() {
 // 바뀌면 화면에 바로 보여주고 기기에도 저장해요 (저장에 실패해도 화면은 그대로 둬요)
 export function useRecentSearches() {
   const [searches, setSearches] = useState<string[]>([]);
-  // 저장된 목록을 읽기 전에 바꾼 내용이 있으면, 늦게 온 저장 목록으로 덮어쓰지 않아요
-  const changed = useRef(false);
+  // 기기에 저장된 목록. 변경은 이 Promise에 순서대로 이어 붙여서,
+  // 저장된 목록을 다 읽기 전에 바꿔도 읽어 온 목록 위에 합쳐서 저장해요 (덮어쓰지 않아요)
+  const storedRef = useRef<Promise<string[]> | null>(null);
+  const activeRef = useRef(false);
+
+  const stored = () => {
+    storedRef.current ??= loadRecentSearches().catch(() => []);
+    return storedRef.current;
+  };
 
   useEffect(() => {
-    let active = true;
-    loadRecentSearches()
-      .then((stored) => {
-        if (active && !changed.current) setSearches(stored);
-      })
-      .catch(() => undefined);
+    activeRef.current = true;
+    void stored().then((list) => {
+      if (activeRef.current) setSearches(list);
+    });
     return () => {
-      active = false;
+      activeRef.current = false;
     };
   }, []);
 
   const update = (next: (current: string[]) => string[]) => {
-    changed.current = true;
-    setSearches((current) => {
-      const updated = next(current);
-      void saveRecentSearches(updated).catch(() => undefined);
-      return updated;
+    // 화면에는 바로 보여줘요 (업데이터 안에서는 저장하지 않아요)
+    setSearches(next);
+    const updated = stored().then((list) => {
+      const result = next(list);
+      void saveRecentSearches(result).catch(() => undefined);
+      return result;
+    });
+    storedRef.current = updated;
+    // 읽기 전에 바꾼 경우에는 합친 목록으로 화면을 맞춰요 (평소에는 같은 값이에요)
+    void updated.then((list) => {
+      if (activeRef.current) setSearches(list);
     });
   };
 
