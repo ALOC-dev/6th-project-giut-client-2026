@@ -6,6 +6,7 @@ import type { Contest } from '@/screens/contests/contest';
 
 import {
   getClosingSoonCompetitions,
+  getTopCompetitions,
   setCompetitionScrap,
   type CompetitionPage,
 } from '../competitionApi';
@@ -16,11 +17,13 @@ import {
   useClosingSoonCompetitions,
   useClosingSoonPreview,
   useToggleClosingSoonScrap,
+  useTopCompetitions,
 } from '../competitionQueries';
 
 jest.mock('../competitionApi', () => ({
   COMPETITION_PAGE_SIZE: 20,
   getClosingSoonCompetitions: jest.fn(),
+  getTopCompetitions: jest.fn(),
   setCompetitionScrap: jest.fn(),
 }));
 
@@ -203,5 +206,16 @@ describe('useToggleClosingSoonScrap', () => {
 
     expect(isScrapped(data(), '3')).toBe(true);
     expect(findContest(data(), '3')?.scraps).toBe(1);
+  });
+});
+
+describe('useTopCompetitions', () => {
+  it('loads the top five for the search screen', async () => {
+    (getTopCompetitions as jest.Mock).mockResolvedValue([contest('1', 0)]);
+
+    const { result } = await renderHook(() => useTopCompetitions(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([contest('1', 0)]);
   });
 });

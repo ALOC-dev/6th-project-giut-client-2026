@@ -25,6 +25,7 @@ type HomeScreenProps = {
   deadlineError: boolean;
   onRetryDeadline: () => void;
   onOpenClosingSoon: () => void; // 일주일 내 마감 더보기
+  onOpenSearch: () => void; // 헤더 검색 버튼
   // 당겨서 새로고침
   refreshing: boolean;
   onRefresh: () => void;
@@ -41,6 +42,7 @@ export function HomeScreen({
   deadlineError,
   onRetryDeadline,
   onOpenClosingSoon,
+  onOpenSearch,
   refreshing,
   onRefresh,
   toast,
@@ -66,7 +68,7 @@ export function HomeScreen({
   return (
     <View style={S.container}>
       <View style={{ paddingTop: insets.top }}>
-        <AppHeader onPressNotification={() => {}} onPressSearch={() => {}} />
+        <AppHeader onPressNotification={() => {}} onPressSearch={onOpenSearch} />
       </View>
       {__DEV__ && onOpenOnboarding && (
         <View style={S.onboardingButtonRow}>

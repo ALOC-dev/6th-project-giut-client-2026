@@ -45,6 +45,7 @@ export default function HomeRoute() {
       deadlineError={closingSoon.isError}
       onRetryDeadline={() => void closingSoon.refetch()}
       onOpenClosingSoon={() => router.push('/closing-soon')}
+      onOpenSearch={() => router.push('/search')}
       refreshing={refreshing}
       onRefresh={onRefresh}
       toast={toastProps}

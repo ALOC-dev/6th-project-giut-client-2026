@@ -31,6 +31,16 @@ export const screenStyles = StyleSheet.create({
     paddingBottom: 0,
   },
   controls: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  // 검색 중: "'검색어' 검색 결과 N건 ✕" 한 줄. 검색어가 길면 검색어만 말줄임해요
+  searchResult: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: space[3],
+  },
+  searchKeyword: { flexShrink: 1 },
+  searchClear: { marginLeft: space[1] },
   control: {
     minHeight: 44,
     flexDirection: 'row',

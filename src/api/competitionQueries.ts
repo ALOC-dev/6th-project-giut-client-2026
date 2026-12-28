@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import {
   COMPETITION_PAGE_SIZE,
   getClosingSoonCompetitions,
+  getTopCompetitions,
   setCompetitionScrap,
   type CompetitionPage,
 } from './competitionApi';
@@ -22,7 +23,16 @@ export const competitionKeys = {
   closingSoon: () => [...competitionKeys.all, 'closingSoon'] as const,
   closingSoonPreview: () => [...competitionKeys.closingSoon(), 'preview'] as const,
   closingSoonList: () => [...competitionKeys.closingSoon(), 'list'] as const,
+  top: () => [...competitionKeys.all, 'top'] as const,
 };
+
+// 검색 화면의 인기 공모전 (상위 5개)
+export function useTopCompetitions() {
+  return useQuery({
+    queryKey: competitionKeys.top(),
+    queryFn: ({ signal }) => getTopCompetitions(signal),
+  });
+}
 
 // 홈 배너: 마감이 가장 가까운 5개
 // 화면이 열릴 때마다 뒤에서 한 번 새로 받아요 (staleTime 기본값 0)

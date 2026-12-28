@@ -211,6 +211,14 @@ export async function getCompetitions({
   return toCompetitionPage(response.data);
 }
 
+// 인기 공모전 상위 5개 (조회수와 스크랩 수 점수 순, 서버가 10분마다 갱신)
+export async function getTopCompetitions(signal?: AbortSignal) {
+  const response = await apiClient.get<PublicCompetitionResponse[]>('/api/competitions/top5', {
+    signal,
+  });
+  return response.data.map(toContest);
+}
+
 export type ClosingSoonParams = {
   page?: number;
   size?: number;
