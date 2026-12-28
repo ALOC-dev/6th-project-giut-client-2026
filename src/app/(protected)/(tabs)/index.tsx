@@ -8,6 +8,7 @@ import type { ActivityType } from '@/screens/contests/contest';
 import { useToast } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { HomeScreen } from '@/screens/home';
+import { useHasUnreadNotification } from '@/screens/notification';
 import { createRecommendationMocks, getRecommendedContests } from '@/screens/recommendation';
 
 export default function HomeRoute() {
@@ -19,6 +20,8 @@ export default function HomeRoute() {
   );
   // 일주일 내 마감 배너 (마감이 가장 가까운 5개)
   const closingSoon = useClosingSoonPreview();
+  // 종 버튼의 파란 점. 알림 화면에서 읽으면 바로 꺼져요
+  const hasUnreadNotification = useHasUnreadNotification();
 
   // 당겨서 새로고침: 일주일 내 마감과 내 프로필(인사말 이름)을 다시 받아요
   // 추천 섹션은 아직 목업이라 대상이 아니에요
@@ -50,6 +53,8 @@ export default function HomeRoute() {
       onOpenClosingSoon={() => router.push('/closing-soon')}
       onOpenRecommendation={() => router.push('/recommendation')}
       onOpenSearch={() => router.push('/search')}
+      onOpenNotifications={() => router.push('/notifications')}
+      hasUnreadNotification={hasUnreadNotification}
       refreshing={refreshing}
       onRefresh={onRefresh}
       toast={toastProps}

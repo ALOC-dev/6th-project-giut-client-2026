@@ -1,5 +1,13 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import {
+  markAllNotificationsRead,
+  notificationKeys,
+  type AppNotification,
+} from '@/screens/notification';
 
 import ContestListRoute from '../contest';
 
@@ -42,14 +50,22 @@ const page = (totalElements: number) => ({
 
 const lastQuery = () => mockGetCompetitions.mock.calls.at(-1)?.[0];
 
+let queryClient: QueryClient;
+// 종 버튼의 파란 점이 알림 캐시를 봐요
+const QueryWrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+);
+
 const renderRoute = () =>
   render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
       <ContestListRoute />
     </SafeAreaProvider>,
+    { wrapper: QueryWrapper },
   );
 
 beforeEach(() => {
+  queryClient = new QueryClient();
   mockGetCompetitions.mockReset();
   mockGetCompetitions.mockResolvedValue(page(3));
   mockSetParams.mockReset();
@@ -151,5 +167,28 @@ describe('ContestListRoute search', () => {
     await fireEvent.press(getByRole('button', { name: '검색' }));
 
     expect(mockPush).toHaveBeenCalledWith('/search');
+  });
+});
+
+describe('ContestListRoute notification bell', () => {
+  it('opens the notifications, and drops the dot once everything is read', async () => {
+    const screen = await renderRoute();
+    await waitFor(() => expect(mockGetCompetitions).toHaveBeenCalled());
+
+    await fireEvent.press(screen.getByRole('button', { name: '알림, 안 읽은 알림 있음' }));
+    expect(mockPush).toHaveBeenCalledWith('/notifications');
+
+    await act(() => {
+      queryClient.setQueryData<{ notifications: AppNotification[] }>(
+        notificationKeys.all,
+        (state) =>
+          state && {
+            ...state,
+            notifications: markAllNotificationsRead(state.notifications, new Date().toISOString()),
+          },
+      );
+    });
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '알림' })).toBeTruthy());
   });
 });

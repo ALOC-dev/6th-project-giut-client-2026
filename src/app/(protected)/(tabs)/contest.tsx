@@ -21,6 +21,7 @@ import {
   type ContestFilter,
   type ParticipationFilter,
 } from '@/screens/contests/contest';
+import { useHasUnreadNotification } from '@/screens/notification';
 import { normalizeKeyword } from '@/screens/search/recentSearches';
 
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
@@ -49,6 +50,8 @@ export default function ContestListRoute() {
   const scrapSeqRef = useRef(new Map<string, number>());
   const scrapQueueRef = useRef(new Map<string, Promise<unknown>>());
   const { show: showToast, props: toastProps } = useToast();
+  // 종 버튼의 파란 점. 알림 화면에서 읽으면 바로 꺼져요
+  const hasUnreadNotification = useHasUnreadNotification();
 
   useEffect(() => {
     contestsRef.current = contests;
@@ -373,6 +376,7 @@ export default function ContestListRoute() {
   const retryLoadMore = useCallback(() => void loadNextPage(true), [loadNextPage]);
   const openHome = useCallback(() => router.navigate('/'), []);
   const openSearch = useCallback(() => router.push('/search'), []);
+  const openNotifications = useCallback(() => router.push('/notifications'), []);
   const openContest = useCallback(
     (contest: Contest) => router.push({ pathname: '/contest/[id]', params: { id: contest.id } }),
     [],
@@ -401,6 +405,8 @@ export default function ContestListRoute() {
       onSortChange={changeSort}
       onPressHome={openHome}
       onPressSearch={openSearch}
+      onPressNotification={openNotifications}
+      hasUnreadNotification={hasUnreadNotification}
       onToggleSave={toggleBookmark}
       onPressContest={openContest}
     />

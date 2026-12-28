@@ -24,6 +24,8 @@ type HomeScreenProps = {
   onOpenClosingSoon: () => void; // 일주일 내 마감 더보기
   onOpenRecommendation: () => void; // 추천 공모전 더보기
   onOpenSearch: () => void; // 헤더 검색 버튼
+  onOpenNotifications: () => void; // 헤더 종 버튼
+  hasUnreadNotification: boolean; // 종 버튼의 파란 점
   // 당겨서 새로고침
   refreshing: boolean;
   onRefresh: () => void;
@@ -42,6 +44,8 @@ export function HomeScreen({
   onOpenClosingSoon,
   onOpenRecommendation,
   onOpenSearch,
+  onOpenNotifications,
+  hasUnreadNotification,
   refreshing,
   onRefresh,
   toast,
@@ -56,7 +60,11 @@ export function HomeScreen({
   return (
     <View style={S.container}>
       <View style={{ paddingTop: insets.top }}>
-        <AppHeader onPressNotification={() => {}} onPressSearch={onOpenSearch} />
+        <AppHeader
+          onPressNotification={onOpenNotifications}
+          onPressSearch={onOpenSearch}
+          hasUnreadNotification={hasUnreadNotification}
+        />
       </View>
       {__DEV__ && onOpenOnboarding && (
         <View style={S.onboardingButtonRow}>
