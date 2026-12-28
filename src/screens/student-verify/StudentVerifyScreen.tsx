@@ -512,6 +512,10 @@ function formatSeconds(seconds: number) {
 function StepEntrance({ children }: { children: React.ReactNode }) {
   const { reduced } = useMotion();
   const [progress] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  // 등장 애니메이션이 끝나면 애니메이션 스타일을 떼어내요. 키보드가 바로 뜨는 코드 단계에서
+  // 네이티브 애니메이션 값이 다시 그려질 때 투명도 0으로 남아 화면이 하얗게 보이는 걸 막아요
+  const [entered, setEntered] = useState(false);
+  const settled = reduced || entered;
 
   useEffect(() => {
     if (reduced) {
@@ -524,20 +528,27 @@ function StepEntrance({ children }: { children: React.ReactNode }) {
       easing: EASE_OUT,
       useNativeDriver: true,
     });
-    animation.start();
-    return () => animation.stop();
+    animation.start(() => setEntered(true));
+    // 애니메이션이 끝나지 못해도 내용은 반드시 보이게 해요
+    const fallback = setTimeout(() => setEntered(true), STEP_ENTER_DURATION + 200);
+    return () => {
+      clearTimeout(fallback);
+      animation.stop();
+    };
   }, [progress, reduced]);
 
   return (
     <Animated.View
       style={[
         styles.step,
-        {
-          opacity: progress,
-          transform: [
-            { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
-          ],
-        },
+        settled
+          ? { opacity: 1, transform: [{ translateX: 0 }] }
+          : {
+              opacity: progress,
+              transform: [
+                { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
+              ],
+            },
       ]}
     >
       {children}
