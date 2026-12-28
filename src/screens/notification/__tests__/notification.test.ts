@@ -6,6 +6,8 @@ import {
   formatNotificationTime,
   getNotificationKind,
   groupNotificationsByDay,
+  markAllNotificationsRead,
+  markNotificationRead,
   NOTIFICATION_TYPES,
   type AppNotification,
 } from '../notification';
@@ -173,5 +175,36 @@ describe('formatNotificationTime', () => {
     expect(formatNotificationTime(new Date(2026, 11, 26, 12, 0).toISOString(), BASE)).toBe(
       '오후 12:00',
     );
+  });
+});
+
+describe('markNotificationRead / markAllNotificationsRead', () => {
+  const firstRead = '2026-12-28T00:00:00.000Z';
+  const readAt = '2026-12-29T06:00:00.000Z';
+  const list = [
+    notification({ id: 1 }),
+    notification({ id: 2 }),
+    notification({ id: 3, read: true, readAt: firstRead }),
+  ];
+
+  it('reads one notification and keeps the others', () => {
+    const next = markNotificationRead(list, 1, readAt);
+
+    expect(next.map((item) => [item.read, item.readAt])).toEqual([
+      [true, readAt],
+      [false, null],
+      [true, firstRead],
+    ]);
+  });
+
+  it('keeps the first read time for an already read notification', () => {
+    expect(markNotificationRead(list, 3, readAt)[2].readAt).toBe(firstRead);
+  });
+
+  it('reads all unread notifications', () => {
+    const next = markAllNotificationsRead(list, readAt);
+
+    expect(next.map((item) => item.readAt)).toEqual([readAt, readAt, firstRead]);
+    expect(countUnread(next)).toBe(0);
   });
 });

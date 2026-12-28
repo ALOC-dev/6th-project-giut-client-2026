@@ -1,20 +1,22 @@
-import { useState } from 'react';
-
-import { createNotificationMocks, NotificationScreen } from '@/screens/notification';
+import {
+  NotificationScreen,
+  useNotificationActions,
+  useNotifications,
+} from '@/screens/notification';
 
 // 알림함 (홈과 공모전 탭의 종 버튼에서 열려요)
 export default function NotificationsRoute() {
-  // 아직 목업이에요. TODO: 알림 API가 생기면 교체
-  const [notifications, setNotifications] = useState(() => createNotificationMocks());
+  // 아직 목업이에요. 읽음 상태는 종 버튼과 함께 봐요
+  const { notifications, answers } = useNotifications();
+  const { read, readAll, respond } = useNotificationActions();
 
-  const readAll = () => {
-    const readAt = new Date().toISOString();
-    setNotifications((prev) =>
-      prev.map((notification) =>
-        notification.read ? notification : { ...notification, read: true, readAt },
-      ),
-    );
-  };
-
-  return <NotificationScreen notifications={notifications} onReadAll={readAll} />;
+  return (
+    <NotificationScreen
+      notifications={notifications}
+      answers={answers}
+      onReadAll={readAll}
+      onPressNotification={read}
+      onRespond={respond}
+    />
+  );
 }

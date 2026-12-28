@@ -14,18 +14,19 @@ import {
 } from './notification';
 import { NotificationItem, type NotificationAnswer } from './NotificationItem';
 import { S } from './NotificationScreen.styles';
+import type { NotificationAnswers } from './notificationStore';
 import { NotificationTabs } from './NotificationTabs';
 import { useNow } from './useNow';
 
 type NotificationScreenProps = {
   notifications: AppNotification[]; // 최신순
   onReadAll: () => void;
-  respondedIds?: ReadonlySet<number>; // 수락/거절을 마친 알림
+  answers?: NotificationAnswers; // 수락/거절을 마친 알림
   onPressNotification?: (notification: AppNotification) => void;
   onRespond?: (notification: AppNotification, answer: NotificationAnswer) => void;
 };
 
-const NO_IDS: ReadonlySet<number> = new Set();
+const NO_ANSWERS: NotificationAnswers = {};
 
 const EMPTY_TEXT: Record<NotificationTab, string> = {
   ALL: '아직 받은 알림이 없어요',
@@ -37,7 +38,7 @@ const EMPTY_TEXT: Record<NotificationTab, string> = {
 export function NotificationScreen({
   notifications,
   onReadAll,
-  respondedIds = NO_IDS,
+  answers = NO_ANSWERS,
   onPressNotification,
   onRespond,
 }: NotificationScreenProps) {
@@ -95,7 +96,7 @@ export function NotificationScreen({
           <NotificationItem
             notification={item}
             now={now}
-            responded={respondedIds.has(item.id)}
+            responded={item.id in answers}
             onPress={onPressNotification}
             onRespond={onRespond}
           />

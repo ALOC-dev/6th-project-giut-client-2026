@@ -4,6 +4,8 @@ export {
   countUnread,
   filterNotifications,
   formatNotificationTime,
+  markAllNotificationsRead,
+  markNotificationRead,
   getNotificationKind,
   groupNotificationsByDay,
   type AppNotification,
@@ -15,3 +17,10 @@ export {
 export { createNotificationMocks } from './notificationMocks';
 export { NotificationItem, type NotificationAnswer } from './NotificationItem';
 export { NotificationScreen } from './NotificationScreen';
+export {
+  notificationKeys,
+  useHasUnreadNotification,
+  useNotificationActions,
+  useNotifications,
+  type NotificationAnswers,
+} from './notificationStore';
