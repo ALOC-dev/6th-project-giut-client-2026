@@ -44,6 +44,10 @@ export function MyTeamScreen({ teams, onBrowseContests, renderDetail }: MyTeamSc
   const resolvedSelectedId = filteredTeams.some((team) => team.id === selectedId)
     ? selectedId
     : filteredTeams[0]?.id;
+  // 자동으로 고른 팀도 기억해 둬요. 지원자를 처리해 순서가 바뀌어도 보던 팀이 그대로 남아요.
+  if (resolvedSelectedId !== undefined && resolvedSelectedId !== selectedId) {
+    setSelectedId(resolvedSelectedId);
+  }
   const selectedTeam = activeTeams.find((team) => team.id === resolvedSelectedId);
   const sections = [
     {

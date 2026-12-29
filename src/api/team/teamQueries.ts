@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { getApiErrorStatus } from '../errors';
 import { profileKeys } from '../profile/profileQueries';
 
 import {
@@ -196,6 +197,12 @@ export function useTeamInviteLinks(teamId: number, { enabled = true }: QueryOpti
   });
 }
 
+/** 다른 곳에서 먼저 처리돼 서버가 거절한 요청이에요. 화면의 목록이 오래됐다는 뜻이에요. */
+function isOutdatedRequest(error: unknown) {
+  const status = getApiErrorStatus(error);
+  return status === 404 || status === 409;
+}
+
 type CancelApplicationVariables = { teamId: number; applicationId: number };
 
 export function useCancelApplication() {
@@ -206,6 +213,12 @@ export function useCancelApplication() {
       cancelApplication(teamId, applicationId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
+    },
+    onError: (error) => {
+      if (!isOutdatedRequest(error)) return;
+      // 팀장이 먼저 수락했거나 거절했어요. 지원 중 카드를 지우고 바뀐 팀 목록을 받아와요.
+      void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
     },
   });
 }
@@ -233,6 +246,11 @@ export function useDecideApplication() {
         void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
         void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
       }
+    },
+    onError: (error) => {
+      // 지원자 목록은 지원자 창을 닫을 때 새로 받아요. 여기서는 새 지원자 수만 맞춰요.
+      if (isOutdatedRequest(error))
+        void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
     },
   });
 }

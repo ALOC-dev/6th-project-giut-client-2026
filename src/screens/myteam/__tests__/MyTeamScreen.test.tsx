@@ -1,0 +1,60 @@
+import { render } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { MyTeamScreen } from '../MyTeamScreen';
+import type { Team } from '../types';
+
+jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
+jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
+
+const SAFE_AREA = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+const team = (overrides: Partial<Team>): Team => ({
+  id: '1',
+  teamId: 1,
+  kind: 'member',
+  role: '팀원',
+  name: '팀',
+  contest: '공모전',
+  filled: 2,
+  total: 4,
+  recruiting: true,
+  ...overrides,
+});
+
+const memberTeam = team({ id: '2', teamId: 2, name: '팀원팀' });
+const leaderTeam = (newCount?: number) =>
+  team({ id: '1', teamId: 1, kind: 'leader', role: '팀장', name: '팀장팀', newCount });
+
+const screen = (teams: Team[]) => (
+  <SafeAreaProvider initialMetrics={SAFE_AREA}>
+    <MyTeamScreen
+      teams={teams}
+      onBrowseContests={jest.fn()}
+      renderDetail={(selected) => <Text>{`상세: ${selected.name}`}</Text>}
+    />
+  </SafeAreaProvider>
+);
+
+describe('MyTeamScreen', () => {
+  it('keeps showing the picked team after its order changes', async () => {
+    // 새 지원자가 있는 팀장 팀이 맨 앞이라 자동으로 골라져요
+    const view = await render(screen([memberTeam, leaderTeam(1)]));
+    expect(view.getByText('상세: 팀장팀')).toBeTruthy();
+
+    // 지원자를 처리해 새 지원자가 없어지면 순서가 바뀌어도 보던 팀이 남아요
+    await view.rerender(screen([memberTeam, leaderTeam(undefined)]));
+    expect(view.getByText('상세: 팀장팀')).toBeTruthy();
+  });
+
+  it('moves to the first team when the picked team leaves the list', async () => {
+    const view = await render(screen([memberTeam, leaderTeam(1)]));
+
+    await view.rerender(screen([memberTeam]));
+    expect(view.getByText('상세: 팀원팀')).toBeTruthy();
+  });
+});
