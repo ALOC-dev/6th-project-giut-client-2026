@@ -9,6 +9,7 @@ import type { ContestDetailView, ParticipationType } from '@/screens/contests/co
 
 import { apiClient } from './client';
 import { emitCompetitionChange } from './competitionEvents';
+import { emitScrapChange } from './scrapEvents';
 import { getApiErrorStatus } from './errors';
 
 export const COMPETITION_PAGE_SIZE = 20;
@@ -209,6 +210,7 @@ export async function setCompetitionScrap(
     ? await apiClient.post<CompetitionScrapResponse>(url)
     : await apiClient.delete<CompetitionScrapResponse>(url);
   emitCompetitionChange(competitionId, { scrapped: response.data.scrapped });
+  emitScrapChange('competition');
   return response.data.scrapped;
 }
 

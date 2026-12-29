@@ -20,6 +20,7 @@ import {
   type Scrap,
   type ScrapKind,
   type ScrapListState,
+  useRefreshScrapsOnFocus,
   useScrapToggle,
 } from '@/screens/mypage';
 
@@ -60,6 +61,7 @@ export default function MyPageRoute() {
   const postScraps = useMyCompetitionScraps();
   const teamScraps = useMyTeamScraps({ enabled: teamScrapOpened });
   const scrapQueries = { post: postScraps, team: teamScraps };
+  useRefreshScrapsOnFocus();
 
   // 당겨서 새로고침: 내 프로필, 내 포트폴리오, 내 활동 이력, 스크랩을 다시 받아요
   // 팀 스크랩은 팀 탭을 연 적이 있을 때만 다시 받아요

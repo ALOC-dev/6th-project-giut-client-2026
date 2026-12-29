@@ -18,6 +18,7 @@ import {
   setTeamScrap,
 } from '../teamApi';
 import type { CreateTeamRequest, CreateTeamResponse } from '../types';
+import { subscribeScrapChange } from '../../scrapEvents';
 
 jest.mock('../../client', () => ({
   apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
@@ -121,6 +122,20 @@ describe('setTeamScrap', () => {
 
     await expect(setTeamScrap(7, false)).resolves.toBe(false);
     expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7/scrap');
+  });
+
+  it('tells the scrap lists only when the request succeeds', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeScrapChange(listener);
+    mockedPost.mockResolvedValueOnce({ data: { teamId: 7, scrapped: true } });
+    mockedPost.mockRejectedValueOnce(new Error('network'));
+
+    await setTeamScrap(7, true);
+    await expect(setTeamScrap(8, true)).rejects.toThrow('network');
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('team');
   });
 });
 

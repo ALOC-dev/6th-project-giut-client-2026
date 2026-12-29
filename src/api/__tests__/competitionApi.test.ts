@@ -14,6 +14,7 @@ import {
   toContestDetail,
 } from '../competitionApi';
 import { subscribeCompetitionChange } from '../competitionEvents';
+import { subscribeScrapChange } from '../scrapEvents';
 
 jest.mock('../client', () => ({
   apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
@@ -132,6 +133,22 @@ describe('competition API', () => {
 
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith('31', { scrapped: true });
+  });
+
+  it('tells the scrap lists only when a scrap request succeeds', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeScrapChange(listener);
+    jest
+      .mocked(apiClient.delete)
+      .mockResolvedValueOnce({ data: { competitionId: 31, scrapped: false } });
+    jest.mocked(apiClient.delete).mockRejectedValueOnce(new Error('network'));
+
+    await setCompetitionScrap('31', false);
+    await expect(setCompetitionScrap('32', false)).rejects.toThrow('network');
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('competition');
   });
 
   it('requests a page and returns pagination metadata', async () => {

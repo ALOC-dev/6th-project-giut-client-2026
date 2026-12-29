@@ -84,6 +84,10 @@ jest.mock('@/screens/mypage/useScrapToggle', () => ({
     return mockToggle;
   },
 }));
+// 마이페이지로 돌아올 때 다시 받는 부분은 useRefreshScrapsOnFocus 테스트에서 확인해요
+jest.mock('@/screens/mypage/useRefreshScrapsOnFocus', () => ({
+  useRefreshScrapsOnFocus: () => {},
+}));
 jest.mock('@/api/portfolio', () => ({ useMyPortfolioItems: () => ready([]) }));
 jest.mock('@/api/activity-history', () => ({ useMyActivityHistories: () => ready([]) }));
 

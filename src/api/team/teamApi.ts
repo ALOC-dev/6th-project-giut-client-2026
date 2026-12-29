@@ -1,4 +1,5 @@
 import { apiClient } from '../client';
+import { emitScrapChange } from '../scrapEvents';
 
 import type {
   ApplyTeamRequest,
@@ -51,6 +52,7 @@ export async function setTeamScrap(teamId: number, scrapped: boolean) {
   const response = scrapped
     ? await apiClient.post<TeamScrapResponse>(url)
     : await apiClient.delete<TeamScrapResponse>(url);
+  emitScrapChange('team');
   return response.data.scrapped;
 }
 

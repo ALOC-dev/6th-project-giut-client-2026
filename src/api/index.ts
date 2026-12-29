@@ -32,6 +32,7 @@ export {
 } from './competitionQueries';
 export { API_BASE_URL } from './config';
 export { getApiErrorMessage, type ApiErrorBody } from './errors';
+export { subscribeScrapChange, type ScrapTarget } from './scrapEvents';
 export {
   getUniversityVerified,
   sendUniversityEmailCode,
