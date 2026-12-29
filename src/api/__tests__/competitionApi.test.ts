@@ -1,8 +1,11 @@
+import { AxiosError, AxiosHeaders } from 'axios';
+
 import { apiClient } from '../client';
 import {
   COMPETITION_PAGE_SIZE,
   getClosingSoonCompetitions,
   getCompetitionDetail,
+  getCompetitionSchedule,
   getCompetitions,
   getTopCompetitions,
   setCompetitionScrap,
@@ -308,5 +311,39 @@ describe('competition API', () => {
 
     await expect(getTopCompetitions()).resolves.toEqual([toContest(competition)]);
     expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/top5', { signal: undefined });
+  });
+});
+
+describe('getCompetitionSchedule', () => {
+  const notFound = new AxiosError('not found', '404', undefined, undefined, {
+    status: 404,
+    statusText: '',
+    data: {},
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  });
+
+  it('returns the application end time', async () => {
+    jest.mocked(apiClient.get).mockResolvedValue({
+      data: { ...competition, applicationEndAt: '2026-12-31T14:59:59Z' },
+    });
+
+    await expect(getCompetitionSchedule(31)).resolves.toEqual({
+      found: true,
+      applicationEndAt: '2026-12-31T14:59:59Z',
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/31', { signal: undefined });
+  });
+
+  it('reports a competition that no longer exists', async () => {
+    jest.mocked(apiClient.get).mockRejectedValue(notFound);
+
+    await expect(getCompetitionSchedule(31)).resolves.toEqual({ found: false });
+  });
+
+  it('passes other failures on', async () => {
+    jest.mocked(apiClient.get).mockRejectedValue(new Error('network'));
+
+    await expect(getCompetitionSchedule(31)).rejects.toThrow('network');
   });
 });

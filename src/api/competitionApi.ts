@@ -9,6 +9,7 @@ import type { ContestDetailView, ParticipationType } from '@/screens/contests/co
 
 import { apiClient } from './client';
 import { emitCompetitionChange } from './competitionEvents';
+import { getApiErrorStatus } from './errors';
 
 export const COMPETITION_PAGE_SIZE = 20;
 
@@ -168,6 +169,26 @@ export async function getCompetitionDetail(competitionId: string, signal?: Abort
     scraps: detail.contest.scraps,
   });
   return detail;
+}
+
+/** 공모전 접수 마감 시각. 공모전이 지워져 서버에 없으면 found가 false예요. */
+export type CompetitionSchedule =
+  { found: true; applicationEndAt: string | null } | { found: false };
+
+export async function getCompetitionSchedule(
+  competitionId: number,
+  signal?: AbortSignal,
+): Promise<CompetitionSchedule> {
+  try {
+    const response = await apiClient.get<PublicCompetitionDetailResponse>(
+      `/api/competitions/${competitionId}`,
+      { signal },
+    );
+    return { found: true, applicationEndAt: response.data.applicationEndAt };
+  } catch (error) {
+    if (getApiErrorStatus(error) === 404) return { found: false };
+    throw error;
+  }
 }
 
 type CompetitionScrapResponse = {

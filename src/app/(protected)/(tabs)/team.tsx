@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Share } from 'react-native';
 
+import { useCompetitionSchedules } from '@/api';
 import { getApiErrorMessage, getApiErrorStatus } from '@/api/errors';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import {
@@ -25,11 +26,13 @@ import { toRoleLookup, type RoleLookup } from '@/screens/contest-detail';
 import {
   formatExpiresIn,
   InviteLinkSection,
+  isCompetitionOver,
   MyTeamDetail,
   MyTeamScreen,
   toApplicants,
   toApplicationCard,
   toMembers,
+  toMyTeamCompetitionIds,
   toMyTeamList,
   type InviteLinkItem,
   type InviteRoleOption,
@@ -66,11 +69,25 @@ export default function TeamScreen() {
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
 
-  const teams = useMemo(
+  const [now] = useState(() => Date.now());
+  // 접수가 끝난 공모전의 팀은 숨겨요. 내 팀 목록에는 마감일이 없어서 공모전마다 따로 받아요.
+  const competitionIds = useMemo(
     () =>
-      myTeams.data && myApplications.data ? toMyTeamList(myTeams.data, myApplications.data) : null,
+      myTeams.data && myApplications.data
+        ? toMyTeamCompetitionIds(myTeams.data, myApplications.data)
+        : [],
     [myTeams.data, myApplications.data],
   );
+  const competitionSchedules = useCompetitionSchedules(competitionIds);
+  const { schedules, settled: schedulesSettled } = competitionSchedules;
+
+  const teams = useMemo(() => {
+    if (!myTeams.data || !myApplications.data || !schedulesSettled) return null;
+    const overIds = new Set(
+      competitionIds.filter((id) => isCompetitionOver(schedules.get(id), now)),
+    );
+    return toMyTeamList(myTeams.data, myApplications.data, overIds);
+  }, [myTeams.data, myApplications.data, schedulesSettled, competitionIds, schedules, now]);
 
   if (!teams || waitingRoles) {
     if (!myTeams.isError && !myApplications.isError) {

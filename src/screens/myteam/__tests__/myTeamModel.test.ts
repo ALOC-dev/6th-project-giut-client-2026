@@ -4,10 +4,12 @@ import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
 import {
   formatAppliedAt,
   formatExpiresIn,
+  isCompetitionOver,
   toApplicants,
   toApplicationCard,
   toAvailableCells,
   toMembers,
+  toMyTeamCompetitionIds,
   toMyTeamList,
 } from '../myTeamModel';
 
@@ -108,6 +110,38 @@ describe('toMyTeamList', () => {
     );
 
     expect(teams.map((team) => team.kind)).toEqual(['leader']);
+  });
+});
+
+describe('hiding teams of finished competitions', () => {
+  const otherTeam: MyTeam = { ...myTeam, teamId: 4, competitionId: 12, myRole: 'MEMBER' };
+
+  it('collects the competitions of my teams and pending applications once', () => {
+    expect(
+      toMyTeamCompetitionIds(
+        [myTeam, { ...myTeam, teamId: 3 }, otherTeam],
+        [application, { ...application, applicationId: 10, status: 'REJECTED', team: null }],
+      ),
+    ).toEqual([10, 11, 12]);
+  });
+
+  it('treats a competition as over only after its deadline or when it is gone', () => {
+    expect(isCompetitionOver({ found: true, applicationEndAt: '2026-12-27T11:59:59Z' }, NOW)).toBe(
+      true,
+    );
+    expect(isCompetitionOver({ found: true, applicationEndAt: '2026-12-27T12:00:01Z' }, NOW)).toBe(
+      false,
+    );
+    expect(isCompetitionOver({ found: false }, NOW)).toBe(true);
+    // 마감일이 없거나, 아직 못 받았거나 받지 못한 공모전은 보여줘요
+    expect(isCompetitionOver({ found: true, applicationEndAt: null }, NOW)).toBe(false);
+    expect(isCompetitionOver(undefined, NOW)).toBe(false);
+  });
+
+  it('drops my teams and pending applications of finished competitions', () => {
+    const teams = toMyTeamList([myTeam, otherTeam], [application], new Set([10, 11]));
+
+    expect(teams.map((team) => team.id)).toEqual(['4']);
   });
 });
 

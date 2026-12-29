@@ -3,6 +3,7 @@ export {
   COMPETITION_PAGE_SIZE,
   getClosingSoonCompetitions,
   getCompetitionDetail,
+  getCompetitionSchedule,
   getCompetitions,
   getTopCompetitions,
   setCompetitionScrap,
@@ -12,6 +13,7 @@ export {
   type CompetitionDetail,
   type CompetitionListParams,
   type CompetitionPage,
+  type CompetitionSchedule,
   type CompetitionSort,
 } from './competitionApi';
 export { subscribeCompetitionChange, type CompetitionChange } from './competitionEvents';
@@ -21,6 +23,7 @@ export {
   patchCompetitionInPages,
   useClosingSoonCompetitions,
   useClosingSoonPreview,
+  useCompetitionSchedules,
   useToggleClosingSoonScrap,
   useTopCompetitions,
 } from './competitionQueries';
