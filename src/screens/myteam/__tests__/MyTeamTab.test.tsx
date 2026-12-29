@@ -40,15 +40,20 @@ const team = (teamId: number, competitionId: number, name: string): MyTeam => ({
   pendingApplicationCount: 0,
 });
 
-const OPEN: CompetitionSchedule = { found: true, applicationEndAt: '2999-01-01T00:00:00Z' };
-const OVER: CompetitionSchedule = { found: true, applicationEndAt: '2000-01-01T00:00:00Z' };
+const OPEN = { found: true as const, applicationEndAt: '2999-01-01T00:00:00Z' };
+const OVER = { found: true as const, applicationEndAt: '2000-01-01T00:00:00Z' };
 
 function setLists(teams: MyTeam[]) {
   jest.mocked(useMyTeams).mockReturnValue({ data: teams, isError: false } as never);
 }
 
-function setSchedules(entries: [number, CompetitionSchedule][], settled: boolean) {
-  jest.mocked(useCompetitionSchedules).mockReturnValue({ schedules: new Map(entries), settled });
+type ScheduleWithoutId = { found: true; applicationEndAt: string | null } | { found: false };
+
+function setSchedules(entries: [number, ScheduleWithoutId][], settled: boolean) {
+  const schedules = new Map<number, CompetitionSchedule>(
+    entries.map(([competitionId, schedule]) => [competitionId, { competitionId, ...schedule }]),
+  );
+  jest.mocked(useCompetitionSchedules).mockReturnValue({ schedules, settled });
 }
 
 const screen = () => (
@@ -109,7 +114,7 @@ describe('MyTeamTab', () => {
       setSchedules(
         [
           [10, OPEN],
-          [20, { found: true, applicationEndAt: '2026-12-29T09:00:30Z' }],
+          [20, { found: true as const, applicationEndAt: '2026-12-29T09:00:30Z' }],
         ],
         true,
       );

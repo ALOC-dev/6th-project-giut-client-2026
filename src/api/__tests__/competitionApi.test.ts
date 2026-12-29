@@ -329,6 +329,7 @@ describe('getCompetitionSchedule', () => {
     });
 
     await expect(getCompetitionSchedule(31)).resolves.toEqual({
+      competitionId: 31,
       found: true,
       applicationEndAt: '2026-12-31T14:59:59Z',
     });
@@ -338,7 +339,7 @@ describe('getCompetitionSchedule', () => {
   it('reports a competition that no longer exists', async () => {
     jest.mocked(apiClient.get).mockRejectedValue(notFound);
 
-    await expect(getCompetitionSchedule(31)).resolves.toEqual({ found: false });
+    await expect(getCompetitionSchedule(31)).resolves.toEqual({ competitionId: 31, found: false });
   });
 
   it('passes other failures on', async () => {

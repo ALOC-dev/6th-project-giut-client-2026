@@ -6,6 +6,7 @@ import type { Contest } from '@/screens/contests/contest';
 
 import {
   getClosingSoonCompetitions,
+  getCompetitionSchedule,
   getTopCompetitions,
   setCompetitionScrap,
   type CompetitionPage,
@@ -16,6 +17,7 @@ import {
   patchCompetitionInPages,
   useClosingSoonCompetitions,
   useClosingSoonPreview,
+  useCompetitionSchedules,
   useToggleClosingSoonScrap,
   useTopCompetitions,
 } from '../competitionQueries';
@@ -23,6 +25,7 @@ import {
 jest.mock('../competitionApi', () => ({
   COMPETITION_PAGE_SIZE: 20,
   getClosingSoonCompetitions: jest.fn(),
+  getCompetitionSchedule: jest.fn(),
   getTopCompetitions: jest.fn(),
   setCompetitionScrap: jest.fn(),
 }));
@@ -217,5 +220,29 @@ describe('useTopCompetitions', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual([contest('1', 0)]);
+  });
+});
+
+describe('useCompetitionSchedules', () => {
+  it('maps the deadlines by competition and keeps the same result between renders', async () => {
+    jest
+      .mocked(getCompetitionSchedule)
+      .mockImplementation(async (competitionId: number) =>
+        competitionId === 10
+          ? { competitionId, found: true, applicationEndAt: '2026-12-31T14:59:59Z' }
+          : { competitionId, found: false },
+      );
+
+    const { result, rerender } = await renderHook(() => useCompetitionSchedules([10, 20]), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    expect(result.current.schedules.get(10)).toMatchObject({ found: true });
+    expect(result.current.schedules.get(20)).toMatchObject({ found: false });
+
+    const before = result.current;
+    await rerender({});
+    expect(result.current).toBe(before);
   });
 });

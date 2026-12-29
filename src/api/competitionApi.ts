@@ -172,8 +172,9 @@ export async function getCompetitionDetail(competitionId: string, signal?: Abort
 }
 
 /** 공모전 접수 마감 시각. 공모전이 지워져 서버에 없으면 found가 false예요. */
-export type CompetitionSchedule =
-  { found: true; applicationEndAt: string | null } | { found: false };
+export type CompetitionSchedule = { competitionId: number } & (
+  { found: true; applicationEndAt: string | null } | { found: false }
+);
 
 export async function getCompetitionSchedule(
   competitionId: number,
@@ -184,9 +185,9 @@ export async function getCompetitionSchedule(
       `/api/competitions/${competitionId}`,
       { signal },
     );
-    return { found: true, applicationEndAt: response.data.applicationEndAt };
+    return { competitionId, found: true, applicationEndAt: response.data.applicationEndAt };
   } catch (error) {
-    if (getApiErrorStatus(error) === 404) return { found: false };
+    if (getApiErrorStatus(error) === 404) return { competitionId, found: false };
     throw error;
   }
 }

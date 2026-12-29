@@ -125,15 +125,23 @@ describe('hiding teams of finished competitions', () => {
   });
 
   it('treats a competition as over only after its deadline or when it is gone', () => {
-    expect(isCompetitionOver({ found: true, applicationEndAt: '2026-12-27T11:59:59Z' }, NOW)).toBe(
-      true,
-    );
-    expect(isCompetitionOver({ found: true, applicationEndAt: '2026-12-27T12:00:01Z' }, NOW)).toBe(
+    expect(
+      isCompetitionOver(
+        { competitionId: 10, found: true, applicationEndAt: '2026-12-27T11:59:59Z' },
+        NOW,
+      ),
+    ).toBe(true);
+    expect(
+      isCompetitionOver(
+        { competitionId: 10, found: true, applicationEndAt: '2026-12-27T12:00:01Z' },
+        NOW,
+      ),
+    ).toBe(false);
+    expect(isCompetitionOver({ competitionId: 10, found: false }, NOW)).toBe(true);
+    // 마감일이 없거나, 아직 못 받았거나 받지 못한 공모전은 보여줘요
+    expect(isCompetitionOver({ competitionId: 10, found: true, applicationEndAt: null }, NOW)).toBe(
       false,
     );
-    expect(isCompetitionOver({ found: false }, NOW)).toBe(true);
-    // 마감일이 없거나, 아직 못 받았거나 받지 못한 공모전은 보여줘요
-    expect(isCompetitionOver({ found: true, applicationEndAt: null }, NOW)).toBe(false);
     expect(isCompetitionOver(undefined, NOW)).toBe(false);
   });
 
