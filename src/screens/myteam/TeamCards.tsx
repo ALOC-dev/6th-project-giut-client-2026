@@ -22,6 +22,7 @@ import {
   EnvelopeIcon,
   PersonSilhouetteIcon,
 } from '@/components/icons';
+import { SearchingFigure } from '@/components/brand/SearchingFigure';
 import { Button, Press, Text } from '@/components/ui';
 import { color, role, useMotion } from '@/theme';
 
@@ -48,7 +49,7 @@ const FIELD_TONE: Record<string, { base: string; tint: string; text: string }> =
 };
 
 const applicantKeyExtractor = (applicant: Applicant) => applicant.id;
-const memberKeyExtractor = (member: Member) => `${member.name}-${member.role}`;
+const memberKeyExtractor = (member: Member) => member.id;
 
 const FILTER_OPTIONS: { id: TeamFilter; label: string; short: string }[] = [
   { id: 'all', label: '전체', short: '전체' },
@@ -150,8 +151,8 @@ export function TeamRingCard({
   onPress: () => void;
 }) {
   const tone = TEAM_TONE[team.kind];
-  const filled = team.filled.length;
-  const offset = RING_CIRCUMFERENCE * (1 - filled / team.total);
+  const filled = Math.min(team.filled, team.total);
+  const offset = RING_CIRCUMFERENCE * (1 - (team.total > 0 ? filled / team.total : 0));
 
   return (
     <Press
@@ -572,6 +573,36 @@ export function MyTeamEmpty({ onBrowse }: { onBrowse: () => void }) {
         {'마음에 드는 공모전 팀에 지원하거나\n직접 팀을 만들어 보세요'}
       </Text>
       <Button label="공모전 둘러보기" full={false} onPress={onBrowse} style={styles.browseButton} />
+    </Animated.View>
+  );
+}
+
+const FILTER_EMPTY: Record<Exclude<TeamFilter, 'all'>, { title: string; description: string }> = {
+  leader: { title: '내가 팀장인 팀이 없어요', description: '공모전에서 직접 팀을 만들어 보세요.' },
+  member: {
+    title: '내가 팀원인 팀이 없어요',
+    description: '마음에 드는 공모전 팀에 지원해 보세요.',
+  },
+  pending: {
+    title: '지원 중인 팀이 없어요',
+    description: '마음에 드는 공모전 팀에 지원해 보세요.',
+  },
+};
+
+/** 필터로 골랐을 때 맞는 팀이 하나도 없을 때 보여줘요. */
+export function MyTeamFilterEmpty({ filter }: { filter: Exclude<TeamFilter, 'all'> }) {
+  const { enter } = useMotion();
+  const { title, description } = FILTER_EMPTY[filter];
+
+  return (
+    <Animated.View key={filter} style={styles.filterEmpty} entering={enter.selectionFadeUp()}>
+      <SearchingFigure />
+      <Text variant="titleMd" style={styles.filterEmptyTitle}>
+        {title}
+      </Text>
+      <Text variant="body" color="textSecondary" style={styles.emptyDescription}>
+        {description}
+      </Text>
     </Animated.View>
   );
 }

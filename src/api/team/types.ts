@@ -1,3 +1,5 @@
+import type { PrimaryRoleCode } from '../profile/types';
+
 export type TeamActivityMode = 'ONLINE' | 'OFFLINE' | 'HYBRID';
 export type TeamMeetingPlace = 'CAMPUS' | 'SEOUL' | 'METROPOLITAN_AREA' | 'ANYWHERE';
 export type TeamCollaborationTool = 'DISCORD' | 'ZOOM' | 'GOOGLE_MEET' | 'NOTION' | 'SLACK';
@@ -101,6 +103,15 @@ export type TeamScrapResponse = {
 
 export type TeamMeetingTimeSlot = 'MORNING' | 'AFTERNOON' | 'EVENING';
 
+export type TeamDayOfWeek =
+  'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+
+/** 요일 하나에 회의할 수 있는 시간대. */
+export type TeamMeetingAvailability = {
+  dayOfWeek: TeamDayOfWeek;
+  timeSlots: TeamMeetingTimeSlot[];
+};
+
 export type TeamApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
 
 export type TeamApplicationAnswerRequest = {
@@ -114,6 +125,7 @@ export type ApplyTeamRequest = {
   answers: TeamApplicationAnswerRequest[];
   weeklyAvailableHours?: number;
   meetingTimeSlots?: TeamMeetingTimeSlot[];
+  meetingAvailability?: TeamMeetingAvailability[];
 };
 
 export type TeamApplicationAnswer = {
@@ -137,4 +149,64 @@ export type TeamApplication = {
   answers: TeamApplicationAnswer[];
   weeklyAvailableHours: number | null;
   meetingTimeSlots: TeamMeetingTimeSlot[];
+  /** 요일 정보가 없는 예전 지원서는 빈 배열이에요. */
+  meetingAvailability: TeamMeetingAvailability[];
+};
+
+export type TeamMemberRole = 'LEADER' | 'MEMBER';
+
+export type MyTeam = {
+  teamId: number;
+  competitionId: number;
+  leaderUserId: number;
+  name: string;
+  activityMode: TeamActivityMode;
+  maxMemberCount: number;
+  currentMemberCount: number;
+  status: TeamStatus;
+  createdAt: string;
+  myRole: TeamMemberRole;
+  myRoleCode: string | null;
+  competitionTitle: string;
+  pendingApplicationCount: number;
+};
+
+export type AppliedTeam = {
+  name: string;
+  status: TeamStatus;
+  currentMemberCount: number;
+  maxMemberCount: number;
+  competitionId: number;
+  competitionTitle: string;
+};
+
+export type MyTeamApplication = TeamApplication & {
+  team: AppliedTeam | null;
+};
+
+export type ReceivedTeamApplication = TeamApplication & {
+  applicantNickname: string | null;
+};
+
+export type TeamMember = {
+  teamMemberId: number;
+  userId: number;
+  nickname: string;
+  role: TeamMemberRole;
+  roleCode: string | null;
+  roleName: string | null;
+  primaryRole: PrimaryRoleCode | null;
+  primaryRoleName: string | null;
+  status: 'ACTIVE' | 'LEFT' | 'KICKED';
+  joinedAt: string;
+};
+
+export type TeamInviteLinkSummary = {
+  inviteLinkId: number;
+  roleCode: string;
+  expiresAt: string;
+};
+
+export type TeamInviteLink = TeamInviteLinkSummary & {
+  inviteUrl: string;
 };

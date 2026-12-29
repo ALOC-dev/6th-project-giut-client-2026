@@ -28,19 +28,19 @@ export function ApplicantDetail({
   applicants,
   index,
   decisions,
+  deciding = false,
   onIndexChange,
   onClose,
   onDecide,
-  onUndo,
 }: {
   visible: boolean;
   applicants: Applicant[];
   index: number;
   decisions: Record<string, ApplicantDecision>;
+  deciding?: boolean;
   onIndexChange: (index: number) => void;
   onClose: () => void;
   onDecide: (applicant: Applicant, decision: ApplicantDecision) => void;
-  onUndo: (applicant: Applicant) => void;
 }) {
   const insets = useSafeAreaInsets();
   const { reduced } = useMotion();
@@ -198,23 +198,19 @@ export function ApplicantDetail({
                   ? `${applicant.name}님을 팀원으로 수락했어요`
                   : `${applicant.name}님의 지원을 거절했어요`}
               </Text>
-              <Button
-                label="되돌리기"
-                variant="link"
-                full={false}
-                onPress={() => onUndo(applicant)}
-              />
             </View>
           ) : (
             <View style={styles.actionRow}>
               <Button
                 label="거절하기"
                 variant="secondary"
+                disabled={deciding}
                 onPress={() => onDecide(applicant, 'rejected')}
                 style={styles.rejectButton}
               />
               <Button
                 label="팀원으로 수락하기"
+                loading={deciding}
                 onPress={() => onDecide(applicant, 'accepted')}
                 style={styles.acceptButton}
               />

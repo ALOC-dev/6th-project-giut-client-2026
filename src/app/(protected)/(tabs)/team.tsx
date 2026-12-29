@@ -1,22 +1,12 @@
 import { router } from 'expo-router';
 
-import {
-  MOCK_APPLICATION,
-  MOCK_APPLICANTS,
-  MOCK_MEMBERS,
-  MOCK_TEAMS,
-  MyTeamScreen,
-} from '@/screens/myteam';
+import { MyTeamTab } from '@/screens/myteam';
 
-export default function TeamScreen() {
+export default function TeamRoute() {
   return (
-    <MyTeamScreen
-      teams={MOCK_TEAMS}
-      application={MOCK_APPLICATION}
-      applicants={MOCK_APPLICANTS}
-      members={MOCK_MEMBERS}
+    <MyTeamTab
       onBrowseContests={() => router.navigate('/contest')}
-      onOpenTeam={(team) => router.push({ pathname: '/team/[id]', params: { id: team.id } })}
+      onOpenTeam={(id) => router.push({ pathname: '/team/[id]', params: { id } })}
     />
   );
 }

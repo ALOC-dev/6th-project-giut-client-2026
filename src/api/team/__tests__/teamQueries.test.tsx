@@ -1,17 +1,28 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { AxiosError, AxiosHeaders } from 'axios';
 import type { ReactNode } from 'react';
 
-import { getCompetitionTeams, getTeamDetail, setTeamScrap } from '../teamApi';
+import {
+  approveApplication,
+  cancelApplication,
+  getCompetitionTeams,
+  getTeamDetail,
+  setTeamScrap,
+} from '../teamApi';
 import {
   teamKeys,
+  useCancelApplication,
   useCompetitionTeams,
+  useDecideApplication,
   useSetTeamScrap,
   type CompetitionTeams,
 } from '../teamQueries';
 import type { TeamPage, TeamSummary } from '../types';
 
 jest.mock('../teamApi', () => ({
+  approveApplication: jest.fn(),
+  cancelApplication: jest.fn(),
   createTeam: jest.fn(),
   getCompetitionTeams: jest.fn(),
   getTeamDetail: jest.fn(),
@@ -21,6 +32,17 @@ jest.mock('../teamApi', () => ({
 const mockedGetCompetitionTeams = getCompetitionTeams as jest.Mock;
 const mockedGetTeamDetail = getTeamDetail as jest.Mock;
 const mockedSetTeamScrap = setTeamScrap as jest.Mock;
+const mockedCancelApplication = cancelApplication as jest.Mock;
+const mockedApproveApplication = approveApplication as jest.Mock;
+
+const apiError = (status: number) =>
+  new AxiosError('failed', String(status), undefined, undefined, {
+    status,
+    statusText: '',
+    data: {},
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  });
 
 const summary: TeamSummary = {
   teamId: 7,
@@ -154,5 +176,57 @@ describe('useSetTeamScrap', () => {
     );
     expect(scrappedOf(queryClient)).toBe(true);
     expect(mockedGetCompetitionTeams).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('useCancelApplication', () => {
+  it('refreshes my applications and teams when the application was already handled', async () => {
+    mockedCancelApplication.mockRejectedValue(apiError(404));
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useCancelApplication(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ teamId: 7, applicationId: 3 });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.myApplications() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.mine() });
+  });
+
+  it('keeps the lists when the request fails for another reason', async () => {
+    mockedCancelApplication.mockRejectedValue(apiError(500));
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useCancelApplication(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ teamId: 7, applicationId: 3 });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDecideApplication', () => {
+  it('refreshes my teams when the applicant was already handled', async () => {
+    mockedApproveApplication.mockRejectedValue(apiError(409));
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useDecideApplication(), { wrapper });
+    await act(async () => {
+      result.current.mutate({
+        teamId: 7,
+        applicationId: 3,
+        roleCode: 'BACKEND_DEVELOPER',
+        decision: 'approve',
+      });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.mine() });
   });
 });

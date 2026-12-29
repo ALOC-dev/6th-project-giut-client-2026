@@ -223,6 +223,13 @@ export const styles = StyleSheet.create({
     marginTop: space[2],
     textAlign: 'center',
   },
+  filterEmpty: {
+    flex: 1,
+    paddingHorizontal: space[3],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterEmptyTitle: { marginTop: space[5], textAlign: 'center' },
   browseButton: {
     width: '100%',
     maxWidth: 320,

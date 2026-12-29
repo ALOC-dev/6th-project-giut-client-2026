@@ -1,17 +1,21 @@
 import {
   useInfiniteQuery,
+  useQueries,
   useQuery,
   useQueryClient,
   type InfiniteData,
+  type UseQueryResult,
 } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 
 import {
   COMPETITION_PAGE_SIZE,
   getClosingSoonCompetitions,
+  getCompetitionSchedule,
   getTopCompetitions,
   setCompetitionScrap,
   type CompetitionPage,
+  type CompetitionSchedule,
 } from './competitionApi';
 import { subscribeCompetitionChange, type CompetitionChange } from './competitionEvents';
 
@@ -24,7 +28,36 @@ export const competitionKeys = {
   closingSoonPreview: () => [...competitionKeys.closingSoon(), 'preview'] as const,
   closingSoonList: () => [...competitionKeys.closingSoon(), 'list'] as const,
   top: () => [...competitionKeys.all, 'top'] as const,
+  schedule: (competitionId: number) => [...competitionKeys.all, 'schedule', competitionId] as const,
 };
+
+// 접수 마감 시각은 자주 바뀌지 않아서 5분 동안은 다시 받지 않아요
+const SCHEDULE_STALE_TIME = 5 * 60 * 1000;
+
+// 받은 마감 시각을 공모전 ID로 묶어요
+// 컴포넌트 밖에 한 번만 만들어 둬야 TanStack Query가 결과가 같을 때 이전 값을 그대로 돌려줘요
+function combineSchedules(results: UseQueryResult<CompetitionSchedule>[]) {
+  const schedules = new Map<number, CompetitionSchedule>();
+  results.forEach(({ data }) => {
+    if (data) schedules.set(data.competitionId, data);
+  });
+  return { schedules, settled: results.every(({ isPending }) => !isPending) };
+}
+
+// 여러 공모전의 접수 마감 시각을 한꺼번에 받아요 (공모전마다 요청 하나씩, 동시에 보내요)
+// settled: 모든 요청이 성공하거나 실패해서 끝났는지
+// schedules: 받은 공모전만 들어 있어요. 404는 found: false로 들어가요
+export function useCompetitionSchedules(competitionIds: number[]) {
+  return useQueries({
+    queries: competitionIds.map((competitionId) => ({
+      queryKey: competitionKeys.schedule(competitionId),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getCompetitionSchedule(competitionId, signal),
+      staleTime: SCHEDULE_STALE_TIME,
+    })),
+    combine: combineSchedules,
+  });
+}
 
 // 검색 화면의 인기 공모전 (상위 5개)
 export function useTopCompetitions() {
