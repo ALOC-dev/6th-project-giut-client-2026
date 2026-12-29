@@ -4,6 +4,7 @@ import { useCompetitionSchedules } from '@/api';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import { useMyApplications, useMyTeams } from '@/api/team';
 import { ErrorView, LoadingView } from '@/components/ui';
+import { useNow } from '@/hooks/useNow';
 import { toRoleLookup } from '@/screens/contest-detail/recruitingTeam';
 
 import { MyTeamScreen } from './MyTeamScreen';
@@ -26,7 +27,8 @@ export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
 
-  const [now] = useState(() => Date.now());
+  // 탭은 다른 탭으로 가도 꺼지지 않아서, 1분마다와 앱으로 돌아올 때 마감 여부를 다시 봐요
+  const now = useNow().getTime();
   // 접수가 끝난 공모전의 팀은 숨겨요. 내 팀 목록에는 마감일이 없어서 공모전마다 따로 받아요.
   const competitionIds = useMemo(
     () =>

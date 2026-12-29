@@ -1,17 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Share } from 'react-native';
 
 import {
   teamKeys,
   useCancelApplication,
   useCreateTeamInviteLink,
   useDecideApplication,
-  useRevokeTeamInviteLink,
   useTeamApplications,
   useTeamDetail,
-  useTeamInviteLinks,
   useTeamMembers,
   type MyTeamApplication,
 } from '@/api/team';
@@ -19,9 +16,9 @@ import { ErrorView, LoadingView } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
 
-import { InviteLinkSection, type InviteLinkItem, type InviteRoleOption } from './InviteLinkSection';
+import { InviteLinkSection, type InviteRoleOption } from './InviteLinkSection';
 import { MyTeamDetail } from './MyTeamDetail';
-import { formatExpiresIn, toApplicants, toApplicationCard, toMembers } from './myTeamModel';
+import { toApplicants, toApplicationCard, toMembers } from './myTeamModel';
 import { getDecisionErrorMessage, getInviteLinkErrorMessage } from './teamErrorMessages';
 import type { Team } from './types';
 
@@ -53,17 +50,13 @@ export function SelectedTeamDetail({
   const applications = useTeamApplications(teamId, { enabled: leader });
   const members = useTeamMembers(teamId, { enabled: joined });
   const detail = useTeamDetail(teamId, { enabled: leader });
-  const inviteLinks = useTeamInviteLinks(teamId, { enabled: leader });
 
   const { mutateAsync: cancelApplication } = useCancelApplication();
   const { mutateAsync: decideApplication } = useDecideApplication();
   const { mutateAsync: createInviteLink } = useCreateTeamInviteLink();
-  const { mutateAsync: revokeInviteLink } = useRevokeTeamInviteLink();
 
-  const [createdUrls, setCreatedUrls] = useState<Record<number, string>>({});
   const [creatingRoleCode, setCreatingRoleCode] = useState<string | null>(null);
-  const [revokingId, setRevokingId] = useState<number | null>(null);
-  // 1분마다 다시 그려서 만료된 초대 링크를 빼고 남은 시간·지원 시각 글자를 맞춰요
+  // 1분마다 다시 그려서 지원서의 'N분 전' 글자를 맞춰요
   const now = useNow().getTime();
 
   const myApplication = myApplications.find(
@@ -89,25 +82,11 @@ export function SelectedTeamDetail({
     setCreatingRoleCode(roleCode);
     try {
       const link = await createInviteLink({ teamId, roleCode });
-      setCreatedUrls((current) => ({ ...current, [link.inviteLinkId]: link.inviteUrl }));
       await copyLink(link.inviteUrl);
     } catch (error) {
       showToast(getInviteLinkErrorMessage(error));
     } finally {
       setCreatingRoleCode(null);
-    }
-  };
-
-  const revokeLink = async (inviteLinkId: number) => {
-    if (revokingId !== null) return;
-    setRevokingId(inviteLinkId);
-    try {
-      await revokeInviteLink({ teamId, inviteLinkId });
-      showToast('초대 링크를 폐기했어요');
-    } catch (error) {
-      showToast(getInviteLinkErrorMessage(error));
-    } finally {
-      setRevokingId(null);
     }
   };
 
@@ -119,41 +98,18 @@ export function SelectedTeamDetail({
       return [{ roleCode, label: known?.name ?? roleCode, role: known?.role ?? 'dev', remaining }];
     },
   );
-  const inviteItems: InviteLinkItem[] = (inviteLinks.data ?? [])
-    .filter((link) => new Date(link.expiresAt).getTime() > now)
-    .map((link) => {
-      const known = roles.get(link.roleCode);
-      return {
-        id: link.inviteLinkId,
-        label: known?.name ?? link.roleCode,
-        role: known?.role ?? 'dev',
-        expiresIn: formatExpiresIn(link.expiresAt, now),
-        url: createdUrls[link.inviteLinkId],
-      };
-    });
-
-  const inviteSection = !leader ? null : detail.data && inviteLinks.data ? (
+  const inviteSection = !leader ? null : detail.data ? (
     <InviteLinkSection
       recruiting={team.recruiting && detail.data.status === 'RECRUITING'}
       options={inviteOptions}
-      links={inviteItems}
       creatingRoleCode={creatingRoleCode}
-      revokingId={revokingId}
       onCreate={createLink}
-      onCopy={copyLink}
-      onShare={(url) => {
-        void Share.share({ message: url }).catch(() => undefined);
-      }}
-      onRevoke={revokeLink}
     />
-  ) : detail.isError || inviteLinks.isError ? (
+  ) : detail.isError ? (
     <ErrorView
       variant="section"
       title="초대 링크를 불러오지 못했어요"
-      onRetry={() => {
-        if (detail.isError) void detail.refetch();
-        if (inviteLinks.isError) void inviteLinks.refetch();
-      }}
+      onRetry={() => void detail.refetch()}
       retryAccessibilityLabel="초대 링크 다시 불러오기"
     />
   ) : (

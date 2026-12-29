@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useCompetitionSchedules, type CompetitionSchedule } from '@/api';
@@ -99,5 +99,30 @@ describe('MyTeamTab', () => {
     expect(view.queryByLabelText('내 팀 불러오는 중')).toBeNull();
     expect(view.getByText('상세: 진행팀')).toBeTruthy();
     expect(view.getByText('새팀')).toBeTruthy();
+  });
+
+  it('hides a team once its deadline passes while the tab stays open', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-29T09:00:00Z'));
+    try {
+      setLists([team(1, 10, '진행팀'), team(2, 20, '곧마감팀')]);
+      setSchedules(
+        [
+          [10, OPEN],
+          [20, { found: true, applicationEndAt: '2026-12-29T09:00:30Z' }],
+        ],
+        true,
+      );
+      const view = await render(screen());
+      expect(view.getByText('곧마감팀')).toBeTruthy();
+
+      await act(async () => {
+        jest.advanceTimersByTime(60 * 1000);
+      });
+
+      expect(view.queryByText('곧마감팀')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

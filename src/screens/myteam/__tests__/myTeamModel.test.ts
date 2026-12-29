@@ -3,7 +3,6 @@ import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
 
 import {
   formatAppliedAt,
-  formatExpiresIn,
   isCompetitionOver,
   toApplicants,
   toApplicationCard,
@@ -244,14 +243,6 @@ describe('formatAppliedAt', () => {
     expect(formatAppliedAt('2026-12-27T07:00:00Z', NOW)).toBe('5시간 전');
     expect(formatAppliedAt('2026-12-20T07:00:00Z', NOW)).toMatch(/^12월 2\d일$/);
     expect(formatAppliedAt('invalid', NOW)).toBe('');
-  });
-});
-
-describe('formatExpiresIn', () => {
-  it('shows the time left before the link expires', () => {
-    expect(formatExpiresIn('2026-12-28T11:00:00Z', NOW)).toBe('23시간 남음');
-    expect(formatExpiresIn('2026-12-27T12:10:00Z', NOW)).toBe('10분 남음');
-    expect(formatExpiresIn('2026-12-27T11:00:00Z', NOW)).toBe('만료됨');
   });
 });
 
