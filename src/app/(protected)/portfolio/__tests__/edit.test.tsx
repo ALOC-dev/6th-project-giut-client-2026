@@ -5,7 +5,10 @@ import { useMyPortfolioItems } from '@/api/portfolio';
 
 import PortfolioEditRoute from '../edit';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), push: (href: unknown) => mockPush(href) },
+}));
 jest.mock('@tanstack/react-query', () => ({ useMutationState: jest.fn() }));
 jest.mock('@/api/portfolio', () => ({
   portfolioKeys: { create: () => ['portfolio', 'create'] },
@@ -18,7 +21,14 @@ jest.mock('@/screens/portfolio-edit', () => {
   const { Text: MockText } = jest.requireActual<typeof import('react-native')>('react-native');
   const { useState: mockUseState } = jest.requireActual<typeof import('react')>('react');
   return {
-    PortfolioEditScreen: ({ items }: { items: { title: string }[] }) => {
+    PortfolioEditScreen: ({
+      items,
+      onPressItem,
+    }: {
+      items: { title: string }[];
+      onPressItem: (item: { id: number }) => void;
+    }) => {
+      mockOnPressItem = onPressItem;
       const [frozen] = mockUseState(items);
       return <MockText>{`편집: ${frozen.map((item) => item.title).join(', ')}`}</MockText>;
     },
@@ -32,6 +42,7 @@ jest.mock('@/components/ui', () => {
   };
 });
 
+let mockOnPressItem: (item: { id: number }) => void;
 const mockedUseMyPortfolioItems = useMyPortfolioItems as jest.Mock;
 const mockedUseMutationState = useMutationState as jest.Mock;
 
@@ -85,6 +96,18 @@ describe('PortfolioEditRoute', () => {
 
     expect(getByText('포트폴리오를 불러오지 못했어요')).toBeTruthy();
     expect(queryByText(/편집/)).toBeNull();
+  });
+
+  it('keeps the editor open when loading again in the background fails', async () => {
+    query({ data: [{ id: 1, title: 'A' }], isFetchedAfterMount: true });
+    const screen = await render(<PortfolioEditRoute />);
+
+    // 앱으로 돌아오거나 수정·삭제한 뒤 다시 받다가 실패해도, 편집하던 내용이 사라지지 않아요
+    query({ data: [{ id: 1, title: 'A' }], isError: true, isFetchedAfterMount: true });
+    await screen.rerender(<PortfolioEditRoute />);
+
+    expect(screen.getByText('편집: A')).toBeTruthy();
+    expect(screen.queryByText('포트폴리오를 불러오지 못했어요')).toBeNull();
   });
 
   describe('after adding a portfolio', () => {
@@ -163,6 +186,18 @@ describe('PortfolioEditRoute', () => {
       await screen.rerender(<PortfolioEditRoute />);
 
       expect(screen.getByText('포트폴리오를 불러오지 못했어요')).toBeTruthy();
+    });
+  });
+
+  it('opens an item to modify it, telling it to come back here', async () => {
+    query({ data: [{ id: 7, title: '기웃' }], isFetchedAfterMount: true });
+    await render(<PortfolioEditRoute />);
+
+    mockOnPressItem({ id: 7 });
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/portfolio/modify/[id]',
+      params: { id: '7', from: 'edit' },
     });
   });
 });

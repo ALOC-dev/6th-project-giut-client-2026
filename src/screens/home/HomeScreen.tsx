@@ -1,25 +1,35 @@
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppHeader } from '@/components/ui';
-import type { ActivityType } from '@/screens/contests/contest';
-import type { ContestDetail } from '@/screens/contests/contestDetail';
+import { AppHeader, Toast, type ToastProps } from '@/components/ui';
+import type { ActivityType, Contest } from '@/screens/contests/contest';
 import { color, radius, space, text } from '@/theme';
-import { getDday } from '@/utils/date';
 
 import { CategorySection } from './CategorySection';
-import { DeadlineSection } from './DeadlineSection';
+import { DeadlineSection, type DeadlineContest } from './DeadlineSection';
 import { InterestBanner } from './InterestBanner';
 import { RecommendationSection } from './RecommendationSection';
 
-// TODO: 관심 분야 기능이 생기면 실제 사용자 정보로 교체 (지금은 '공모전' 선택 가정)
-const TEMP_INTEREST: ActivityType = 'COMPETITION';
+// 홈 추천 섹션에 보여줄 개수 (전체는 추천 더보기 화면에서)
 const RECOMMEND_COUNT = 3;
 
 type HomeScreenProps = {
   userName?: string; // 프로필이 없으면 undefined
-  contests: ContestDetail[];
+  recommendedContests: Contest[]; // 추천 순서대로. 앞에서 3개만 보여줘요
+  // 일주일 내 마감 배너 (아직 못 받았으면 undefined)
+  deadlineContests: DeadlineContest[] | undefined;
+  deadlineError: boolean;
+  onRetryDeadline: () => void;
+  onOpenClosingSoon: () => void; // 일주일 내 마감 더보기
+  onOpenRecommendation: () => void; // 추천 공모전 더보기
+  onOpenSearch: () => void; // 헤더 검색 버튼
+  onOpenNotifications: () => void; // 헤더 종 버튼
+  hasUnreadNotification: boolean; // 종 버튼의 파란 점
+  // 당겨서 새로고침
+  refreshing: boolean;
+  onRefresh: () => void;
+  toast?: ToastProps; // 새로고침 실패 안내
   // 분야를 넘기면 그 분야 탭으로, 안 넘기면 전체 탭으로 공모전 목록을 열어요
   onOpenContestList: (activityType?: ActivityType) => void;
   onOpenOnboarding?: () => void;
@@ -27,30 +37,34 @@ type HomeScreenProps = {
 
 export function HomeScreen({
   userName,
-  contests,
+  recommendedContests,
+  deadlineContests,
+  deadlineError,
+  onRetryDeadline,
+  onOpenClosingSoon,
+  onOpenRecommendation,
+  onOpenSearch,
+  onOpenNotifications,
+  hasUnreadNotification,
+  refreshing,
+  onRefresh,
+  toast,
   onOpenContestList,
   onOpenOnboarding,
 }: HomeScreenProps) {
   const insets = useSafeAreaInsets();
   const [showBanner, setShowBanner] = useState(true);
 
-  // 관심 분야 + 마감 전 공모전 중 조회수 순
-  // TODO: 추천 API가 생기면 서버 추천 결과로 교체
-  const recommended = useMemo(
-    () =>
-      contests
-        .filter(
-          (contest) => contest.activityType === TEMP_INTEREST && getDday(contest.deadline) >= 0,
-        )
-        .sort((a, b) => b.views - a.views)
-        .slice(0, RECOMMEND_COUNT),
-    [contests],
-  );
+  const recommended = recommendedContests.slice(0, RECOMMEND_COUNT);
 
   return (
     <View style={S.container}>
       <View style={{ paddingTop: insets.top }}>
-        <AppHeader onPressNotification={() => {}} onPressSearch={() => {}} />
+        <AppHeader
+          onPressNotification={onOpenNotifications}
+          onPressSearch={onOpenSearch}
+          hasUnreadNotification={hasUnreadNotification}
+        />
       </View>
       {__DEV__ && onOpenOnboarding && (
         <View style={S.onboardingButtonRow}>
@@ -64,9 +78,25 @@ export function HomeScreen({
           </Pressable>
         </View>
       )}
-      <ScrollView>
-        {/* 이번 주 마감 공모전은 섹션 안에서 고르고, 없으면 안내 카드를 보여줘요 */}
-        <DeadlineSection contests={contests} />
+      <ScrollView
+        testID="home-scroll"
+        refreshControl={
+          // 공모전 목록과 같은 파란 로딩 표시
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={color.brand}
+            colors={[color.brand]}
+          />
+        }
+      >
+        {/* 일주일 내 마감 공모전. 없으면 안내 카드를 보여줘요 */}
+        <DeadlineSection
+          contests={deadlineContests}
+          isError={deadlineError}
+          onRetry={onRetryDeadline}
+          onPressMore={onOpenClosingSoon}
+        />
         <CategorySection
           onPressAll={() => onOpenContestList()}
           onPressCategory={onOpenContestList}
@@ -77,15 +107,16 @@ export function HomeScreen({
             onClose={() => setShowBanner(false)}
           />
         )}
-        {recommended.length > 0 && (
-          <RecommendationSection
-            userName={userName}
-            contests={recommended}
-            // 배너를 닫으면 분야 섹션과 바로 붙어서 간격을 더 둬요
-            style={!showBanner && S.recommendationSpaced}
-          />
-        )}
+        {/* 추천이 없어도 섹션은 보여줘요 (목록 자리에 안내) */}
+        <RecommendationSection
+          userName={userName}
+          contests={recommended}
+          onPressMore={onOpenRecommendation}
+          // 배너를 닫으면 분야 섹션과 바로 붙어서 간격을 더 둬요
+          style={!showBanner && S.recommendationSpaced}
+        />
       </ScrollView>
+      {toast && <Toast {...toast} />}
     </View>
   );
 }

@@ -28,6 +28,10 @@ export type CreatePortfolioItemRequest = {
   links: string[]; // http(s) 주소. 최대 5개
 };
 
+// 포트폴리오 항목 수정 요청 (PUT /api/users/me/portfolio-items/{id}). 등록과 같은 모양이에요
+// 전체를 바꿔서, imageUrls와 links에 기존 값도 함께 보내야 해요 (빠뜨리면 지워져요)
+export type UpdatePortfolioItemRequest = CreatePortfolioItemRequest;
+
 // 대표 포트폴리오 지정 응답 (PATCH /api/users/me/portfolio-items/{id}/representative)
 export type RepresentativePortfolioResponse = {
   portfolioItemId: number;
