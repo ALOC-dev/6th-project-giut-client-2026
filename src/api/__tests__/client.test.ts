@@ -9,7 +9,7 @@ import {
   saveAccessToken,
 } from '@/auth/tokenStorage';
 
-import { setAuthExpiredHandler } from '../client';
+import { addAuthExpiredHandler, setAuthExpiredHandler } from '../client';
 
 type RequestHandler = (config: InternalAxiosRequestConfig) => Promise<InternalAxiosRequestConfig>;
 type ResponseErrorHandler = (error: AxiosError) => Promise<unknown>;
@@ -183,6 +183,27 @@ describe('authenticated API client', () => {
     expect(requestAccessTokenRefreshOnce).toHaveBeenCalledTimes(1);
     expect(clearAuthTokens).toHaveBeenCalledTimes(1);
     expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls only the most recently added expiry handler and restores the previous one on removal', async () => {
+    const outer = jest.fn();
+    const inner = jest.fn();
+    setAuthExpiredHandler(outer);
+    const removeInner = addAuthExpiredHandler(inner);
+    jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
+    jest.mocked(getRefreshToken).mockResolvedValue('expired-refresh-token');
+    jest
+      .mocked(requestAccessTokenRefreshOnce)
+      .mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toBeDefined();
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+
+    removeInner();
+    await expect(responseErrorHandler(unauthorizedError())).rejects.toBeDefined();
+    expect(outer).toHaveBeenCalledTimes(1);
+    expect(inner).toHaveBeenCalledTimes(1);
   });
 
   it('does not retry a request more than once', async () => {

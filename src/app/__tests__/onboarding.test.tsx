@@ -8,7 +8,8 @@ jest.mock('expo-router', () => ({
   router: {
     canDismiss: () => mockCanDismiss,
     dismissAll: () => mockCalls.push('dismissAll'),
-    replace: (href: string) => mockCalls.push(`replace ${href}`),
+    replace: (href: string | { pathname: string }) =>
+      mockCalls.push(`replace ${typeof href === 'string' ? href : href.pathname}`),
   },
 }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
@@ -34,6 +35,18 @@ jest.mock('@/screens/onboarding', () => ({
     mockOnKakao = onKakao;
     return null;
   },
+  // 로그인 처리는 useSocialLogin 테스트에서 따로 봐요. 여기서는 로그인 뒤 이동만 봐요
+  useSocialLogin: (onSuccess: () => Promise<void>) => ({
+    isKakaoLoading: false,
+    isAppleLoading: false,
+    loginWithKakao: onSuccess,
+    loginWithApple: onSuccess,
+  }),
+}));
+let mockPendingInvite: { teamId: number; token: string } | null = null;
+jest.mock('@/utils/teamInviteLink', () => ({
+  ...jest.requireActual('@/utils/teamInviteLink'),
+  getPendingTeamInvite: () => mockPendingInvite,
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -42,6 +55,7 @@ jest.mock('react-native-safe-area-context', () => ({
 beforeEach(() => {
   mockCalls.length = 0;
   mockCanDismiss = true;
+  mockPendingInvite = null;
 });
 
 describe('OnboardingRoute login', () => {
@@ -60,5 +74,14 @@ describe('OnboardingRoute login', () => {
     await act(() => mockOnKakao());
 
     expect(mockCalls).toEqual(['replace /']);
+  });
+
+  it('continues to the team invite opened before login', async () => {
+    mockPendingInvite = { teamId: 7, token: 'abc' };
+    await render(<OnboardingRoute />);
+
+    await act(() => mockOnKakao());
+
+    expect(mockCalls).toEqual(['dismissAll', 'replace /team-invite']);
   });
 });

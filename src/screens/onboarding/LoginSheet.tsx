@@ -16,6 +16,8 @@ type Props = {
   onTerms?: () => void;
   onPrivacy?: () => void;
   bottomInset?: number;
+  // 제목 아래 안내. 들어온 곳에 따라 바꿔 써요
+  description?: string;
 };
 
 export default function LoginSheet({
@@ -28,6 +30,7 @@ export default function LoginSheet({
   onTerms,
   onPrivacy,
   bottomInset = 0,
+  description = '간편하게 로그인하고 함께할 팀을 찾아보세요.',
 }: Props) {
   const reduce = useReducedMotion();
   const [dim] = useState(() => new Animated.Value(open ? 1 : 0));
@@ -107,7 +110,7 @@ export default function LoginSheet({
             <Text accessibilityRole="header" style={styles.title}>
               기웃 시작하기
             </Text>
-            <Text style={styles.description}>간편하게 로그인하고 함께할 팀을 찾아보세요.</Text>
+            <Text style={styles.description}>{description}</Text>
           </View>
           <Pressable
             onPress={onClose}

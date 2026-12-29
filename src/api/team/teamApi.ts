@@ -11,8 +11,10 @@ import type {
   ReceivedTeamApplication,
   TeamApplication,
   TeamDetail,
+  TeamInviteJoin,
   TeamInviteLink,
   TeamInviteLinkSummary,
+  TeamInvitePreview,
   TeamMember,
   TeamPage,
   TeamScrapResponse,
@@ -124,4 +126,24 @@ export async function createTeamInviteLink(teamId: number, roleCode: string) {
 
 export async function revokeTeamInviteLink(teamId: number, inviteLinkId: number) {
   await apiClient.delete(`${TEAMS_PATH}/${teamId}/invite-links/${inviteLinkId}`);
+}
+
+// 초대 링크로 들어온 사람이 팀 이름·모집 분야·합류 가능 여부를 확인해요
+// 토큰을 주소에 남기지 않으려고 본문으로 보내요
+export async function previewTeamInvite(teamId: number, token: string, signal?: AbortSignal) {
+  const response = await apiClient.post<TeamInvitePreview>(
+    `${TEAMS_PATH}/${teamId}/invite-links/preview`,
+    { token },
+    { signal },
+  );
+  return response.data;
+}
+
+// 초대 링크의 모집 분야로 팀에 합류해요. 성공하면 링크는 사용 처리돼요
+export async function acceptTeamInvite(teamId: number, token: string) {
+  const response = await apiClient.post<TeamInviteJoin>(
+    `${TEAMS_PATH}/${teamId}/invite-links/accept`,
+    { token },
+  );
+  return response.data;
 }

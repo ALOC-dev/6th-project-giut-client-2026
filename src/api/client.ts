@@ -21,7 +21,8 @@ type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 type AuthExpiredHandler = () => void;
 
 let refreshPromise: Promise<string> | null = null;
-let authExpiredHandler: AuthExpiredHandler | null = null;
+// 로그인이 만료됐을 때 할 일. 화면마다 등록할 수 있고, 가장 나중에 등록한(맨 위 화면의) 것만 불러요
+let authExpiredHandlers: AuthExpiredHandler[] = [];
 
 export const apiClient = create({
   baseURL: API_BASE_URL,
@@ -29,8 +30,17 @@ export const apiClient = create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+// 등록된 것을 모두 지우고 이것 하나만 남겨요 (null이면 모두 지워요)
 export function setAuthExpiredHandler(handler: AuthExpiredHandler | null) {
-  authExpiredHandler = handler;
+  authExpiredHandlers = handler ? [handler] : [];
+}
+
+// 화면이 떠 있는 동안만 쓰는 처리. 돌려주는 함수를 부르면 이것만 빠지고 아래 화면 것이 다시 쓰여요
+export function addAuthExpiredHandler(handler: AuthExpiredHandler) {
+  authExpiredHandlers = [...authExpiredHandlers, handler];
+  return () => {
+    authExpiredHandlers = authExpiredHandlers.filter((item) => item !== handler);
+  };
 }
 
 async function expireSession(expectedSessionVersion: number) {
@@ -39,7 +49,7 @@ async function expireSession(expectedSessionVersion: number) {
   try {
     await clearAuthTokens();
   } finally {
-    authExpiredHandler?.();
+    authExpiredHandlers.at(-1)?.();
   }
 }
 

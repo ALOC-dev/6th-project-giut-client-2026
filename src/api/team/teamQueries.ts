@@ -4,6 +4,7 @@ import { getApiErrorStatus } from '../errors';
 import { profileKeys } from '../profile/profileQueries';
 
 import {
+  acceptTeamInvite,
   applyTeam,
   approveApplication,
   cancelApplication,
@@ -15,10 +16,9 @@ import {
   getMyTeams,
   getTeamApplications,
   getTeamDetail,
-  getTeamInviteLinks,
   getTeamMembers,
+  previewTeamInvite,
   rejectApplication,
-  revokeTeamInviteLink,
   setTeamScrap,
 } from './teamApi';
 import type { ApplyTeamRequest, TeamDetail, TeamSummary } from './types';
@@ -37,7 +37,8 @@ export const teamKeys = {
   myApplications: () => [...teamKeys.all, 'myApplications'] as const,
   applications: (teamId: number) => [...teamKeys.all, 'applications', teamId] as const,
   members: (teamId: number) => [...teamKeys.all, 'members', teamId] as const,
-  inviteLinks: (teamId: number) => [...teamKeys.all, 'inviteLinks', teamId] as const,
+  invitePreview: (teamId: number, token: string) =>
+    [...teamKeys.all, 'invitePreview', teamId, token] as const,
   scraps: () => [...teamKeys.all, 'scraps'] as const,
 };
 
@@ -193,14 +194,6 @@ export function useTeamMembers(teamId: number, { enabled = true }: QueryOptions 
   });
 }
 
-export function useTeamInviteLinks(teamId: number, { enabled = true }: QueryOptions = {}) {
-  return useQuery({
-    queryKey: teamKeys.inviteLinks(teamId),
-    queryFn: ({ signal }) => getTeamInviteLinks(teamId, signal),
-    enabled,
-  });
-}
-
 /** 다른 곳에서 먼저 처리돼 서버가 거절한 요청이에요. 화면의 목록이 오래됐다는 뜻이에요. */
 function isOutdatedRequest(error: unknown) {
   const status = getApiErrorStatus(error);
@@ -262,27 +255,43 @@ export function useDecideApplication() {
 type InviteLinkVariables = { teamId: number; roleCode: string };
 
 export function useCreateTeamInviteLink() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({ teamId, roleCode }: InviteLinkVariables) =>
       createTeamInviteLink(teamId, roleCode),
-    onSuccess: (_link, { teamId }) => {
-      void queryClient.invalidateQueries({ queryKey: teamKeys.inviteLinks(teamId) });
-    },
   });
 }
 
-type RevokeInviteLinkVariables = { teamId: number; inviteLinkId: number };
+// 초대 미리보기. 링크 상태(만료·사용)는 실패 코드로 오니 다시 시도하지 않아요
+export function useTeamInvitePreview(
+  teamId: number,
+  token: string,
+  { enabled = true }: QueryOptions = {},
+) {
+  return useQuery({
+    queryKey: teamKeys.invitePreview(teamId, token),
+    queryFn: ({ signal }) => previewTeamInvite(teamId, token, signal),
+    enabled,
+    retry: false,
+    // 들어올 때마다 합류 가능 여부를 새로 확인해요
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
 
-export function useRevokeTeamInviteLink() {
+type AcceptTeamInviteVariables = { teamId: number; token: string };
+
+export function useAcceptTeamInvite() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ teamId, inviteLinkId }: RevokeInviteLinkVariables) =>
-      revokeTeamInviteLink(teamId, inviteLinkId),
-    onSuccess: (_data, { teamId }) => {
-      void queryClient.invalidateQueries({ queryKey: teamKeys.inviteLinks(teamId) });
+    mutationFn: ({ teamId, token }: AcceptTeamInviteVariables) => acceptTeamInvite(teamId, token),
+    onSuccess: ({ teamId }) => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
+      // 공모전 팀 목록의 인원 수와, 같은 팀에 넣어 둔 지원서의 '지원 중' 표시도 바뀌어요
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
     },
   });
 }

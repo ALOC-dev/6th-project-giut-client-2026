@@ -25,6 +25,17 @@ export const text = {
     lineHeight: 28,
     letterSpacing: -1.5,
   },
+  inviteTitle: {
+    fontWeight: '800',
+    fontSize: 26,
+    lineHeight: 36,
+    letterSpacing: -0.8,
+  },
+  inviteBody: {
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 24,
+  },
   titleSheet: {
     fontWeight: '800',
     fontSize: 22,

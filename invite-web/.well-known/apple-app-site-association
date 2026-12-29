@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "3Q67PA3CKL.com.giut.app"
+        ],
+        "components": [
+          {
+            "/": "/teams/*/invite",
+            "comment": "팀 초대 링크"
+          }
+        ]
+      }
+    ]
+  }
+}

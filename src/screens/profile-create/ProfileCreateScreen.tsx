@@ -65,6 +65,7 @@ type ProfileCreateScreenProps = {
   onPressExit: () => void;
   onPressPortfolio: () => void;
   onPressHome: () => void;
+  homeLabel?: string; // 완성 화면 아래 버튼 문구
 };
 
 // 프로필 만들기. 이름 → 학과·학년 → 역할 → 기술 스택 → 자기소개 → 사진·상태 → 완성
@@ -79,6 +80,7 @@ export function ProfileCreateScreen({
   onPressExit,
   onPressPortfolio,
   onPressHome,
+  homeLabel,
 }: ProfileCreateScreenProps) {
   const insets = useSafeAreaInsets();
 
@@ -325,6 +327,7 @@ export function ProfileCreateScreen({
             <ProfileCreateDoneActions
               onPressPortfolio={onPressPortfolio}
               onPressHome={onPressHome}
+              homeLabel={homeLabel}
             />
           ) : (
             <>

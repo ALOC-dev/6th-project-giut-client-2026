@@ -69,6 +69,16 @@ export const color = {
   overlayDim: 'rgba(15,20,35,0.40)',
   overlayBadge: 'rgba(25,27,32,0.55)',
   focusRing: 'rgba(47,91,255,0.12)',
+  inviteEnvelope: '#E6ECFA',
+  inviteEnvelopeFlap: '#F6F8FF',
+  inviteEnvelopeLine: '#C9D4F2',
+  inviteEnvelopeFold: '#DCE4FA',
+  inviteEnvelopeShadow: '#8FA6E6',
+  inviteSeal: '#D64545',
+  inviteSealFace: '#DE5555',
+  inviteSealLine: '#B93636',
+  inviteCrew: '#9DB2FF',
+  inviteCrewTint: '#EEF2FF',
 } as const;
 
 export const role = {
