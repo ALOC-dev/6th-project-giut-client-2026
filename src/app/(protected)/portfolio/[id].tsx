@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { getApiErrorStatus } from '@/api/errors';
 import { useMyPortfolioItems } from '@/api/portfolio';
@@ -47,8 +47,9 @@ function MyPortfolioDetail({ id }: { id?: string }) {
     <PortfolioDetailScreen
       key={item.id}
       item={item}
-      // TODO: 포트폴리오 편집 화면이 생기면 이동
-      onPressEdit={() => {}}
+      onPressEdit={() =>
+        router.push({ pathname: '/portfolio/modify/[id]', params: { id: String(item.id) } })
+      }
     />
   );
 }

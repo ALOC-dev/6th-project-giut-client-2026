@@ -41,4 +41,14 @@ describe('resolvePhotoUrls', () => {
       'file:///b.jpg',
     ]);
   });
+
+  it('keeps photos that were already uploaded and only uploads new ones', async () => {
+    const upload = jest.fn(async (localUri: string) => urlOf(localUri));
+
+    await expect(
+      resolvePhotoUrls(['https://cdn.giut.store/old.jpg', 'file:///new.jpg'], new Map(), upload),
+    ).resolves.toEqual(['https://cdn.giut.store/old.jpg', 'https://cdn.giut.store/new.jpg']);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload).toHaveBeenCalledWith('file:///new.jpg');
+  });
 });

@@ -18,6 +18,7 @@ import { CHECK_BUTTON_WIDTH, S, STAR_BUTTON_SIZE, STAR_ICON } from './PortfolioE
 import {
   createShowcaseDraft,
   isShowcaseChanged,
+  keepExistingItems,
   MAX_SHOWCASE,
   setShowcaseRepresentative,
   toggleShowcase,
@@ -27,7 +28,7 @@ import {
 type PortfolioEditScreenProps = {
   items: PortfolioItem[]; // 내 포트폴리오 전체 (숨긴 항목 포함, 서버가 준 최신 등록순)
   onPressAdd?: () => void; // 없으면 "준비 중" 안내
-  onPressItem?: (item: PortfolioItem) => void; // TODO: 포트폴리오 수정 화면을 만들면 연결
+  onPressItem?: (item: PortfolioItem) => void; // 항목 수정. 없으면 "준비 중" 안내
   // 저장 요청만 해요. 성공하면 onDone으로 화면을 닫아요
   // 공개 목록은 저장됐는데 대표만 실패하면 RepresentativeSaveError를 던져요
   onSave: (draft: ShowcaseDraft) => Promise<void>;
@@ -37,7 +38,7 @@ type PortfolioEditScreenProps = {
 // 포트폴리오 편집. 공개 프로필에 보일 포트폴리오(최대 6개)와 대표 포트폴리오를 정해요
 // 체크와 별은 화면 안에서만 바뀌고, 저장하기를 눌러야 서버에 보내요
 export function PortfolioEditScreen({
-  items: itemsAtOpen,
+  items: latestItems,
   onPressAdd,
   onPressItem,
   onSave,
@@ -48,9 +49,18 @@ export function PortfolioEditScreen({
 
   // 화면이 열릴 때의 목록으로 편집해요. 편집 중에 뒤에서 목록을 새로 받아도
   // 보이는 목록과 처음 상태(바뀐 게 있는지 비교하는 기준)가 어긋나지 않게 고정해요
-  const [items] = useState(itemsAtOpen);
-  const [initial] = useState(() => createShowcaseDraft(itemsAtOpen));
-  const [draft, setDraft] = useState(initial);
+  const [itemsAtOpen] = useState(latestItems);
+  const [initialAtOpen] = useState(() => createShowcaseDraft(itemsAtOpen));
+  const [draftState, setDraft] = useState(initialAtOpen);
+
+  // 다만 여기서 수정하거나 삭제한 항목은 바로 반영해요
+  // 수정: 제목과 사진은 새 목록의 값으로 보여줘요
+  // 삭제: 목록과 처음 상태, 편집 중인 상태에서 모두 빼요 (저장할 때 없는 항목을 보내지 않게)
+  const latestById = new Map(latestItems.map((item) => [item.id, item]));
+  const items = itemsAtOpen.flatMap((item) => latestById.get(item.id) ?? []);
+  const existingIds = new Set(latestById.keys());
+  const initial = keepExistingItems(initialAtOpen, existingIds);
+  const draft = keepExistingItems(draftState, existingIds);
   const changed = isShowcaseChanged(initial, draft);
 
   const byId = new Map(items.map((item) => [item.id, item]));

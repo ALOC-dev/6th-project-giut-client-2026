@@ -2,12 +2,14 @@ import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Card, Press, Text } from '@/components/ui';
-import { color, role } from '@/theme';
+import { Card, ErrorView, LoadingView, Press, Text } from '@/components/ui';
+import { color } from '@/theme';
 import { formatMonthPeriod } from '@/utils/date';
 
 import { S } from './ActivityHistorySection.styles';
+import { ACTIVITY_CATEGORY_COLOR } from './activityCategoryColor';
 import type { ActivityCategory, ActivityHistory } from './myProfile';
+import type { PortfolioSectionStatus } from './PortfolioSection';
 import { SectionHeader } from './SectionHeader';
 
 const MAX_VISIBLE = 2;
@@ -21,25 +23,42 @@ const CATEGORY_ORDER: ActivityCategory[] = [
   'CERTIFICATION',
 ];
 
-const BADGE_COLOR: Record<ActivityCategory, { tint: string; text: string }> = {
-  AWARD: role.mkt,
-  EXTERNAL_ACTIVITY: role.design,
-  CLUB: { tint: color.lineSoft, text: color.textSecondary },
-  INTERNSHIP: role.plan,
-  CERTIFICATION: role.dev,
-};
-
 type ActivityHistorySectionProps = {
   items: ActivityHistory[];
   emptyMessage: string;
-  onPressEdit?: () => void; // 없으면 편집 버튼 숨김
+  onPressAdd?: () => void; // 없으면 추가 버튼 숨김
+  status?: PortfolioSectionStatus; // 없으면 ready. 포트폴리오 구역과 같은 상태예요
+  onRetry?: () => void; // error일 때 다시 시도
+  onPressItem?: (item: ActivityHistory) => void; // 없으면 이력을 누를 수 없어요 (다른 사람 프로필)
 };
 
 export function ActivityHistorySection({
   items,
   emptyMessage,
-  onPressEdit,
+  onPressAdd,
+  status = 'ready',
+  onRetry,
+  onPressItem,
 }: ActivityHistorySectionProps) {
+  if (status !== 'ready') {
+    return (
+      <View style={S.section}>
+        {/* 아직 개수를 모르니 숨겨요 */}
+        <SectionHeader title="활동 이력" onPressEdit={onPressAdd} actionLabel="추가" />
+        {status === 'loading' ? (
+          <LoadingView variant="section" accessibilityLabel="활동 이력 불러오는 중" />
+        ) : (
+          <ErrorView
+            variant="section"
+            title="활동 이력을 불러오지 못했어요"
+            onRetry={() => onRetry?.()}
+            retryAccessibilityLabel="활동 이력 다시 불러오기"
+          />
+        )}
+      </View>
+    );
+  }
+
   const groups = CATEGORY_ORDER.map((category) => ({
     category,
     items: items.filter((item) => item.category === category).sort(compareLatest),
@@ -47,10 +66,20 @@ export function ActivityHistorySection({
 
   return (
     <View style={S.section}>
-      <SectionHeader title="활동 이력" count={items.length} onPressEdit={onPressEdit} />
+      <SectionHeader
+        title="활동 이력"
+        count={items.length}
+        onPressEdit={onPressAdd}
+        actionLabel="추가"
+      />
 
       {groups.map((group) => (
-        <ActivityCard key={group.category} category={group.category} items={group.items} />
+        <ActivityCard
+          key={group.category}
+          category={group.category}
+          items={group.items}
+          onPressItem={onPressItem}
+        />
       ))}
 
       {items.length === 0 && (
@@ -67,10 +96,11 @@ export function ActivityHistorySection({
 type ActivityCardProps = {
   category: ActivityCategory;
   items: ActivityHistory[]; // 1개 이상, 최신순
+  onPressItem?: (item: ActivityHistory) => void;
 };
 
 // 같은 종류의 활동을 묶은 카드
-function ActivityCard({ category, items }: ActivityCardProps) {
+function ActivityCard({ category, items, onPressItem }: ActivityCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   const { categoryName } = items[0];
@@ -81,18 +111,23 @@ function ActivityCard({ category, items }: ActivityCardProps) {
 
   return (
     <Card corner="2xl" elevation="raised" style={S.card}>
-      <View style={[S.badge, { backgroundColor: BADGE_COLOR[category].tint }]}>
+      <View style={[S.badge, { backgroundColor: ACTIVITY_CATEGORY_COLOR[category].tint }]}>
         <Text
           variant="badge"
-          color={BADGE_COLOR[category].text}
+          color={ACTIVITY_CATEGORY_COLOR[category].text}
           accessibilityLabel={`${categoryName} ${items.length}개`}
         >
-          {items.length > 1 ? `${categoryName} ${items.length}` : categoryName}
+          {categoryName}
         </Text>
       </View>
 
       {visibleItems.map((item, index) => (
-        <ActivityRow key={item.id} item={item} divided={index > 0} />
+        <ActivityRow
+          key={item.id}
+          item={item}
+          divided={index > 0}
+          onPress={onPressItem && (() => onPressItem(item))}
+        />
       ))}
 
       {hiddenCount > 0 && (
@@ -113,15 +148,16 @@ function ActivityCard({ category, items }: ActivityCardProps) {
   );
 }
 
-function ActivityRow({ item, divided }: { item: ActivityHistory; divided: boolean }) {
-  const period = formatMonthPeriod(item.startMonth, item.endMonth);
+type ActivityRowProps = {
+  item: ActivityHistory;
+  divided: boolean;
+  onPress?: () => void; // 있으면 이력 하나를 눌러 수정 화면으로 가요
+};
 
-  return (
-    <View
-      style={[S.row, divided ? S.dividedRow : S.firstRow]}
-      accessible
-      accessibilityLabel={`${item.title}, ${item.organization}, ${period}`}
-    >
+function ActivityRow({ item, divided, onPress }: ActivityRowProps) {
+  const period = formatMonthPeriod(item.startMonth, item.endMonth);
+  const content = (
+    <>
       <Text variant="titleSm" numberOfLines={2}>
         {item.title}
       </Text>
@@ -133,7 +169,29 @@ function ActivityRow({ item, divided }: { item: ActivityHistory; divided: boolea
           {` · ${period}`}
         </Text>
       </View>
-    </View>
+    </>
+  );
+  const style = [S.row, divided ? S.dividedRow : S.firstRow];
+  const label = `${item.title}, ${item.organization}, ${period}`;
+
+  if (!onPress) {
+    return (
+      <View style={style} accessible accessibilityLabel={label}>
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <Press
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint="눌러서 수정해요"
+      style={style}
+    >
+      {content}
+    </Press>
   );
 }
 
