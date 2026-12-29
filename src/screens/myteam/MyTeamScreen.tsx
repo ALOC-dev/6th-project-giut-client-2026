@@ -8,7 +8,7 @@ import { Press, Text, Toast, useToast } from '@/components/ui';
 import { space, useMotion } from '@/theme';
 
 import { styles } from './MyTeamScreen.styles';
-import { MyTeamEmpty, TeamFilterMenu, TeamRingCard } from './TeamCards';
+import { MyTeamEmpty, MyTeamFilterEmpty, TeamFilterMenu, TeamRingCard } from './TeamCards';
 import {
   VISIBLE_TEAM_LIMIT,
   matchesTeamFilter,
@@ -89,6 +89,10 @@ export function MyTeamScreen({ teams, onBrowseContests, renderDetail }: MyTeamSc
             }}
           />
         </View>
+
+        {filter !== 'all' && filteredTeams.length === 0 ? (
+          <MyTeamFilterEmpty filter={filter} />
+        ) : null}
 
         <View style={styles.sections}>
           {sections.map((section) => (

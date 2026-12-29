@@ -4,7 +4,8 @@ import { color, radius, space } from '@/theme';
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.surfaceSunken },
-  content: { paddingHorizontal: space[5], paddingBottom: space[6] },
+  // flexGrow: 필터 결과가 없을 때 안내를 남은 화면 가운데에 두려고 화면 높이만큼 늘려요
+  content: { flexGrow: 1, paddingHorizontal: space[5], paddingBottom: space[6] },
   header: {
     height: 54,
     flexDirection: 'row',

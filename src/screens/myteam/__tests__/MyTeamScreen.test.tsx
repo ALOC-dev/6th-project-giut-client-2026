@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -56,5 +56,15 @@ describe('MyTeamScreen', () => {
 
     await view.rerender(screen([memberTeam]));
     expect(view.getByText('상세: 팀원팀')).toBeTruthy();
+  });
+
+  it('shows a message when no team matches the filter', async () => {
+    const view = await render(screen([memberTeam, leaderTeam(1)]));
+
+    await fireEvent.press(view.getByLabelText('팀 필터, 현재 전체'));
+    await fireEvent.press(view.getByText('지원 중인 팀'));
+
+    expect(view.getByText('지원 중인 팀이 없어요')).toBeTruthy();
+    expect(view.queryByText('상세: 팀장팀')).toBeNull();
   });
 });
