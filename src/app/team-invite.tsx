@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addAuthExpiredHandler } from '@/api/client';
@@ -86,9 +86,21 @@ function TeamInviteContent({ teamId, token }: { teamId: number; token: string })
   // 이 화면이 떠 있는 동안 로그인이 만료되면 온보딩으로 보내지 않고, 이 자리에서 로그인 모습으로 바꿔요
   // (아래에 깔린 로그인 보호 화면의 처리보다 이 화면 것이 먼저 불려요)
   const { reset: resetAccept } = accept;
+  // 합류한 뒤 프로필을 확인하는 중인지와, 지금 진행 중인 확인의 번호
+  // 확인이 끝나기 전에 화면이 닫히거나 로그인이 만료되면 번호를 바꿔서, 끝난 확인이 화면을 옮기지 않게 해요
+  const [checkingProfile, setCheckingProfile] = useState(false);
+  const profileCheck = useRef(0);
+  useEffect(
+    () => () => {
+      profileCheck.current += 1;
+    },
+    [],
+  );
   useEffect(
     () =>
       addAuthExpiredHandler(() => {
+        profileCheck.current += 1;
+        setCheckingProfile(false);
         resetAccept();
         setOutcome(null);
         setAuth('out');
@@ -129,14 +141,17 @@ function TeamInviteContent({ teamId, token }: { teamId: number; token: string })
 
   // 합류한 뒤 내 팀으로 가기 전에, 프로필이 아직 없으면 (처음 가입한 사람) 프로필부터 만들어요
   // 팀원 목록에 이름과 사진이 보여야 해서요. 확인이 실패하면 그냥 내 팀으로 가요
-  const [checkingProfile, setCheckingProfile] = useState(false);
   const goMyTeamAfterJoin = async () => {
     if (checkingProfile) return;
     setCheckingProfile(true);
+    profileCheck.current += 1;
+    const check = profileCheck.current;
     const hasProfile = await queryClient
       .fetchQuery({ queryKey: profileKeys.me(), queryFn: getMyProfile })
       .then((myProfile) => myProfile.profile !== null)
       .catch(() => true);
+    // 그사이 화면이 닫혔거나 로그인이 만료됐으면 여기서 멈춰요
+    if (check !== profileCheck.current) return;
     setCheckingProfile(false);
     if (hasProfile) goMyTeam();
     else leaveTo({ pathname: '/profile-create', params: { next: 'team' } });

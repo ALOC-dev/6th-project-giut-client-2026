@@ -24,14 +24,30 @@ jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => n
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('@/api/client', () => ({ addAuthExpiredHandler: () => () => undefined }));
+// 맨 위에 등록된 로그인 만료 처리 (client.ts처럼 마지막 것만 불러요)
+let mockAuthExpired: (() => void) | undefined;
+jest.mock('@/api/client', () => ({
+  addAuthExpiredHandler: (handler: () => void) => {
+    mockAuthExpired = handler;
+    return () => undefined;
+  },
+}));
 jest.mock('@/api/profile', () => ({
   getMyProfile: jest.fn(),
   profileKeys: { me: () => ['profile', 'me'] },
 }));
+// 프로필 확인을 끝내는 함수. 바로 끝내지 않는 테스트에서 직접 불러요
+let mockFinishProfile: (() => void) | undefined;
+let mockHoldProfile = false;
 jest.mock('@/api/queryClient', () => ({
   clearQueryCache: jest.fn(),
-  queryClient: { fetchQuery: () => Promise.resolve({ profile: { nickname: '나' } }) },
+  queryClient: {
+    fetchQuery: () =>
+      new Promise((resolve) => {
+        mockFinishProfile = () => resolve({ profile: { nickname: '나' } });
+        if (!mockHoldProfile) mockFinishProfile();
+      }),
+  },
 }));
 jest.mock('@/screens/search/recentSearches', () => ({
   clearRecentSearches: () => Promise.resolve(),
@@ -89,6 +105,7 @@ beforeEach(() => {
   mockParams = { teamId: '7', token: 'a' };
   mockAuthResult = 'authenticated';
   mockAcceptSucceeds = true;
+  mockHoldProfile = false;
 });
 
 describe('TeamInviteRoute', () => {
@@ -138,5 +155,30 @@ describe('TeamInviteRoute', () => {
     await view.rerender(<TeamInviteRoute />);
     await flush();
     expect(mockScreen.view).toBe('invite');
+  });
+
+  it('does not move after the screen closes while checking the profile', async () => {
+    mockHoldProfile = true;
+    const view = await render(<TeamInviteRoute />);
+    await flush();
+    await act(async () => mockScreen.onPrimary());
+    await act(async () => mockScreen.onPrimary());
+
+    await view.unmount();
+    await act(async () => mockFinishProfile?.());
+    expect(mockCalls).toEqual([]);
+  });
+
+  it('stays on the login view when the session expires while checking the profile', async () => {
+    mockHoldProfile = true;
+    await render(<TeamInviteRoute />);
+    await flush();
+    await act(async () => mockScreen.onPrimary());
+    await act(async () => mockScreen.onPrimary());
+
+    await act(async () => mockAuthExpired?.());
+    await act(async () => mockFinishProfile?.());
+    expect(mockCalls).toEqual([]);
+    expect(mockScreen.view).toBe('login');
   });
 });
