@@ -1,4 +1,5 @@
 import { apiClient } from '../client';
+import { emitScrapChange } from '../scrapEvents';
 
 import type {
   ApplyTeamRequest,
@@ -31,6 +32,18 @@ export async function getCompetitionTeams(params: CompetitionTeamListParams, sig
   return response.data;
 }
 
+// 내가 스크랩한 팀 (최근 스크랩 순). 모집 마감된 팀도 들어 있어요
+export async function getMyTeamScraps(
+  { page = 0, size }: { page?: number; size?: number },
+  signal?: AbortSignal,
+) {
+  const response = await apiClient.get<TeamPage>(`${TEAMS_PATH}/scraps/me`, {
+    params: { page, size },
+    signal,
+  });
+  return response.data;
+}
+
 export async function getTeamDetail(teamId: number, signal?: AbortSignal) {
   const response = await apiClient.get<TeamDetail>(`${TEAMS_PATH}/${teamId}`, { signal });
   return response.data;
@@ -41,6 +54,7 @@ export async function setTeamScrap(teamId: number, scrapped: boolean) {
   const response = scrapped
     ? await apiClient.post<TeamScrapResponse>(url)
     : await apiClient.delete<TeamScrapResponse>(url);
+  emitScrapChange('team');
   return response.data.scrapped;
 }
 

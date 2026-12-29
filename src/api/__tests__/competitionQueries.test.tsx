@@ -18,6 +18,7 @@ import {
   useClosingSoonCompetitions,
   useClosingSoonPreview,
   useCompetitionSchedules,
+  useMyCompetitionScraps,
   useToggleClosingSoonScrap,
   useTopCompetitions,
 } from '../competitionQueries';
@@ -26,6 +27,8 @@ jest.mock('../competitionApi', () => ({
   COMPETITION_PAGE_SIZE: 20,
   getClosingSoonCompetitions: jest.fn(),
   getCompetitionSchedule: jest.fn(),
+  getMyCompetitionScraps: jest.fn(),
+  SCRAP_PAGE_SIZE: 20,
   getTopCompetitions: jest.fn(),
   setCompetitionScrap: jest.fn(),
 }));
@@ -244,5 +247,40 @@ describe('useCompetitionSchedules', () => {
     const before = result.current;
     await rerender({});
     expect(result.current).toBe(before);
+  });
+});
+
+describe('useMyCompetitionScraps', () => {
+  const mockedGetScraps = jest.requireMock('../competitionApi').getMyCompetitionScraps as jest.Mock;
+
+  it('loads my scraps page by page', async () => {
+    mockedGetScraps.mockResolvedValueOnce(pageOf(0, true)).mockResolvedValueOnce(pageOf(1, false));
+
+    const { result } = await renderHook(() => useMyCompetitionScraps(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockedGetScraps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 0, size: 20 }),
+    );
+    expect(result.current.hasNextPage).toBe(true);
+
+    await act(() => result.current.fetchNextPage());
+
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+    expect(mockedGetScraps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, size: 20 }),
+    );
+    expect(result.current.hasNextPage).toBe(false);
+  });
+
+  it('waits until enabled', async () => {
+    const { result } = await renderHook(() => useMyCompetitionScraps({ enabled: false }), {
+      wrapper: createWrapper(),
+    });
+
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(mockedGetScraps).not.toHaveBeenCalled();
   });
 });

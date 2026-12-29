@@ -11,8 +11,10 @@ import { useCallback, useEffect, useRef } from 'react';
 import {
   COMPETITION_PAGE_SIZE,
   getClosingSoonCompetitions,
+  getMyCompetitionScraps,
   getCompetitionSchedule,
   getTopCompetitions,
+  SCRAP_PAGE_SIZE,
   setCompetitionScrap,
   type CompetitionPage,
   type CompetitionSchedule,
@@ -28,6 +30,7 @@ export const competitionKeys = {
   closingSoonPreview: () => [...competitionKeys.closingSoon(), 'preview'] as const,
   closingSoonList: () => [...competitionKeys.closingSoon(), 'list'] as const,
   top: () => [...competitionKeys.all, 'top'] as const,
+  scraps: () => [...competitionKeys.all, 'scraps'] as const,
   schedule: (competitionId: number) => [...competitionKeys.all, 'schedule', competitionId] as const,
 };
 
@@ -74,6 +77,18 @@ export function useClosingSoonPreview() {
     queryKey: competitionKeys.closingSoonPreview(),
     queryFn: ({ signal }) =>
       getClosingSoonCompetitions({ size: CLOSING_SOON_PREVIEW_SIZE, signal }),
+  });
+}
+
+// 마이페이지 스크랩 (게시물 탭): 아래로 내리면 다음 페이지를 이어서 받아요
+export function useMyCompetitionScraps({ enabled = true }: { enabled?: boolean } = {}) {
+  return useInfiniteQuery({
+    queryKey: competitionKeys.scraps(),
+    queryFn: ({ pageParam, signal }) =>
+      getMyCompetitionScraps({ page: pageParam, size: SCRAP_PAGE_SIZE, signal }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
+    enabled,
   });
 }
 

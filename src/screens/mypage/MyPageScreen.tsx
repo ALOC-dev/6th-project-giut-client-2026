@@ -1,4 +1,13 @@
-import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 
 import { ProfileCard } from '@/components/profile/ProfileCard';
 import { FolderTabBar } from '@/components/tabs/FolderTabBar';
@@ -12,7 +21,7 @@ import { MyProfileActions } from './MyProfileActions';
 import { PortfolioSection, type PortfolioSectionStatus } from './PortfolioSection';
 import { ProfileEmptyCard } from './ProfileEmptyCard';
 import type { Scrap } from './scrap';
-import { ScrapSection } from './ScrapSection';
+import { ScrapSection, type ScrapSectionState } from './ScrapSection';
 import { useSectionTabs } from './useSectionTabs';
 
 type MyPageTab = 'portfolio' | 'activity' | 'scrap';
@@ -25,6 +34,9 @@ const TABS: readonly { key: MyPageTab; label: string }[] = [
 ];
 const TAB_KEYS = TABS.map(({ key }) => key);
 
+// 화면 바닥까지 이만큼(화면 높이의 비율) 남으면 다음 스크랩 페이지를 받아요
+const LOAD_MORE_THRESHOLD = 0.5;
+
 type MyPageScreenProps = {
   myProfile: MyProfile;
   portfolioItems: PortfolioItem[]; // 마이페이지에 보여줄 공개 포트폴리오 (공개 순서대로)
@@ -33,7 +45,7 @@ type MyPageScreenProps = {
   activityHistories: ActivityHistory[]; // 내 활동 이력 전체
   activityStatus: PortfolioSectionStatus;
   onRetryActivity: () => void;
-  scraps: Scrap[];
+  scrap: ScrapSectionState; // 스크랩 구역 (게시물 / 팀 탭과 목록 상태)
   onPressMenu: () => void;
   onPressCreateProfile: () => void;
   onPressEditProfile: () => void;
@@ -59,7 +71,7 @@ export function MyPageScreen({
   activityHistories,
   activityStatus,
   onRetryActivity,
-  scraps,
+  scrap,
   onPressMenu,
   onPressCreateProfile,
   onPressEditProfile,
@@ -84,6 +96,19 @@ export function MyPageScreen({
     onSectionsLayout,
     onSectionLayout,
   } = useSectionTabs(TAB_KEYS, space[4]);
+
+  // 스크랩이 맨 아래 구역이라, 바닥 근처에 닿으면 보고 있는 탭의 다음 페이지를 받아요
+  // 실패한 뒤에는 바닥에 머물러 있어도 실패 요청을 되풀이하지 않게, 다시 시도 버튼으로만 받아요
+  const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrollProps.onScroll(e);
+    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+    const remaining = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+    if (remaining > layoutMeasurement.height * LOAD_MORE_THRESHOLD) return;
+    const list = scrap.lists[scrap.kind];
+    if (list.status === 'ready' && list.hasNextPage && !list.loadingMore && !list.loadMoreError) {
+      scrap.onLoadMore();
+    }
+  };
 
   // TODO: API 연결 시 공유 링크 발급(POST /api/users/me/profile-share-links) 후 링크도 함께 공유
   const handleShare = (nickname: string) => {
@@ -122,6 +147,7 @@ export function MyPageScreen({
           />
         }
         {...scrollProps}
+        onScroll={handleScroll}
       >
         <View style={S.profile}>
           {profile ? (
@@ -183,7 +209,7 @@ export function MyPageScreen({
             />
           </View>
           <View onLayout={onSectionLayout('scrap')}>
-            <ScrapSection scraps={scraps} summary={summary} onPressScrap={onPressScrap} />
+            <ScrapSection scrap={scrap} summary={summary} onPressScrap={onPressScrap} />
           </View>
         </View>
       </ScrollView>

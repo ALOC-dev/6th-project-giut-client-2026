@@ -7,6 +7,7 @@ import {
   approveApplication,
   cancelApplication,
   getCompetitionTeams,
+  getMyTeamScraps,
   getTeamDetail,
   setTeamScrap,
 } from '../teamApi';
@@ -15,6 +16,7 @@ import {
   useCancelApplication,
   useCompetitionTeams,
   useDecideApplication,
+  useMyTeamScraps,
   useSetTeamScrap,
   type CompetitionTeams,
 } from '../teamQueries';
@@ -25,6 +27,7 @@ jest.mock('../teamApi', () => ({
   cancelApplication: jest.fn(),
   createTeam: jest.fn(),
   getCompetitionTeams: jest.fn(),
+  getMyTeamScraps: jest.fn(),
   getTeamDetail: jest.fn(),
   setTeamScrap: jest.fn(),
 }));
@@ -228,5 +231,36 @@ describe('useDecideApplication', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.mine() });
+  });
+});
+
+describe('useMyTeamScraps', () => {
+  const mockedGetScraps = getMyTeamScraps as jest.Mock;
+
+  it('loads my scrapped teams page by page, 20 at a time', async () => {
+    mockedGetScraps
+      .mockResolvedValueOnce({ ...pageOf(true), page: 0, hasNext: true })
+      .mockResolvedValueOnce({ ...pageOf(true), page: 1, hasNext: false });
+
+    const { wrapper } = createWrapper();
+    const { result } = await renderHook(() => useMyTeamScraps(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockedGetScraps).toHaveBeenLastCalledWith({ page: 0, size: 20 }, expect.anything());
+    expect(result.current.hasNextPage).toBe(true);
+
+    await act(() => result.current.fetchNextPage());
+
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+    expect(mockedGetScraps).toHaveBeenLastCalledWith({ page: 1, size: 20 }, expect.anything());
+    expect(result.current.hasNextPage).toBe(false);
+  });
+
+  it('waits until enabled', async () => {
+    const { wrapper } = createWrapper();
+    const { result } = await renderHook(() => useMyTeamScraps({ enabled: false }), { wrapper });
+
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(mockedGetScraps).not.toHaveBeenCalled();
   });
 });

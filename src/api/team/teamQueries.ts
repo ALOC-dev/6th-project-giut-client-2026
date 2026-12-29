@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getApiErrorStatus } from '../errors';
 import { profileKeys } from '../profile/profileQueries';
@@ -12,6 +12,7 @@ import {
   createTeamInviteLink,
   getCompetitionTeams,
   getMyApplications,
+  getMyTeamScraps,
   getMyTeams,
   getTeamApplications,
   getTeamDetail,
@@ -23,6 +24,8 @@ import {
 import type { ApplyTeamRequest, TeamDetail, TeamSummary } from './types';
 
 export const COMPETITION_TEAM_PAGE_SIZE = 10;
+// 스크랩 목록은 서버가 한 번에 최대 20개까지 줘요
+export const TEAM_SCRAP_PAGE_SIZE = 20;
 
 export const teamKeys = {
   all: ['team'] as const,
@@ -36,6 +39,7 @@ export const teamKeys = {
   members: (teamId: number) => [...teamKeys.all, 'members', teamId] as const,
   invitePreview: (teamId: number, token: string) =>
     [...teamKeys.all, 'invitePreview', teamId, token] as const,
+  scraps: () => [...teamKeys.all, 'scraps'] as const,
 };
 
 type QueryOptions = { enabled?: boolean };
@@ -289,5 +293,17 @@ export function useAcceptTeamInvite() {
       void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
       void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
     },
+  });
+}
+
+// 마이페이지 스크랩 (팀 탭): 아래로 내리면 다음 페이지를 이어서 받아요
+export function useMyTeamScraps({ enabled = true }: QueryOptions = {}) {
+  return useInfiniteQuery({
+    queryKey: teamKeys.scraps(),
+    queryFn: ({ pageParam, signal }) =>
+      getMyTeamScraps({ page: pageParam, size: TEAM_SCRAP_PAGE_SIZE }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
+    enabled,
   });
 }
