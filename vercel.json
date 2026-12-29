@@ -6,6 +6,13 @@
   "outputDirectory": "dist",
   "devCommand": "npx expo start --web --port $PORT",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/admin",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/:path*",
