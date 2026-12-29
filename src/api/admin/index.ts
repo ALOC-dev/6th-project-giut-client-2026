@@ -28,12 +28,13 @@ export {
 } from './adminCompetitionApi';
 export {
   adminCompetitionKeys,
-  findCachedAdminCompetition,
+  findCachedAdminCompetitionListParams,
   useAdminCompetitionCount,
   useAdminCompetitions,
   useArchiveAdminCompetition,
   useArchiveAdminCompetitions,
   useCreateAdminCompetition,
+  useFreshAdminCompetition,
   useReviewAdminCompetition,
   useUpdateAdminCompetition,
   type ReviewAdminCompetitionInput,
