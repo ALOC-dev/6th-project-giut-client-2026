@@ -182,4 +182,38 @@ describe('HomeScreen', () => {
     expect(getByRole('button', { name: '알림' })).toBeTruthy();
     expect(queryByRole('button', { name: '알림, 안 읽은 알림 있음' })).toBeNull();
   });
+
+  it('shows the interest banner only when it is given, and hides it after closing', async () => {
+    const renderHome = (withBanner: boolean) => (
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <HomeScreen
+          recommendedContests={[]}
+          deadlineContests={[]}
+          deadlineError={false}
+          onRetryDeadline={jest.fn()}
+          onOpenClosingSoon={jest.fn()}
+          onOpenRecommendation={jest.fn()}
+          onOpenSearch={jest.fn()}
+          onOpenNotifications={jest.fn()}
+          hasUnreadNotification={false}
+          refreshing={false}
+          onRefresh={jest.fn()}
+          onOpenContestList={jest.fn()}
+          interestBanner={
+            withBanner
+              ? { options: [], maxCount: 3, saving: false, onSubmit: jest.fn() }
+              : undefined
+          }
+        />
+      </SafeAreaProvider>
+    );
+    const { queryByText, getByLabelText, rerender } = await render(renderHome(false));
+    expect(queryByText('관심 분야만 골라두면')).toBeNull();
+
+    await rerender(renderHome(true));
+    expect(queryByText('관심 분야만 골라두면')).toBeTruthy();
+
+    await fireEvent.press(getByLabelText('배너 닫기'));
+    expect(queryByText('관심 분야만 골라두면')).toBeNull();
+  });
 });
