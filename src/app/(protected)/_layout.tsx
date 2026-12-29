@@ -2,7 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { setAuthExpiredHandler } from '@/api/client';
+import { addAuthExpiredHandler } from '@/api/client';
 import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
 import { color, layout, radius, space, text } from '@/theme';
 
@@ -31,10 +31,10 @@ export default function ProtectedLayout() {
   useEffect(() => {
     // 캐시는 여기서 비우지 않아요. 아직 화면에 남아 있는 useMyProfile 등이
     // 빈 캐시를 보고 토큰 없이 다시 요청할 수 있어서, 다음 로그인 직후(finishLogin)에 비워요
-    setAuthExpiredHandler(() => {
+    // 이 화면이 사라질 때는 자기 것만 빼요 (위에 쌓인 다른 화면의 처리는 그대로 둬요)
+    return addAuthExpiredHandler(() => {
       router.replace('/onboarding');
     });
-    return () => setAuthExpiredHandler(null);
   }, []);
 
   useEffect(() => {

@@ -27,6 +27,15 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage(axiosErrorWith({ message: '   ' }))).toBeNull();
   });
 
+  it('returns null for server errors (5xx) even when the body has a message', () => {
+    expect(
+      getApiErrorMessage(
+        axiosErrorWith({ code: 500, message: 'Internal Server Error', success: false }, 500),
+      ),
+    ).toBeNull();
+    expect(getApiErrorMessage(axiosErrorWith({ message: 'Bad Gateway' }, 502))).toBeNull();
+  });
+
   it('returns null for errors that are not from axios', () => {
     expect(getApiErrorMessage(new Error('boom'))).toBeNull();
     expect(getApiErrorMessage(undefined)).toBeNull();
