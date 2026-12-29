@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ContestCard } from '@/components/contests/ContestCard';
@@ -12,6 +12,8 @@ type RecommendationSectionProps = {
   contests: Contest[] | undefined; // 아직 못 받았으면 undefined
   isError: boolean; // 처음 받기에 실패했는지
   onRetry: () => void;
+  scrappedIds: Set<string>; // 스크랩한 공모전 ID
+  onToggleScrap: (contest: Contest) => void;
   onPressMore: () => void; // 추천 공모전 더보기 화면으로
   style?: StyleProp<ViewStyle>;
 };
@@ -21,33 +23,18 @@ export function RecommendationSection({
   contests,
   isError,
   onRetry,
+  scrappedIds,
+  onToggleScrap,
   onPressMore,
   style,
 }: RecommendationSectionProps) {
-  // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
-
-  const displayedContests = useMemo(
-    () =>
-      (contests ?? []).map((contest) =>
-        savedIds.has(contest.id) ? { ...contest, scraps: contest.scraps + 1 } : contest,
-      ),
-    [contests, savedIds],
-  );
+  const displayedContests = contests ?? [];
 
   // ContestCard가 memo라서 함수를 useCallback으로 고정해요
   const openContest = useCallback(
     (contest: Contest) => router.push({ pathname: '/contest/[id]', params: { id: contest.id } }),
     [],
   );
-  const toggleSave = useCallback((contest: Contest) => {
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(contest.id)) next.delete(contest.id);
-      else next.add(contest.id);
-      return next;
-    });
-  }, []);
 
   return (
     <View style={[S.section, style]}>
@@ -94,9 +81,9 @@ export function RecommendationSection({
             <ContestCard
               contest={contest}
               index={index}
-              saved={savedIds.has(contest.id)}
+              saved={scrappedIds.has(contest.id)}
               onPress={openContest}
-              onToggleSave={toggleSave}
+              onToggleSave={onToggleScrap}
             />
           </Fragment>
         ))}

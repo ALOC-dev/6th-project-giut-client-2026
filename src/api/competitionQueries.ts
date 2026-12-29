@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
   type InfiniteData,
+  type QueryKey,
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
@@ -156,22 +157,22 @@ export function patchCompetitionInPages(
   };
 }
 
-// 마감 임박 화면의 스크랩 토글
+// 페이지로 받은 공모전 목록의 스크랩 토글 (마감 임박 더보기, 추천 공모전)
 // - 누르면 바로 바뀌어 보이고, 실패하면 되돌린 뒤 onFail로 알려요
 // - 같은 공모전을 연달아 누르면 요청을 순서대로 보내요 (서버에 나중 요청이 먼저 닿아 어긋나지 않게)
 // - 다른 화면(공모전 상세, 공모전 목록)에서 바꾼 스크랩도 받아서 맞춰요
-export function useToggleClosingSoonScrap(onFail: (scrapped: boolean) => void) {
+// getQueryKey는 렌더마다 바뀌지 않는 함수를 넘겨요 (competitionKeys.closingSoonList 같은)
+function useToggleScrapInPages(getQueryKey: () => QueryKey, onFail: (scrapped: boolean) => void) {
   const queryClient = useQueryClient();
   const queue = useRef(new Map<string, Promise<unknown>>());
   const latest = useRef(new Map<string, number>());
 
   const patch = useCallback(
     (competitionId: string, change: CompetitionChange) =>
-      queryClient.setQueryData<InfiniteData<CompetitionPage>>(
-        competitionKeys.closingSoonList(),
-        (data) => patchCompetitionInPages(data, competitionId, change),
+      queryClient.setQueryData<InfiniteData<CompetitionPage>>(getQueryKey(), (data) =>
+        patchCompetitionInPages(data, competitionId, change),
       ),
-    [queryClient],
+    [getQueryKey, queryClient],
   );
 
   useEffect(
@@ -210,4 +211,14 @@ export function useToggleClosingSoonScrap(onFail: (scrapped: boolean) => void) {
     },
     [onFail, patch],
   );
+}
+
+// 마감 임박 더보기 화면의 스크랩 토글
+export function useToggleClosingSoonScrap(onFail: (scrapped: boolean) => void) {
+  return useToggleScrapInPages(competitionKeys.closingSoonList, onFail);
+}
+
+// 추천 공모전(홈 추천 섹션, 추천 더보기)의 스크랩 토글. 두 화면이 같은 목록을 써서 한쪽에서 누르면 다른 쪽도 바뀌어요
+export function useToggleRecommendedScrap(onFail: (scrapped: boolean) => void) {
+  return useToggleScrapInPages(competitionKeys.recommended, onFail);
 }

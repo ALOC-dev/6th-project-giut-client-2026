@@ -1,7 +1,11 @@
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 
-import { useClosingSoonPreview, useRecommendedCompetitions } from '@/api';
+import {
+  useClosingSoonPreview,
+  useRecommendedCompetitions,
+  useToggleRecommendedScrap,
+} from '@/api';
 import { useMyInterests, useMyProfile, useUpdateMyInterests } from '@/api/profile';
 import { clearAuthTokens } from '@/auth';
 import type { ActivityType } from '@/screens/contests/contest';
@@ -27,6 +31,17 @@ export default function HomeRoute() {
   const { refreshing, onRefresh } = usePullToRefresh(
     [closingSoon.refetch, refetchProfile, interests.refetch, recommended.refetch],
     () => showToast('새로고침하지 못했어요.'),
+  );
+  // 추천 카드 북마크. 실패하면 되돌리고 알려요 (마감 임박 더보기와 같은 문구)
+  const recommendedScrappedIds = new Set(
+    recommended.data?.pages.flatMap((page) => page.scrappedIds),
+  );
+  const toggleRecommendedScrap = useToggleRecommendedScrap(
+    useCallback(
+      (scrapped: boolean) =>
+        showToast(scrapped ? '스크랩하지 못했어요.' : '스크랩을 해제하지 못했어요.'),
+      [showToast],
+    ),
   );
   const interestBanner =
     interests.data && interests.data.selectedTagIds.length === 0
@@ -60,6 +75,10 @@ export default function HomeRoute() {
       recommendedContests={recommended.data?.pages.flatMap((page) => page.contests)}
       recommendationError={recommended.isError}
       onRetryRecommendation={() => void recommended.refetch()}
+      recommendedScrappedIds={recommendedScrappedIds}
+      onToggleRecommendationScrap={(contest) =>
+        toggleRecommendedScrap(contest.id, !recommendedScrappedIds.has(contest.id))
+      }
       deadlineContests={closingSoon.data?.contests}
       deadlineError={closingSoon.isError}
       onRetryDeadline={() => void closingSoon.refetch()}

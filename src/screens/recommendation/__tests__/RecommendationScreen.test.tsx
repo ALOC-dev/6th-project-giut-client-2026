@@ -43,6 +43,8 @@ const renderScreen = (props: Partial<Parameters<typeof RecommendationScreen>[0]>
         isFetchingNextPage={false}
         loadMoreError={false}
         onLoadMore={jest.fn()}
+        scrappedIds={new Set()}
+        onToggleScrap={jest.fn()}
         onPressContest={jest.fn()}
         {...props}
       />
@@ -74,20 +76,19 @@ describe('RecommendationScreen', () => {
     expect(onPressContest).toHaveBeenCalledWith(contests[1]);
   });
 
-  it('toggles the scrap on screen like the home section', async () => {
-    const { getAllByRole, getByText } = await renderScreen({ contests: [contests[0]] });
-    const count = contests[0].scraps;
-
-    await fireEvent.press(getAllByRole('button', { name: '스크랩' })[0]);
-
-    expect(getAllByRole('button', { name: '스크랩 해제' })[0].props.accessibilityState).toEqual(
-      expect.objectContaining({ selected: true }),
-    );
-    expect(getByText((count + 1).toLocaleString())).toBeTruthy();
-
-    await fireEvent.press(getAllByRole('button', { name: '스크랩 해제' })[0]);
+  it('shows the saved bookmarks from the server and sends the pressed card', async () => {
+    const onToggleScrap = jest.fn();
+    const { getAllByRole } = await renderScreen({
+      contests: [contests[0], contests[1]],
+      scrappedIds: new Set([contests[1].id]),
+      onToggleScrap,
+    });
 
     expect(getAllByRole('button', { name: '스크랩' })).toHaveLength(1);
+    expect(getAllByRole('button', { name: '스크랩 해제' })).toHaveLength(1);
+
+    await fireEvent.press(getAllByRole('button', { name: '스크랩' })[0]);
+    expect(onToggleScrap).toHaveBeenCalledWith(contests[0]);
   });
 
   it('shows a guide when there is nothing to recommend', async () => {
@@ -111,6 +112,8 @@ describe('RecommendationScreen', () => {
           isFetchingNextPage={false}
           loadMoreError={false}
           onLoadMore={jest.fn()}
+          scrappedIds={new Set()}
+          onToggleScrap={jest.fn()}
           onPressContest={jest.fn()}
         />
       </SafeAreaProvider>,
@@ -138,6 +141,8 @@ describe('RecommendationScreen', () => {
             onRetry={jest.fn()}
             hasNextPage
             onLoadMore={onLoadMore}
+            scrappedIds={new Set()}
+            onToggleScrap={jest.fn()}
             onPressContest={jest.fn()}
             {...blocked}
           />
@@ -166,6 +171,8 @@ describe('RecommendationScreen', () => {
           isFetchingNextPage={false}
           loadMoreError
           onLoadMore={onLoadMore}
+          scrappedIds={new Set()}
+          onToggleScrap={jest.fn()}
           onPressContest={jest.fn()}
         />
       </SafeAreaProvider>,

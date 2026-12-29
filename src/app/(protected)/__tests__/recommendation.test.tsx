@@ -25,9 +25,16 @@ const contestOf = (n: number): Contest => ({
 });
 
 const mockFetchNextPage = jest.fn();
+const mockToggleScrap = jest.fn();
 jest.mock('@/api', () => ({
+  useToggleRecommendedScrap: () => mockToggleScrap,
   useRecommendedCompetitions: () => ({
-    data: { pages: [{ contests: [contestOf(1), contestOf(2)] }, { contests: [contestOf(3)] }] },
+    data: {
+      pages: [
+        { contests: [contestOf(1), contestOf(2)], scrappedIds: ['2'] },
+        { contests: [contestOf(3)], scrappedIds: [] },
+      ],
+    },
     isError: false,
     refetch: jest.fn(),
     hasNextPage: true,
@@ -58,5 +65,16 @@ describe('RecommendationRoute', () => {
 
     await fireEvent(getByTestId('recommendation-list'), 'endReached');
     expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the saved bookmarks and sends the next scrap state', async () => {
+    const { getAllByRole } = await render(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <RecommendationRoute />
+      </SafeAreaProvider>,
+    );
+
+    await fireEvent.press(getAllByRole('button', { name: '스크랩 해제' })[0]);
+    expect(mockToggleScrap).toHaveBeenCalledWith('2', false);
   });
 });

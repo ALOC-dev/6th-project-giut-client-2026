@@ -31,6 +31,7 @@ export {
   useMyCompetitionScraps,
   useRecommendedCompetitions,
   useToggleClosingSoonScrap,
+  useToggleRecommendedScrap,
   useTopCompetitions,
 } from './competitionQueries';
 export { API_BASE_URL } from './config';

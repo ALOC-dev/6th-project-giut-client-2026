@@ -19,8 +19,11 @@ const options = [
 let mockInterests: { selectedTagIds: number[] } | undefined;
 const mockSave = jest.fn();
 
+const mockToggleScrap = jest.fn();
+let mockOnScrapFail: (scrapped: boolean) => void = () => {};
+
 const mockRecommended = {
-  data: undefined as { pages: { contests: Contest[] }[] } | undefined,
+  data: undefined as { pages: { contests: Contest[]; scrappedIds: string[] }[] } | undefined,
   isError: false,
   refetch: jest.fn(),
 };
@@ -28,6 +31,10 @@ const mockRecommended = {
 jest.mock('@/api', () => ({
   useClosingSoonPreview: () => ({ data: { contests: [] }, isError: false, refetch: jest.fn() }),
   useRecommendedCompetitions: () => mockRecommended,
+  useToggleRecommendedScrap: (onFail: (scrapped: boolean) => void) => {
+    mockOnScrapFail = onFail;
+    return mockToggleScrap;
+  },
 }));
 jest.mock('@/api/profile', () => ({
   useMyProfile: () => ({ data: undefined, refetch: jest.fn() }),
@@ -100,13 +107,34 @@ describe('HomeRoute recommendations', () => {
     mockInterests = { selectedTagIds: [3] };
     const contests = [1, 2, 3, 4].map(contestOf);
     mockRecommended.data = {
-      pages: [{ contests: contests.slice(0, 2) }, { contests: contests.slice(2) }],
+      pages: [
+        { contests: contests.slice(0, 2), scrappedIds: [] },
+        { contests: contests.slice(2), scrappedIds: [] },
+      ],
     };
     const { getByText, queryByText } = await renderRoute();
 
     expect(getByText(contests[0].title)).toBeTruthy();
     expect(getByText(contests[2].title)).toBeTruthy();
     expect(queryByText(contests[3].title)).toBeNull();
+    mockRecommended.data = undefined;
+  });
+});
+
+describe('HomeRoute recommendation bookmarks', () => {
+  it('sends the next scrap state of the pressed card, and tells when it failed', async () => {
+    mockInterests = { selectedTagIds: [3] };
+    const contests = [1, 2].map(contestOf);
+    mockRecommended.data = { pages: [{ contests, scrappedIds: ['2'] }] };
+    const { getAllByRole, findByText } = await renderRoute();
+
+    await fireEvent.press(getAllByRole('button', { name: '스크랩' })[0]);
+    expect(mockToggleScrap).toHaveBeenCalledWith('1', true);
+    await fireEvent.press(getAllByRole('button', { name: '스크랩 해제' })[0]);
+    expect(mockToggleScrap).toHaveBeenLastCalledWith('2', false);
+
+    await act(async () => mockOnScrapFail(false));
+    expect(await findByText('스크랩을 해제하지 못했어요.')).toBeTruthy();
     mockRecommended.data = undefined;
   });
 });

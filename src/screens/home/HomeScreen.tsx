@@ -28,6 +28,8 @@ type HomeScreenProps = {
   recommendedContests: Contest[] | undefined; // 추천 순서대로. 앞에서 3개만 보여줘요 (아직 못 받았으면 undefined)
   recommendationError: boolean; // 추천을 처음 받기에 실패했는지
   onRetryRecommendation: () => void;
+  recommendedScrappedIds: Set<string>; // 추천 카드의 북마크
+  onToggleRecommendationScrap: (contest: Contest) => void;
   // 일주일 내 마감 배너 (아직 못 받았으면 undefined)
   deadlineContests: DeadlineContest[] | undefined;
   deadlineError: boolean;
@@ -52,6 +54,8 @@ export function HomeScreen({
   recommendedContests,
   recommendationError,
   onRetryRecommendation,
+  recommendedScrappedIds,
+  onToggleRecommendationScrap,
   deadlineContests,
   deadlineError,
   onRetryDeadline,
@@ -133,6 +137,8 @@ export function HomeScreen({
           contests={recommended}
           isError={recommendationError}
           onRetry={onRetryRecommendation}
+          scrappedIds={recommendedScrappedIds}
+          onToggleScrap={onToggleRecommendationScrap}
           onPressMore={onOpenRecommendation}
           // 배너를 닫으면 분야 섹션과 바로 붙어서 간격을 더 둬요
           style={!showBanner && S.recommendationSpaced}
