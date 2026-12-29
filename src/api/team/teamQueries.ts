@@ -285,6 +285,9 @@ export function useAcceptTeamInvite() {
       void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
       void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
       void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
+      // 공모전 팀 목록의 인원 수와, 같은 팀에 넣어 둔 지원서의 '지원 중' 표시도 바뀌어요
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
     },
   });
 }

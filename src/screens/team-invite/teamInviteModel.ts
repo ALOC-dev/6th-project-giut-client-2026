@@ -40,12 +40,13 @@ export function toPreviewErrorView(error: unknown): InviteView {
 // 합류하기가 실패했을 때 화면을 바꿀지. null이면 초대장 화면에 남아서 문구만 보여줘요
 export function toAcceptErrorView(error: unknown): InviteView | null {
   switch (getApiErrorStatus(error)) {
+    // 400: 토큰 모양은 미리보기에서 이미 확인돼서, 여기서는 대부분 '지금 모집하지 않는 분야'예요
+    case 400:
     case 409:
       return 'unavailable';
     case 403:
       return 'verify';
     case 404:
-    case 400:
       return 'notFound';
     default:
       return null;

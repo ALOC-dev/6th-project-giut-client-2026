@@ -40,10 +40,17 @@ export default function StudentVerifyRoute() {
   const exitAlertOpenRef = useRef(false);
   // 인증 화면을 떠난 뒤 갈 곳. 정해지면 뒤로 가기 막기를 풀고 이동해요
   // invite: 초대장 화면에서 학교 인증하러 왔으면 그 초대장으로 돌아가요
-  const [nextRoute, setNextRoute] = useState<'/' | '/profile-create' | 'invite'>();
+  // backToInvite: 초대장에서 왔는데 인증을 미뤘으면, 홈을 새로 열지 않고 그 초대장으로 돌아가요
+  //   (초대장 위에 홈을 열면 홈 → 초대장 → 홈으로 화면이 겹겹이 쌓여요)
+  const [nextRoute, setNextRoute] = useState<'/' | '/profile-create' | 'invite' | 'backToInvite'>();
 
   useEffect(() => {
     if (!nextRoute) return;
+    if (nextRoute === 'backToInvite') {
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+      return;
+    }
     if (nextRoute !== 'invite') {
       router.replace(nextRoute);
       return;
@@ -57,10 +64,11 @@ export default function StudentVerifyRoute() {
   }, [nextRoute]);
 
   // 나중에 하기: 홈으로 (인증하지 않으면 프로필을 만들 수 없어요)
-  // 초대장에서 왔더라도 인증을 미뤘으니, 돌아갈 초대장 기억은 지워요
+  // 초대장에서 왔으면 그 초대장으로 돌아가요. 인증을 미뤘으니 로그인 후 이어가기용 기억은 지워요
   const handleFinish = useCallback(() => {
+    const fromInvite = getPendingTeamInvite() !== null;
     setPendingTeamInvite(null);
-    setNextRoute('/');
+    setNextRoute(fromInvite ? 'backToInvite' : '/');
   }, []);
   // 인증 완료 후 시작하기: 초대장에서 왔으면 초대장으로, 아니면 이어서 프로필 만들기로
   const handleVerifiedStart = useCallback(

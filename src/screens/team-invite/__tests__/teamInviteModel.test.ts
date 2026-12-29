@@ -37,7 +37,7 @@ describe('toAcceptErrorView', () => {
     expect(toAcceptErrorView(httpError(409))).toBe('unavailable');
     expect(toAcceptErrorView(httpError(403))).toBe('verify');
     expect(toAcceptErrorView(httpError(404))).toBe('notFound');
-    expect(toAcceptErrorView(httpError(400))).toBe('notFound');
+    expect(toAcceptErrorView(httpError(400))).toBe('unavailable');
   });
 
   it('서버 오류는 화면을 바꾸지 않아요', () => {
