@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AnimatedBookmarkIcon } from '@/components/icons';
@@ -37,6 +36,7 @@ export type ScrapSectionState = {
   onChangeKind: (kind: ScrapKind) => void;
   onRetry: () => void; // 보고 있는 탭의 첫 페이지 다시 받기
   onLoadMore: () => void; // 보고 있는 탭의 다음 페이지 받기 (다시 시도 버튼)
+  onToggleSaved: (scrap: Scrap) => void; // 카드의 북마크를 눌렀을 때
 };
 
 type ScrapSectionProps = {
@@ -47,24 +47,16 @@ type ScrapSectionProps = {
 
 // 게시물 / 팀 탭. 두 목록은 서로 다른 API에서 오고 스크랩한 시각이 없어서 섞지 않아요
 export function ScrapSection({ scrap: state, summary, onPressScrap }: ScrapSectionProps) {
-  const { kind, lists, onChangeKind, onRetry, onLoadMore } = state;
+  const { kind, lists, onChangeKind, onRetry, onLoadMore, onToggleSaved } = state;
   const list = lists[kind];
-  // TODO: API 연결 전까지 해제한 스크랩을 화면 안에서만 기억해요
-  // 실수로 눌러도 되돌릴 수 있게 카드는 남겨 두고 북마크만 비워요
-  const [removedKeys, setRemovedKeys] = useState<string[]>([]);
 
-  const toggle = (key: string) =>
-    setRemovedKeys((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
-    );
-
-  const removedOf = (target: ScrapKind) =>
-    removedKeys.filter((key) => key.startsWith(`${target}-`)).length;
+  // 해제한 카드는 실수로 눌러도 되돌릴 수 있게 목록에 남겨 두고 개수에서만 빼요
+  const unsavedOf = (target: ScrapKind) => lists[target].items.filter((item) => !item.saved).length;
   const counts: Record<ScrapKind, number> = {
-    post: summary.competitionScrapCount - removedOf('post'),
-    team: summary.teamScrapCount - removedOf('team'),
+    post: Math.max(0, summary.competitionScrapCount - unsavedOf('post')),
+    team: Math.max(0, summary.teamScrapCount - unsavedOf('team')),
   };
-  const total = summary.scrapCount - removedKeys.length;
+  const total = Math.max(0, summary.scrapCount - unsavedOf('post') - unsavedOf('team'));
 
   return (
     <View style={S.section}>
@@ -98,18 +90,14 @@ export function ScrapSection({ scrap: state, summary, onPressScrap }: ScrapSecti
         </View>
       ) : (
         <>
-          {list.items.map((item) => {
-            const key = getScrapKey(item);
-            return (
-              <ScrapCard
-                key={key}
-                scrap={item}
-                saved={!removedKeys.includes(key)}
-                onPress={() => onPressScrap(item)}
-                onPressBookmark={() => toggle(key)}
-              />
-            );
-          })}
+          {list.items.map((item) => (
+            <ScrapCard
+              key={getScrapKey(item)}
+              scrap={item}
+              onPress={() => onPressScrap(item)}
+              onPressBookmark={() => onToggleSaved(item)}
+            />
+          ))}
           {list.loadingMore ? (
             <View style={S.footer}>
               <ActivityIndicator color={color.brand} accessibilityLabel="스크랩 더 불러오는 중" />
@@ -130,13 +118,13 @@ export function ScrapSection({ scrap: state, summary, onPressScrap }: ScrapSecti
 
 type ScrapCardProps = {
   scrap: Scrap;
-  saved: boolean;
   onPress: () => void;
   onPressBookmark: () => void;
 };
 
 // 카드 본문과 북마크를 나란히 둬서 스크린리더에서도 각각 누를 수 있어요
-function ScrapCard({ scrap, saved, onPress, onPressBookmark }: ScrapCardProps) {
+function ScrapCard({ scrap, onPress, onPressBookmark }: ScrapCardProps) {
+  const { saved } = scrap;
   const { label, title, status, closed, source } = getCardContent(scrap);
 
   return (

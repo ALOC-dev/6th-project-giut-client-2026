@@ -62,18 +62,19 @@ const teamPages = (...pages: TeamSummary[][]): InfiniteData<TeamPage> => ({
 
 describe('toPostScrap', () => {
   it('maps a scrapped competition to the post card', () => {
-    expect(toPostScrap(contest('31'))).toEqual({
+    expect(toPostScrap(contest('31'), true)).toEqual({
       kind: 'post',
       contestId: '31',
       activityType: 'HACKATHON',
       title: '공모전 31',
       org: '서울특별시',
       deadline: '2027-01-10',
+      saved: true,
     });
   });
 
   it('keeps a missing deadline as null', () => {
-    expect(toPostScrap(contest('31', null)).deadline).toBeNull();
+    expect(toPostScrap(contest('31', null), true).deadline).toBeNull();
   });
 });
 
@@ -87,6 +88,7 @@ describe('toTeamScrap', () => {
       memberCount: 2,
       capacity: 4,
       closed: false,
+      saved: true,
     });
   });
 
@@ -116,6 +118,16 @@ describe('toPostScraps / toTeamScraps', () => {
 
     expect(posts.map((scrap) => scrap.contestId)).toEqual(['1', '2']);
     expect(teams.map((scrap) => scrap.teamId)).toEqual(['1', '2']);
+  });
+
+  it('reads saved from the scrapped ids and the team scrapped flag', () => {
+    const data = competitionPages([contest('1'), contest('2')]);
+    data.pages[0].scrappedIds = ['2'];
+
+    expect(toPostScraps(data).map((scrap) => scrap.saved)).toEqual([false, true]);
+    expect(
+      toTeamScraps(teamPages([team(1, { scrapped: false }), team(2)])).map((scrap) => scrap.saved),
+    ).toEqual([false, true]);
   });
 
   it('gives an empty list before the first page arrives', () => {

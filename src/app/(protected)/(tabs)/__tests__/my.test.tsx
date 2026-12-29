@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MyPageRoute from '../my';
@@ -75,6 +75,15 @@ jest.mock('@/api/profile', () => ({
   useMyProfile: () =>
     ready({ profileCompleted: false, universityVerified: false, profile: null, summary }),
 }));
+// 북마크를 눌렀을 때 서버에 보내는 부분은 useScrapToggle 테스트에서 확인해요
+const mockToggle = jest.fn();
+let mockOnScrapFail: (scrap: { kind: 'post' | 'team' }, saved: boolean) => void = () => {};
+jest.mock('@/screens/mypage/useScrapToggle', () => ({
+  useScrapToggle: (onFail: typeof mockOnScrapFail) => {
+    mockOnScrapFail = onFail;
+    return mockToggle;
+  },
+}));
 jest.mock('@/api/portfolio', () => ({ useMyPortfolioItems: () => ready([]) }));
 jest.mock('@/api/activity-history', () => ({ useMyActivityHistories: () => ready([]) }));
 
@@ -126,5 +135,20 @@ describe('MyPageRoute scraps', () => {
     await fireEvent.press(getByText('팀 1'));
     await fireEvent.scroll(getByTestId('mypage-scroll'), nearBottom);
     expect(mockTeamScraps.fetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the pressed card to the toggle, and shows a toast when it failed', async () => {
+    const { getByRole, findByText } = await renderRoute();
+
+    await fireEvent.press(getByRole('button', { name: '데이터 공모전 스크랩 해제' }));
+    expect(mockToggle).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'post', contestId: '31' }),
+    );
+
+    await act(async () => mockOnScrapFail({ kind: 'post' }, false));
+    expect(await findByText('스크랩을 해제하지 못했어요.')).toBeTruthy();
+
+    await act(async () => mockOnScrapFail({ kind: 'team' }, false));
+    expect(await findByText('팀 저장을 해제하지 못했어요.')).toBeTruthy();
   });
 });

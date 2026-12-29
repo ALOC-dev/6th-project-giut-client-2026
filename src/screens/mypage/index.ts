@@ -26,4 +26,5 @@ export {
   type TeamScrap,
 } from './scrap';
 export { getShowcaseItems } from './showcase';
+export { useScrapToggle } from './useScrapToggle';
 export { useSectionTabs } from './useSectionTabs';

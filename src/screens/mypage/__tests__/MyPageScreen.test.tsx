@@ -44,6 +44,7 @@ const scrapState = (overrides: Partial<ScrapSectionState> = {}): ScrapSectionSta
   onChangeKind: jest.fn(),
   onRetry: jest.fn(),
   onLoadMore: jest.fn(),
+  onToggleSaved: jest.fn(),
   ...overrides,
 });
 

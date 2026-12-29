@@ -11,6 +11,7 @@ export type PostScrap = {
   title: string;
   org: string;
   deadline: string | null; // 접수 마감일이 없으면 null (상시)
+  saved: boolean; // 지금 스크랩되어 있는지. 해제해도 다시 누를 수 있게 카드는 남겨요
 };
 
 export type TeamScrap = {
@@ -21,6 +22,7 @@ export type TeamScrap = {
   memberCount: number;
   capacity: number;
   closed: boolean;
+  saved: boolean;
 };
 
 export type Scrap = PostScrap | TeamScrap;
@@ -31,7 +33,7 @@ export function getScrapKey(scrap: Scrap) {
   return scrap.kind === 'post' ? `post-${scrap.contestId}` : `team-${scrap.teamId}`;
 }
 
-export function toPostScrap(contest: Contest): PostScrap {
+export function toPostScrap(contest: Contest, saved: boolean): PostScrap {
   return {
     kind: 'post',
     contestId: contest.id,
@@ -39,6 +41,7 @@ export function toPostScrap(contest: Contest): PostScrap {
     title: contest.title,
     org: contest.org,
     deadline: contest.deadline,
+    saved,
   };
 }
 
@@ -52,6 +55,7 @@ export function toTeamScrap(team: TeamSummary): TeamScrap {
     memberCount: team.currentMemberCount,
     capacity: team.maxMemberCount,
     closed: team.status !== 'RECRUITING',
+    saved: team.scrapped,
   };
 }
 
@@ -68,7 +72,11 @@ function uniqueByKey<T extends Scrap>(scraps: T[]): T[] {
 
 // 받은 페이지를 순서대로 이어 붙인 게시물 스크랩
 export function toPostScraps(data: InfiniteData<CompetitionPage> | undefined): PostScrap[] {
-  return uniqueByKey((data?.pages ?? []).flatMap((page) => page.contests.map(toPostScrap)));
+  return uniqueByKey(
+    (data?.pages ?? []).flatMap((page) =>
+      page.contests.map((contest) => toPostScrap(contest, page.scrappedIds.includes(contest.id))),
+    ),
+  );
 }
 
 // 받은 페이지를 순서대로 이어 붙인 팀 스크랩

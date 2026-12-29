@@ -20,16 +20,17 @@ const summary: ProfileSummary = {
   collaborationCount: 0,
 };
 
-const post = (contestId: string, deadline: string | null = '2099-01-01'): Scrap => ({
+const post = (contestId: string, deadline: string | null = '2099-01-01', saved = true): Scrap => ({
   kind: 'post',
   contestId,
   activityType: 'COMPETITION',
   title: `공모전 ${contestId}`,
   org: '서울특별시',
   deadline,
+  saved,
 });
 
-const team = (teamId: string): Scrap => ({
+const team = (teamId: string, saved = true): Scrap => ({
   kind: 'team',
   teamId,
   name: `팀 ${teamId}`,
@@ -37,6 +38,7 @@ const team = (teamId: string): Scrap => ({
   memberCount: 2,
   capacity: 4,
   closed: false,
+  saved,
 });
 
 const list = (overrides: Partial<ScrapListState> = {}): ScrapListState => ({
@@ -54,6 +56,7 @@ const state = (overrides: Partial<ScrapSectionState> = {}): ScrapSectionState =>
   onChangeKind: jest.fn(),
   onRetry: jest.fn(),
   onLoadMore: jest.fn(),
+  onToggleSaved: jest.fn(),
   ...overrides,
 });
 
@@ -78,6 +81,29 @@ describe('ScrapSection', () => {
 
     await fireEvent.press(getByText('팀 15'));
     expect(onChangeKind).toHaveBeenCalledWith('team');
+  });
+
+  it('keeps an unsaved card in the list and leaves it out of the counts', async () => {
+    const onToggleSaved = jest.fn();
+    const unsaved = post('2', '2099-01-01', false);
+    const { getByText, getByRole } = await renderSection(
+      state({
+        lists: {
+          post: list({ items: [post('1'), unsaved] }),
+          team: list({ items: [team('7', false)] }),
+        },
+        onToggleSaved,
+      }),
+    );
+
+    // 게시물 1개, 팀 1개를 해제해서 45 - 2
+    expect(getByText('게시물 29')).toBeTruthy();
+    expect(getByText('팀 14')).toBeTruthy();
+    expect(getByText('43')).toBeTruthy();
+    expect(getByRole('button', { name: '공모전 1 스크랩 해제' })).toBeTruthy();
+
+    await fireEvent.press(getByRole('button', { name: '공모전 2 스크랩' }));
+    expect(onToggleSaved).toHaveBeenCalledWith(unsaved);
   });
 
   it('shows 상시 for a contest without a deadline, and 마감 for a past one', async () => {

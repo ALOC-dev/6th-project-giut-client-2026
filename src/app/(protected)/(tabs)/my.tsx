@@ -20,6 +20,7 @@ import {
   type Scrap,
   type ScrapKind,
   type ScrapListState,
+  useScrapToggle,
 } from '@/screens/mypage';
 
 function openScrap(scrap: Scrap) {
@@ -73,6 +74,12 @@ export default function MyPageRoute() {
     ],
     () => showToast('새로고침하지 못했어요.'),
   );
+  // 문구는 공모전 탭, 공모전 상세와 같아요
+  const toggleScrap = useScrapToggle((item, saved) => {
+    if (item.kind === 'post')
+      showToast(saved ? '스크랩하지 못했어요.' : '스크랩을 해제하지 못했어요.');
+    else showToast(saved ? '팀을 저장하지 못했어요.' : '팀 저장을 해제하지 못했어요.');
+  });
 
   // 프로필과 같은 규칙: 데이터가 있으면 다시 불러오다 실패해도 있던 목록을 보여줘요
   const portfolioStatus: PortfolioSectionStatus = portfolio.data
@@ -124,6 +131,7 @@ export default function MyPageRoute() {
         },
         onRetry: () => void scrapQueries[scrapKind].refetch(),
         onLoadMore: () => void scrapQueries[scrapKind].fetchNextPage(),
+        onToggleSaved: toggleScrap,
       }}
       // TODO: 메뉴 화면이 생기면 이동
       onPressMenu={() => {}}
