@@ -14,6 +14,9 @@ import type { InviteCopy, InviteView } from './teamInviteModel';
 const ART_SIZE = 270;
 const CREW_SCALE = ART_SIZE / CREW_SIZE;
 const TEXT_GAP = 20;
+// 닫기 버튼 크기와 안전 영역 아래 띄우는 거리
+const CLOSE_SIZE = 44;
+const CLOSE_TOP = 6;
 const TEXT_ENTER = { delay: 600, duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) } as const;
 
 export type TeamInviteScreenProps = {
@@ -47,7 +50,7 @@ export function TeamInviteScreen({
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel="닫기"
-        style={[styles.close, { top: insets.top + 6 }]}
+        style={[styles.close, { top: insets.top + CLOSE_TOP }]}
       >
         <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
           <Path d="M6 6l12 12M18 6L6 18" stroke={color.ink} strokeWidth={2} strokeLinecap="round" />
@@ -151,8 +154,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     zIndex: 5,
     right: space[2],
-    width: 44,
-    height: 44,
+    width: CLOSE_SIZE,
+    height: CLOSE_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -160,7 +163,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     // 닫기 버튼 줄만큼 띄워요
-    paddingTop: 50,
+    paddingTop: CLOSE_TOP + CLOSE_SIZE,
   },
   art: {
     height: ART_SIZE,
@@ -178,17 +181,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[6],
   },
   title: {
-    ...text.titleXl,
-    fontSize: 26,
-    lineHeight: 36,
-    letterSpacing: -0.8,
+    ...text.inviteTitle,
     color: color.ink,
     textAlign: 'center',
   },
   body: {
-    ...text.body,
-    fontSize: 15,
-    lineHeight: 24,
+    ...text.inviteBody,
     color: color.textMuted,
     textAlign: 'center',
     marginTop: space[3],

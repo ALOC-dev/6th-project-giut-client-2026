@@ -5,12 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GiutMark } from '@/components/brand/GiutMark';
 import { Text } from '@/components/ui';
 import { color, space } from '@/theme';
-import {
-  parseTeamInviteUrl,
-  setPendingTeamInvite,
-  toTeamInviteHref,
-  type TeamInvite,
-} from '@/utils/teamInviteLink';
+import { parseTeamInviteUrl, toTeamInviteHref, type TeamInvite } from '@/utils/teamInviteLink';
 
 // 초대 링크 주소(/teams/{teamId}/invite#token=...) 그대로 들어왔을 때
 // - 앱: 보통은 +native-intent가 초대 화면으로 바로 보내요. 해시가 빠지고 여기로 오면 앱이 받은 원래 링크에서 토큰을 다시 읽어요
@@ -23,7 +18,6 @@ export default function TeamInviteLinkRoute() {
   const invite = findInvite(params.teamId, params.token);
   if (!invite) return <Redirect href="/team-invite" />;
 
-  setPendingTeamInvite(invite);
   return <Redirect href={toTeamInviteHref(invite)} />;
 }
 

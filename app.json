@@ -28,7 +28,7 @@
             {
               "scheme": "https",
               "host": "invite.dev.giut.store",
-              "pathPrefix": "/teams/"
+              "pathPattern": "/teams/.*/invite"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
