@@ -1,17 +1,25 @@
+import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
+
+import { useMyCompetitionScraps } from '@/api';
 
 import { useMyActivityHistories } from '@/api/activity-history';
 import { useMyPortfolioItems } from '@/api/portfolio';
 import { useMyProfile } from '@/api/profile';
+import { useMyTeamScraps } from '@/api/team';
 import { ErrorView, LoadingView, useToast } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import {
   getShowcaseItems,
-  MOCK_SCRAPS,
   MyPageScreen,
+  toPostScraps,
+  toTeamScraps,
   type PortfolioItem,
   type PortfolioSectionStatus,
   type Scrap,
+  type ScrapKind,
+  type ScrapListState,
 } from '@/screens/mypage';
 
 function openScrap(scrap: Scrap) {
@@ -20,6 +28,20 @@ function openScrap(scrap: Scrap) {
   } else {
     router.push({ pathname: '/team/[id]', params: { id: scrap.teamId } });
   }
+}
+
+// 받은 데이터가 있으면 다시 불러오다 실패해도 있던 목록을 보여줘요 (포트폴리오, 활동 이력과 같은 규칙)
+function toListState<T>(
+  query: UseInfiniteQueryResult<InfiniteData<T>>,
+  items: Scrap[],
+): ScrapListState {
+  return {
+    items,
+    status: query.data ? 'ready' : query.isError ? 'error' : 'loading',
+    hasNextPage: query.hasNextPage,
+    loadingMore: query.isFetchingNextPage,
+    loadMoreError: query.isFetchNextPageError,
+  };
 }
 
 function openPortfolio(item: PortfolioItem) {
@@ -31,11 +53,24 @@ export default function MyPageRoute() {
   // 훅은 return보다 먼저 불러야 해서 프로필 확인 전에 불러요
   const portfolio = useMyPortfolioItems();
   const activity = useMyActivityHistories();
+  // 스크랩은 게시물 탭부터 보여주고, 팀 목록은 팀 탭을 처음 열 때 받아요
+  const [scrapKind, setScrapKind] = useState<ScrapKind>('post');
+  const [teamScrapOpened, setTeamScrapOpened] = useState(false);
+  const postScraps = useMyCompetitionScraps();
+  const teamScraps = useMyTeamScraps({ enabled: teamScrapOpened });
+  const scrapQueries = { post: postScraps, team: teamScraps };
 
-  // 당겨서 새로고침: 내 프로필, 내 포트폴리오, 내 활동 이력을 다시 받아요
+  // 당겨서 새로고침: 내 프로필, 내 포트폴리오, 내 활동 이력, 스크랩을 다시 받아요
+  // 팀 스크랩은 팀 탭을 연 적이 있을 때만 다시 받아요
   const { show: showToast, props: toastProps } = useToast();
   const { refreshing, onRefresh } = usePullToRefresh(
-    [refetch, portfolio.refetch, activity.refetch],
+    [
+      refetch,
+      portfolio.refetch,
+      activity.refetch,
+      postScraps.refetch,
+      () => (teamScrapOpened ? teamScraps.refetch() : Promise.resolve({ isError: false })),
+    ],
     () => showToast('새로고침하지 못했어요.'),
   );
 
@@ -77,8 +112,19 @@ export default function MyPageRoute() {
       activityHistories={activity.data ?? []}
       activityStatus={activityStatus}
       onRetryActivity={() => void activity.refetch()}
-      // TODO: 스크랩 목록 API 연결 (이번 범위 밖)
-      scraps={MOCK_SCRAPS}
+      scrap={{
+        kind: scrapKind,
+        lists: {
+          post: toListState(postScraps, toPostScraps(postScraps.data)),
+          team: toListState(teamScraps, toTeamScraps(teamScraps.data)),
+        },
+        onChangeKind: (kind) => {
+          setScrapKind(kind);
+          if (kind === 'team') setTeamScrapOpened(true);
+        },
+        onRetry: () => void scrapQueries[scrapKind].refetch(),
+        onLoadMore: () => void scrapQueries[scrapKind].fetchNextPage(),
+      }}
       // TODO: 메뉴 화면이 생기면 이동
       onPressMenu={() => {}}
       onPressCreateProfile={() => router.push('/profile-create')}

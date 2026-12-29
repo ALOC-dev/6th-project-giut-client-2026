@@ -1,4 +1,3 @@
-export { MOCK_SCRAPS } from './mocks';
 export { ActivityHistorySection } from './ActivityHistorySection';
 export { MyPageScreen } from './MyPageScreen';
 export { getPrimaryRoleKey, getRoleKey } from './myProfile';
@@ -14,6 +13,7 @@ export type {
   ProfileTagType,
 } from './myProfile';
 export { PortfolioSection, type PortfolioSectionStatus } from './PortfolioSection';
+export { ScrapSection, type ScrapListState, type ScrapSectionState } from './ScrapSection';
 export {
   getScrapKey,
   toPostScrap,
