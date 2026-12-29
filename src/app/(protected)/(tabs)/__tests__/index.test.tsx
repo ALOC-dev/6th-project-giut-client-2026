@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { createRecommendationMocks } from '@/screens/recommendation';
+import type { Contest } from '@/screens/contests/contest';
 
 import HomeRoute from '../index';
 
@@ -20,8 +20,7 @@ let mockInterests: { selectedTagIds: number[] } | undefined;
 const mockSave = jest.fn();
 
 const mockRecommended = {
-  data: undefined as
-    { pages: { contests: ReturnType<typeof createRecommendationMocks> }[] } | undefined,
+  data: undefined as { pages: { contests: Contest[] }[] } | undefined,
   isError: false,
   refetch: jest.fn(),
 };
@@ -38,6 +37,21 @@ jest.mock('@/api/profile', () => ({
   }),
   useUpdateMyInterests: () => ({ mutate: mockSave, isPending: false }),
 }));
+
+const contestOf = (n: number): Contest => ({
+  id: String(n),
+  org: '서울특별시',
+  title: `추천 공모전 ${n}`,
+  deadline: '2099-01-01',
+  category: 'AI_DATA',
+  activityType: 'COMPETITION',
+  status: 'OPEN',
+  teamCount: 0,
+  views: 1000 + n,
+  scraps: 10 + n,
+  activityFrom: null,
+  activityTo: null,
+});
 
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -84,7 +98,7 @@ describe('HomeRoute interest banner', () => {
 describe('HomeRoute recommendations', () => {
   it('shows the first three recommendations across the received pages', async () => {
     mockInterests = { selectedTagIds: [3] };
-    const contests = createRecommendationMocks().slice(0, 4);
+    const contests = [1, 2, 3, 4].map(contestOf);
     mockRecommended.data = {
       pages: [{ contests: contests.slice(0, 2) }, { contests: contests.slice(2) }],
     };

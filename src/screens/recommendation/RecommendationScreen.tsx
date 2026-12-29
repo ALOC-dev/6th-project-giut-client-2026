@@ -1,15 +1,22 @@
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
 import { ContestCard } from '@/components/contests/ContestCard';
 import { DetailHeader } from '@/components/header/DetailHeader';
-import { Text } from '@/components/ui';
+import { ErrorView, LoadingView, Text } from '@/components/ui';
 import type { Contest } from '@/screens/contests/contest';
 import { color, radius, space } from '@/theme';
 
 type RecommendationScreenProps = {
   userName?: string; // 프로필이 없으면 undefined
-  contests: Contest[]; // 추천 순서대로 전체
+  // 추천 순서대로 받은 페이지를 이어 붙인 것. 아직 못 받았으면 undefined
+  contests: Contest[] | undefined;
+  isError: boolean; // 첫 페이지 받기에 실패했는지
+  onRetry: () => void;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  loadMoreError: boolean; // 다음 페이지 받기에 실패했는지
+  onLoadMore: () => void;
   onPressContest: (contest: Contest) => void;
 };
 
@@ -17,6 +24,12 @@ type RecommendationScreenProps = {
 export function RecommendationScreen({
   userName,
   contests,
+  isError,
+  onRetry,
+  hasNextPage,
+  isFetchingNextPage,
+  loadMoreError,
+  onLoadMore,
   onPressContest,
 }: RecommendationScreenProps) {
   // TODO: 스크랩 API 연결 전까지 홈 추천 섹션처럼 화면 안에서만 저장 상태를 기억해요
@@ -24,7 +37,7 @@ export function RecommendationScreen({
 
   const displayedContests = useMemo(
     () =>
-      contests.map((contest) =>
+      (contests ?? []).map((contest) =>
         savedIds.has(contest.id) ? { ...contest, scraps: contest.scraps + 1 } : contest,
       ),
     [contests, savedIds],
@@ -40,10 +53,29 @@ export function RecommendationScreen({
     });
   }, []);
 
+  // 처음 받는 중이거나 실패했을 때 (마감 임박 더보기와 같은 방식)
+  if (!contests) {
+    return (
+      <View style={S.screen}>
+        <DetailHeader background="surface" />
+        {isError ? (
+          <ErrorView
+            title="추천 공모전을 불러오지 못했어요"
+            onRetry={onRetry}
+            retryAccessibilityLabel="추천 공모전 다시 불러오기"
+          />
+        ) : (
+          <LoadingView accessibilityLabel="추천 공모전 불러오는 중" />
+        )}
+      </View>
+    );
+  }
+
   return (
     <View style={S.screen}>
       <DetailHeader background="surface" />
       <FlatList
+        testID="recommendation-list"
         data={displayedContests}
         keyExtractor={(contest) => contest.id}
         contentContainerStyle={S.list}
@@ -59,6 +91,25 @@ export function RecommendationScreen({
             </Text>
           </View>
         }
+        ListFooterComponent={
+          isFetchingNextPage ? (
+            <View style={S.footer}>
+              <ActivityIndicator color={color.brand} accessibilityLabel="더 불러오는 중" />
+            </View>
+          ) : loadMoreError ? (
+            <ErrorView
+              variant="section"
+              title="더 불러오지 못했어요"
+              onRetry={onLoadMore}
+              retryAccessibilityLabel="추천 공모전 더 불러오기"
+            />
+          ) : undefined
+        }
+        onEndReached={() => {
+          // 실패한 뒤에는 끝에 머물러 있어도 실패 요청을 되풀이하지 않게, 다시 시도 버튼으로만 받아요
+          if (hasNextPage && !isFetchingNextPage && !loadMoreError) onLoadMore();
+        }}
+        onEndReachedThreshold={0.5}
         // 시안처럼 공모전마다 테두리가 있는 카드로 감싸요
         renderItem={({ item, index }) => (
           <View style={S.card}>
@@ -102,5 +153,8 @@ const S = StyleSheet.create({
   empty: {
     paddingVertical: space[8],
     alignItems: 'center',
+  },
+  footer: {
+    paddingVertical: space[4],
   },
 });

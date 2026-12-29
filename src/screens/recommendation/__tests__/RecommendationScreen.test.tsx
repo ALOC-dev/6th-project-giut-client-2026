@@ -1,8 +1,9 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import type { Contest } from '@/screens/contests/contest';
+
 import { RecommendationScreen } from '../RecommendationScreen';
-import { createRecommendationMocks, getRecommendedContests } from '../recommendations';
 
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
@@ -13,7 +14,22 @@ const SAFE_AREA = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-const contests = getRecommendedContests(createRecommendationMocks());
+const contestOf = (n: number): Contest => ({
+  id: String(n),
+  org: '서울특별시',
+  title: `추천 공모전 ${n}`,
+  deadline: '2099-01-01',
+  category: 'AI_DATA',
+  activityType: 'COMPETITION',
+  status: 'OPEN',
+  teamCount: 0,
+  views: 1000 + n,
+  scraps: 10 + n,
+  activityFrom: null,
+  activityTo: null,
+});
+
+const contests = [1, 2, 3, 4].map(contestOf);
 
 const renderScreen = (props: Partial<Parameters<typeof RecommendationScreen>[0]> = {}) =>
   render(
@@ -21,6 +37,12 @@ const renderScreen = (props: Partial<Parameters<typeof RecommendationScreen>[0]>
       <RecommendationScreen
         userName="김민재"
         contests={contests}
+        isError={false}
+        onRetry={jest.fn()}
+        hasNextPage={false}
+        isFetchingNextPage={false}
+        loadMoreError={false}
+        onLoadMore={jest.fn()}
         onPressContest={jest.fn()}
         {...props}
       />
@@ -72,5 +94,83 @@ describe('RecommendationScreen', () => {
     const { getByText } = await renderScreen({ contests: [] });
 
     expect(getByText('김민재님을 위한 공모전이 아직 없어요')).toBeTruthy();
+  });
+
+  it('shows loading, then a retry button when the first page failed', async () => {
+    const onRetry = jest.fn();
+    const { getByLabelText, rerender, getByRole } = await renderScreen({ contests: undefined });
+    expect(getByLabelText('추천 공모전 불러오는 중')).toBeTruthy();
+
+    await rerender(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <RecommendationScreen
+          contests={undefined}
+          isError
+          onRetry={onRetry}
+          hasNextPage={false}
+          isFetchingNextPage={false}
+          loadMoreError={false}
+          onLoadMore={jest.fn()}
+          onPressContest={jest.fn()}
+        />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(getByRole('button', { name: '추천 공모전 다시 불러오기' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads the next page at the end, but not while loading or after a failure', async () => {
+    const onLoadMore = jest.fn();
+    const { getByTestId, rerender } = await renderScreen({ hasNextPage: true, onLoadMore });
+
+    await fireEvent(getByTestId('recommendation-list'), 'endReached');
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+    for (const blocked of [
+      { isFetchingNextPage: true, loadMoreError: false },
+      { isFetchingNextPage: false, loadMoreError: true },
+    ]) {
+      await rerender(
+        <SafeAreaProvider initialMetrics={SAFE_AREA}>
+          <RecommendationScreen
+            contests={contests}
+            isError={false}
+            onRetry={jest.fn()}
+            hasNextPage
+            onLoadMore={onLoadMore}
+            onPressContest={jest.fn()}
+            {...blocked}
+          />
+        </SafeAreaProvider>,
+      );
+      await fireEvent(getByTestId('recommendation-list'), 'endReached');
+    }
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a spinner while loading more, and a retry button when it failed', async () => {
+    const onLoadMore = jest.fn();
+    const { getByLabelText, getByRole, rerender } = await renderScreen({
+      hasNextPage: true,
+      isFetchingNextPage: true,
+    });
+    expect(getByLabelText('더 불러오는 중')).toBeTruthy();
+
+    await rerender(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <RecommendationScreen
+          contests={contests}
+          isError={false}
+          onRetry={jest.fn()}
+          hasNextPage
+          isFetchingNextPage={false}
+          loadMoreError
+          onLoadMore={onLoadMore}
+          onPressContest={jest.fn()}
+        />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(getByRole('button', { name: '추천 공모전 더 불러오기' }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 });

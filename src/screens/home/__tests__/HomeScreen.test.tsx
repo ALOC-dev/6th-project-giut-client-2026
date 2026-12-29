@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { createRecommendationMocks, getRecommendedContests } from '@/screens/recommendation';
+import type { Contest } from '@/screens/contests/contest';
 import { color } from '@/theme';
 
 import { HomeScreen } from '../HomeScreen';
@@ -9,6 +9,21 @@ import { HomeScreen } from '../HomeScreen';
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
+
+const contestOf = (n: number): Contest => ({
+  id: String(n),
+  org: '서울특별시',
+  title: `추천 공모전 ${n}`,
+  deadline: '2099-01-01',
+  category: 'AI_DATA',
+  activityType: 'COMPETITION',
+  status: 'OPEN',
+  teamCount: 0,
+  views: 1000 + n,
+  scraps: 10 + n,
+  activityFrom: null,
+  activityTo: null,
+});
 
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -106,7 +121,7 @@ describe('HomeScreen', () => {
   });
 
   it('shows only the first three recommendations', async () => {
-    const recommended = getRecommendedContests(createRecommendationMocks());
+    const recommended = [1, 2, 3, 4].map(contestOf);
     const { getByText, queryByText } = await render(
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
