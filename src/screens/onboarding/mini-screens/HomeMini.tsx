@@ -121,7 +121,7 @@ export function HomeMini({
           </View>
         </View>
 
-        {h2Row('이번 주 마감', '더보기 ›', { pt: 4, pb: 10 })}
+        {h2Row('일주일 내 마감', '더보기 ›', { pt: 4, pb: 10 })}
         <View
           style={s({
             marginHorizontal: 16,

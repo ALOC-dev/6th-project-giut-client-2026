@@ -10,6 +10,7 @@ import { useAcceptTeamInvite, useTeamInvitePreview } from '@/api/team';
 import { getAccessToken, restoreAuthSession } from '@/auth';
 import { LoadingView } from '@/components/ui';
 import { LoginSheet, useSocialLogin } from '@/screens/onboarding';
+import { clearRecentSearches } from '@/screens/search/recentSearches';
 import {
   getInviteCopy,
   getInviteErrorMessage,
@@ -82,8 +83,9 @@ export default function TeamInviteRoute() {
   );
 
   const handleLoggedIn = useCallback(() => {
-    // 이전에 로그인했던 사람의 데이터가 남아 있지 않게 비워요
+    // 이전에 로그인했던 사람의 데이터가 남아 있지 않게 비워요 (최근 검색어도 함께, 실패해도 이어가요)
     clearQueryCache();
+    void clearRecentSearches().catch(() => undefined);
     resetAccept();
     setSheetOpen(false);
     setAuth('in');

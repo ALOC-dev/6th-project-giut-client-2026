@@ -103,6 +103,15 @@ export type TeamScrapResponse = {
 
 export type TeamMeetingTimeSlot = 'MORNING' | 'AFTERNOON' | 'EVENING';
 
+export type TeamDayOfWeek =
+  'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+
+/** 요일 하나에 회의할 수 있는 시간대. */
+export type TeamMeetingAvailability = {
+  dayOfWeek: TeamDayOfWeek;
+  timeSlots: TeamMeetingTimeSlot[];
+};
+
 export type TeamApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
 
 export type TeamApplicationAnswerRequest = {
@@ -116,6 +125,7 @@ export type ApplyTeamRequest = {
   answers: TeamApplicationAnswerRequest[];
   weeklyAvailableHours?: number;
   meetingTimeSlots?: TeamMeetingTimeSlot[];
+  meetingAvailability?: TeamMeetingAvailability[];
 };
 
 export type TeamApplicationAnswer = {
@@ -139,6 +149,8 @@ export type TeamApplication = {
   answers: TeamApplicationAnswer[];
   weeklyAvailableHours: number | null;
   meetingTimeSlots: TeamMeetingTimeSlot[];
+  /** 요일 정보가 없는 예전 지원서는 빈 배열이에요. */
+  meetingAvailability: TeamMeetingAvailability[];
 };
 
 export type TeamMemberRole = 'LEADER' | 'MEMBER';

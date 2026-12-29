@@ -1,7 +1,12 @@
 import type { CreatePortfolioItemRequest } from '@/api/portfolio';
-import type { ProfileTag } from '@/api/profile';
+import type { PortfolioItem, ProfileTag } from '@/api/profile';
 // 화면 전체를 불러오지 않도록 index 대신 파일에서 바로 가져와요
-import type { RoleSelection } from '@/screens/profile-edit/roles';
+import {
+  MAX_DETAIL_ROLES,
+  ROLE_KEYS,
+  type RoleOptions,
+  type RoleSelection,
+} from '@/screens/profile-edit/roles';
 
 // 포트폴리오 추가(나중에 수정) 화면의 입력 규칙
 export const MAX_PHOTOS = 3; // 서버 제한
@@ -18,7 +23,9 @@ export type Participation = 'SOLO' | 'TEAM';
 
 // 화면에서 입력 중인 값
 export type PortfolioForm = {
-  photos: string[]; // 고른 사진 (휴대폰 안의 경로). 첫 번째가 카드 대표 사진
+  // 사진. 첫 번째가 카드 대표 사진
+  // 새로 고른 사진은 휴대폰 안의 경로, 수정할 때 원래 있던 사진은 이미 올린 주소(https)예요
+  photos: string[];
   title: string;
   startDate: string | null; // 'YYYY-MM-DD'
   endDate: string | null; // 'YYYY-MM-DD'. 진행 중이면 null
@@ -46,6 +53,46 @@ export function createEmptyPortfolioForm(): PortfolioForm {
     description: '',
     links: [''],
   };
+}
+
+// 수정 화면의 처음 상태. 서버에 저장된 포트폴리오를 입력 폼 값으로 바꿔요
+// roleOptions: 서버의 큰 역할별 세부 역할. 세부 역할이 속한 큰 역할을 펼친 채로 시작해요
+export function toPortfolioForm(item: PortfolioItem, roleOptions: RoleOptions): PortfolioForm {
+  const roles = item.roles.map(({ code }) => code).slice(0, MAX_DETAIL_ROLES);
+  const isTeam = item.teamSize !== null && item.teamSize >= MIN_TEAM_SIZE;
+  return {
+    photos: item.imageUrls.slice(0, MAX_PHOTOS),
+    title: item.title,
+    startDate: item.projectStartDate,
+    endDate: item.projectEndDate,
+    // 시작일만 있고 종료일이 없으면 진행 중으로 저장한 거예요
+    ongoing: item.projectStartDate !== null && item.projectEndDate === null,
+    participation: isTeam ? 'TEAM' : 'SOLO',
+    // 개인이면 팀으로 바꿨을 때 보일 기본 인원을 둬요
+    teamSize: isTeam
+      ? Math.min(item.teamSize ?? DEFAULT_TEAM_SIZE, MAX_TEAM_SIZE)
+      : DEFAULT_TEAM_SIZE,
+    roleSelection: {
+      primaryKeys: ROLE_KEYS.filter((key) =>
+        roleOptions[key].some(({ code }) => roles.includes(code)),
+      ),
+      roles,
+    },
+    skills: item.skillTags.slice(0, MAX_PORTFOLIO_SKILLS),
+    description: item.markdownContent,
+    // 링크가 없으면 빈 입력칸 하나로 시작해요 (추가 화면과 같아요)
+    links: item.links.length > 0 ? item.links.slice(0, MAX_LINKS) : [''],
+  };
+}
+
+// 수정 화면에서 바뀐 게 있는지 (수정 완료 버튼, 나가기 확인 창에 써요)
+export function isPortfolioFormChanged(initial: PortfolioForm, form: PortfolioForm) {
+  return JSON.stringify(initial) !== JSON.stringify(form);
+}
+
+// 이미 올린 사진인지 (수정할 때 원래 있던 사진). 이런 사진은 다시 올리지 않아요
+export function isUploadedPhoto(photo: string) {
+  return /^https?:\/\//i.test(photo);
 }
 
 // 나가기 확인 창을 띄울지. 무언가 하나라도 입력했으면 true

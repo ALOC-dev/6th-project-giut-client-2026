@@ -3,10 +3,12 @@ import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
 
 import {
   formatAppliedAt,
+  isCompetitionOver,
   toApplicants,
   toApplicationCard,
   toAvailableCells,
   toMembers,
+  toMyTeamCompetitionIds,
   toMyTeamList,
 } from '../myTeamModel';
 
@@ -50,6 +52,10 @@ const application: MyTeamApplication = {
   ],
   weeklyAvailableHours: 10,
   meetingTimeSlots: ['EVENING', 'MORNING'],
+  meetingAvailability: [
+    { dayOfWeek: 'MONDAY', timeSlots: ['MORNING'] },
+    { dayOfWeek: 'FRIDAY', timeSlots: ['MORNING', 'EVENING'] },
+  ],
   team: {
     name: '디자인팀',
     status: 'RECRUITING',
@@ -106,8 +112,60 @@ describe('toMyTeamList', () => {
   });
 });
 
+describe('hiding teams of finished competitions', () => {
+  const otherTeam: MyTeam = { ...myTeam, teamId: 4, competitionId: 12, myRole: 'MEMBER' };
+
+  it('collects the competitions of my teams and pending applications once', () => {
+    expect(
+      toMyTeamCompetitionIds(
+        [myTeam, { ...myTeam, teamId: 3 }, otherTeam],
+        [application, { ...application, applicationId: 10, status: 'REJECTED', team: null }],
+      ),
+    ).toEqual([10, 11, 12]);
+  });
+
+  it('treats a competition as over only after its deadline or when it is gone', () => {
+    expect(
+      isCompetitionOver(
+        { competitionId: 10, found: true, applicationEndAt: '2026-12-27T11:59:59Z' },
+        NOW,
+      ),
+    ).toBe(true);
+    expect(
+      isCompetitionOver(
+        { competitionId: 10, found: true, applicationEndAt: '2026-12-27T12:00:01Z' },
+        NOW,
+      ),
+    ).toBe(false);
+    expect(isCompetitionOver({ competitionId: 10, found: false }, NOW)).toBe(true);
+    // 마감일이 없거나, 아직 못 받았거나 받지 못한 공모전은 보여줘요
+    expect(isCompetitionOver({ competitionId: 10, found: true, applicationEndAt: null }, NOW)).toBe(
+      false,
+    );
+    expect(isCompetitionOver(undefined, NOW)).toBe(false);
+  });
+
+  it('drops my teams and pending applications of finished competitions', () => {
+    const teams = toMyTeamList([myTeam, otherTeam], [application], new Set([10, 11]));
+
+    expect(teams.map((team) => team.id)).toEqual(['4']);
+  });
+});
+
 describe('toAvailableCells', () => {
-  it('fills every day of each picked time of day', () => {
+  it('fills only the times picked for each day', () => {
+    expect(
+      toAvailableCells(
+        ['MORNING', 'EVENING'],
+        [
+          { dayOfWeek: 'SUNDAY', timeSlots: ['EVENING'] },
+          { dayOfWeek: 'MONDAY', timeSlots: ['MORNING', 'AFTERNOON'] },
+        ],
+      ),
+    ).toEqual([0, 7, 20]);
+  });
+
+  it('fills every day of each picked time of day for an application without days', () => {
     expect(toAvailableCells([])).toEqual([]);
     expect(toAvailableCells(['EVENING', 'MORNING', 'MORNING'])).toEqual([
       0, 1, 2, 3, 4, 5, 6, 14, 15, 16, 17, 18, 19, 20,
@@ -122,7 +180,7 @@ describe('toApplicationCard', () => {
       position: 'UI/UX 디자이너',
       field: '디자인',
       hours: 10,
-      availableSlots: toAvailableCells(['MORNING', 'EVENING']),
+      availableSlots: [0, 4, 18],
       answers: [
         { tag: '팀장 질문 1', question: '이유', answer: '좋아서요' },
         { tag: '팀장 질문 2', question: '경험', answer: '있어요' },
@@ -132,7 +190,13 @@ describe('toApplicationCard', () => {
 
   it('falls back to the role code and keeps missing hours empty', () => {
     const card = toApplicationCard(
-      { ...application, roleCode: 'NEW_ROLE', weeklyAvailableHours: null, meetingTimeSlots: [] },
+      {
+        ...application,
+        roleCode: 'NEW_ROLE',
+        weeklyAvailableHours: null,
+        meetingTimeSlots: [],
+        meetingAvailability: [],
+      },
       '루매',
       roles,
     );

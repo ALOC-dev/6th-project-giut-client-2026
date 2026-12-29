@@ -9,6 +9,7 @@ import type { ContestDetailView, ParticipationType } from '@/screens/contests/co
 
 import { apiClient } from './client';
 import { emitCompetitionChange } from './competitionEvents';
+import { getApiErrorStatus } from './errors';
 
 export const COMPETITION_PAGE_SIZE = 20;
 
@@ -170,6 +171,27 @@ export async function getCompetitionDetail(competitionId: string, signal?: Abort
   return detail;
 }
 
+/** 공모전 접수 마감 시각. 공모전이 지워져 서버에 없으면 found가 false예요. */
+export type CompetitionSchedule = { competitionId: number } & (
+  { found: true; applicationEndAt: string | null } | { found: false }
+);
+
+export async function getCompetitionSchedule(
+  competitionId: number,
+  signal?: AbortSignal,
+): Promise<CompetitionSchedule> {
+  try {
+    const response = await apiClient.get<PublicCompetitionDetailResponse>(
+      `/api/competitions/${competitionId}`,
+      { signal },
+    );
+    return { competitionId, found: true, applicationEndAt: response.data.applicationEndAt };
+  } catch (error) {
+    if (getApiErrorStatus(error) === 404) return { competitionId, found: false };
+    throw error;
+  }
+}
+
 type CompetitionScrapResponse = {
   competitionId: number;
   scrapped: boolean;
@@ -187,6 +209,17 @@ export async function setCompetitionScrap(
   return response.data.scrapped;
 }
 
+const toCompetitionPage = (data: PublicCompetitionListResponse): CompetitionPage => ({
+  contests: data.competitions.map(toContest),
+  scrappedIds: data.competitions
+    .filter((competition) => competition.scrapped)
+    .map((competition) => String(competition.id)),
+  page: data.page,
+  totalElements: data.totalElements,
+  totalPages: data.totalPages,
+  hasNext: data.hasNext,
+});
+
 export async function getCompetitions({
   page = 0,
   size = COMPETITION_PAGE_SIZE,
@@ -197,15 +230,35 @@ export async function getCompetitions({
     params: { page, size, ...params },
     signal,
   });
+  return toCompetitionPage(response.data);
+}
 
-  return {
-    contests: response.data.competitions.map(toContest),
-    scrappedIds: response.data.competitions
-      .filter((competition) => competition.scrapped)
-      .map((competition) => String(competition.id)),
-    page: response.data.page,
-    totalElements: response.data.totalElements,
-    totalPages: response.data.totalPages,
-    hasNext: response.data.hasNext,
-  };
+// 인기 공모전 상위 5개 (조회수와 스크랩 수 점수 순, 서버가 10분마다 갱신)
+export async function getTopCompetitions(signal?: AbortSignal) {
+  const response = await apiClient.get<PublicCompetitionResponse[]>('/api/competitions/top5', {
+    signal,
+  });
+  return response.data.map(toContest);
+}
+
+export type ClosingSoonParams = {
+  page?: number;
+  size?: number;
+  category?: Category;
+  signal?: AbortSignal;
+};
+
+// 마감 임박 공모전
+// 모집 중이고 지금부터 7일 안에 마감되는 공모전을 마감이 가까운 순서로 줘요 (달력상 이번 주가 아니에요)
+export async function getClosingSoonCompetitions({
+  page = 0,
+  size = COMPETITION_PAGE_SIZE,
+  signal,
+  ...params
+}: ClosingSoonParams = {}): Promise<CompetitionPage> {
+  const response = await apiClient.get<PublicCompetitionListResponse>(
+    '/api/competitions/closing-soon',
+    { params: { page, size, ...params }, signal },
+  );
+  return toCompetitionPage(response.data);
 }

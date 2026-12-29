@@ -6,6 +6,9 @@ import { color, radius, role, space } from '@/theme';
 
 import { styles as cardStyles } from './TeamCards.styles';
 
+// 버튼 높이. 누르는 영역은 Press의 touchSize로 44까지 넓혀요 (버튼 너비는 44 이상이에요)
+const ACTION_HEIGHT = 32;
+
 export type InviteRoleOption = {
   roleCode: string;
   label: string;
@@ -32,7 +35,7 @@ export function InviteLinkSection({
     <View style={cardStyles.detailSection}>
       <Text variant="titleMd">초대 링크</Text>
       <Text variant="caption" color="textMuted" style={styles.description}>
-        링크 하나로 한 명이 바로 합류해요. 만든 뒤 24시간 동안 쓸 수 있어요.
+        링크 하나로 한 명이 바로 합류해요. 만들면 바로 복사되고, 24시간 동안 쓸 수 있어요.
       </Text>
 
       {!recruiting ? (
@@ -61,6 +64,7 @@ export function InviteLinkSection({
                 <Press
                   onPress={() => onCreate(option.roleCode)}
                   disabled={busy}
+                  touchSize={ACTION_HEIGHT}
                   accessibilityRole="button"
                   accessibilityLabel={`${option.label} 초대 링크 만들기`}
                   accessibilityState={{ disabled: busy, busy: creating }}
@@ -111,7 +115,7 @@ const styles = StyleSheet.create({
   copy: { flex: 1, gap: space[0.5] },
   action: {
     minWidth: 44,
-    height: 32,
+    height: ACTION_HEIGHT,
     paddingHorizontal: space[2.5],
     alignItems: 'center',
     justifyContent: 'center',

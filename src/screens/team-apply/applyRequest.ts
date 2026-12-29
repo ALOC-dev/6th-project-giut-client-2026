@@ -1,4 +1,10 @@
-import type { ApplyTeamRequest, TeamDetail, TeamMeetingTimeSlot } from '@/api/team';
+import type {
+  ApplyTeamRequest,
+  TeamDayOfWeek,
+  TeamDetail,
+  TeamMeetingAvailability,
+  TeamMeetingTimeSlot,
+} from '@/api/team';
 import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
 import { ROLE_LABEL, type RoleKey } from '@/screens/teams/team';
 
@@ -13,6 +19,17 @@ import {
 const FALLBACK_ROLE: RoleKey = 'dev';
 
 const MEETING_TIME_SLOTS: TeamMeetingTimeSlot[] = ['MORNING', 'AFTERNOON', 'EVENING'];
+
+/** 회의 시간표의 열 순서(월~일)와 같아요. */
+const MEETING_DAYS: TeamDayOfWeek[] = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+];
 
 export function toApplyTeam(detail: TeamDetail, roles: RoleLookup): ApplyTeam {
   const teamId = String(detail.teamId);
@@ -63,6 +80,17 @@ export function toMeetingTimeSlots(availableSlots: number[]): TeamMeetingTimeSlo
   return MEETING_TIME_SLOTS.filter((_, row) => rows.has(row));
 }
 
+/** 시간표에서 고른 칸을 요일별 시간대로 묶어요. 고른 칸이 없는 요일은 빼요. */
+export function toMeetingAvailability(availableSlots: number[]): TeamMeetingAvailability[] {
+  const picked = new Set(availableSlots);
+  return MEETING_DAYS.flatMap((dayOfWeek, column) => {
+    const timeSlots = MEETING_TIME_SLOTS.filter((_, row) =>
+      picked.has(row * APPLY_DAYS.length + column),
+    );
+    return timeSlots.length > 0 ? [{ dayOfWeek, timeSlots }] : [];
+  });
+}
+
 export function toApplyTeamRequest(
   draft: TeamApplyDraft,
   team: ApplyTeam,
@@ -79,5 +107,6 @@ export function toApplyTeamRequest(
     }),
     weeklyAvailableHours: draft.hours,
     meetingTimeSlots: toMeetingTimeSlots(draft.availableSlots),
+    meetingAvailability: toMeetingAvailability(draft.availableSlots),
   };
 }

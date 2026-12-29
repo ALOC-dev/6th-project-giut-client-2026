@@ -1,3 +1,5 @@
+import type { PortfolioItem } from '@/api/profile';
+
 import {
   addLinkField,
   addPhotos,
@@ -7,6 +9,8 @@ import {
   changeTeamSize,
   createEmptyPortfolioForm,
   hasPortfolioInput,
+  isPortfolioFormChanged,
+  isUploadedPhoto,
   isValidLink,
   MAX_CAPTION_LENGTH,
   MAX_LINKS,
@@ -16,6 +20,7 @@ import {
   toCaption,
   toCreatePortfolioItemRequest,
   toggleOngoing,
+  toPortfolioForm,
   type PortfolioForm,
 } from '../portfolioForm';
 
@@ -246,5 +251,121 @@ describe('toCreatePortfolioItemRequest', () => {
     // 진행 중을 켠 뒤에 남아 있는 종료일이 있어도 보내지 않아요
     const request = toCreatePortfolioItemRequest(filledForm({ ongoing: true }), []);
     expect(request.projectEndDate).toBeNull();
+  });
+});
+
+describe('toPortfolioForm', () => {
+  const roleOptions = {
+    dev: [
+      { code: 'FRONTEND_DEVELOPER', name: '프론트엔드' },
+      { code: 'BACKEND_DEVELOPER', name: '백엔드' },
+    ],
+    design: [{ code: 'UX_DESIGNER', name: 'UX 디자이너' }],
+    plan: [{ code: 'PROJECT_MANAGER', name: 'PM' }],
+    mkt: [],
+  };
+  const saved: PortfolioItem = {
+    id: 7,
+    imageUrl: 'https://cdn.giut.store/portfolio/a.jpg',
+    imageUrls: ['https://cdn.giut.store/portfolio/a.jpg', 'https://cdn.giut.store/portfolio/b.jpg'],
+    title: '기웃',
+    caption: '팀 매칭 앱',
+    projectStartDate: '2026-03-01',
+    projectEndDate: '2026-06-30',
+    teamSize: 5,
+    roles: [
+      { code: 'UX_DESIGNER', name: 'UX 디자이너' },
+      { code: 'FRONTEND_DEVELOPER', name: '프론트엔드' },
+    ],
+    markdownContent: '팀 매칭 앱을 만들었다.\n결과도 좋았다.',
+    skillTags: [{ id: 3, type: 'SKILL', name: 'React Native' }],
+    links: ['https://github.com/giut'],
+    showcaseOrder: 1,
+    representative: true,
+  };
+
+  it('fills the form with the saved portfolio', () => {
+    expect(toPortfolioForm(saved, roleOptions)).toEqual({
+      photos: saved.imageUrls,
+      title: '기웃',
+      startDate: '2026-03-01',
+      endDate: '2026-06-30',
+      ongoing: false,
+      participation: 'TEAM',
+      teamSize: 5,
+      // 세부 역할이 속한 큰 역할을 펼쳐요 (순서는 큰 역할 순서, 세부 역할은 고른 순서)
+      roleSelection: {
+        primaryKeys: ['dev', 'design'],
+        roles: ['UX_DESIGNER', 'FRONTEND_DEVELOPER'],
+      },
+      skills: saved.skillTags,
+      description: saved.markdownContent,
+      links: ['https://github.com/giut'],
+    });
+  });
+
+  it('reads a start date without an end date as ongoing', () => {
+    const form = toPortfolioForm({ ...saved, projectEndDate: null }, roleOptions);
+    expect(form).toMatchObject({ ongoing: true, endDate: null });
+  });
+
+  it('is not ongoing when there are no dates at all', () => {
+    const form = toPortfolioForm(
+      { ...saved, projectStartDate: null, projectEndDate: null },
+      roleOptions,
+    );
+    expect(form.ongoing).toBe(false);
+  });
+
+  it.each([
+    ['one', 1],
+    ['no', null],
+  ])(
+    'reads a team size of %s as working alone, with the default team size ready',
+    (_, teamSize) => {
+      const form = toPortfolioForm({ ...saved, teamSize }, roleOptions);
+      expect(form).toMatchObject({ participation: 'SOLO', teamSize: 4 });
+    },
+  );
+
+  it('starts with one empty link field when there are no links', () => {
+    expect(toPortfolioForm({ ...saved, links: [] }, roleOptions).links).toEqual(['']);
+  });
+
+  it('keeps everything when saved again without changes', () => {
+    // 수정은 전체를 바꿔서, 여기서 빠지는 값이 있으면 저장할 때 지워져요
+    const request = toCreatePortfolioItemRequest(
+      toPortfolioForm(saved, roleOptions),
+      saved.imageUrls,
+    );
+    expect(request).toEqual({
+      imageUrls: saved.imageUrls,
+      title: '기웃',
+      caption: '팀 매칭 앱을 만들었다. 결과도 좋았다.',
+      projectStartDate: '2026-03-01',
+      projectEndDate: '2026-06-30',
+      teamSize: 5,
+      roles: ['UX_DESIGNER', 'FRONTEND_DEVELOPER'],
+      markdownContent: saved.markdownContent,
+      skillTagIds: [3],
+      links: ['https://github.com/giut'],
+    });
+  });
+});
+
+describe('isPortfolioFormChanged', () => {
+  it('compares the whole form', () => {
+    const form = filledForm();
+    expect(isPortfolioFormChanged(form, { ...form })).toBe(false);
+    expect(isPortfolioFormChanged(form, { ...form, title: '기웃2' })).toBe(true);
+    expect(isPortfolioFormChanged(form, { ...form, photos: ['file:///a.jpg'] })).toBe(true);
+  });
+});
+
+describe('isUploadedPhoto', () => {
+  it('tells a saved photo address from a photo on the phone', () => {
+    expect(isUploadedPhoto('https://cdn.giut.store/portfolio/a.jpg')).toBe(true);
+    expect(isUploadedPhoto('file:///var/mobile/a.jpg')).toBe(false);
+    expect(isUploadedPhoto('content://media/external/images/1')).toBe(false);
   });
 });

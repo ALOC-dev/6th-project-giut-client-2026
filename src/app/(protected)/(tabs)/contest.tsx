@@ -9,7 +9,10 @@ import {
   type CompetitionSort,
 } from '@/api';
 import { useToast } from '@/components/ui';
-import { ContestListScreen } from '@/screens/contests/ContestListScreen';
+import {
+  ContestListScreen,
+  type ContestActivityRequest,
+} from '@/screens/contests/ContestListScreen';
 import {
   ACTIVITY_TYPES,
   type ActivityType,
@@ -18,11 +21,15 @@ import {
   type ContestFilter,
   type ParticipationFilter,
 } from '@/screens/contests/contest';
+import { useHasUnreadNotification } from '@/screens/notification';
+import { normalizeKeyword } from '@/screens/search/recentSearches';
 
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
 
 const toActivityType = (value?: string): ActivityType | null =>
   ACTIVITY_TYPES.find((type) => type === value) ?? null;
+
+const toKeyword = (value?: string) => normalizeKeyword(value ?? '') || null;
 
 export default function ContestListRoute() {
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
@@ -43,34 +50,53 @@ export default function ContestListRoute() {
   const scrapSeqRef = useRef(new Map<string, number>());
   const scrapQueueRef = useRef(new Map<string, Promise<unknown>>());
   const { show: showToast, props: toastProps } = useToast();
+  // 종 버튼의 파란 점. 알림 화면에서 읽으면 바로 꺼져요
+  const hasUnreadNotification = useHasUnreadNotification();
 
   useEffect(() => {
     contestsRef.current = contests;
   }, [contests]);
 
   // 홈에서 분야를 눌러 들어오면 그 분야 탭을 열어요 (activity: 'ALL'이면 전체)
-  const params = useLocalSearchParams<{ activity?: string | string[]; key?: string | string[] }>();
+  // 검색 화면에서 검색하면 keyword도 같이 와서 그 검색어로 목록을 걸러요
+  const params = useLocalSearchParams<{
+    activity?: string | string[];
+    keyword?: string | string[];
+    key?: string | string[];
+  }>();
   const requestKey = first(params.key);
   const requestActivity = first(params.activity);
+  const requestKeyword = first(params.keyword);
   const activityTypeRef = useRef<ActivityType | null>(toActivityType(requestActivity));
+  // 검색어는 탭이나 필터를 바꿔도 유지하고, ✕를 누르거나 새 요청이 오면 바뀌어요
+  const [keyword, setKeyword] = useState(() => toKeyword(requestKeyword));
+  const keywordRef = useRef(keyword);
+  const appliedRequestKeyRef = useRef(requestKey); // 처음 요청은 첫 불러오기에 이미 들어가 있어요
   const categoryRef = useRef<Category | null>(null);
   const periodRef = useRef<{ from: string; to: string } | null>(null);
   const participationRef = useRef<ParticipationFilter | null>(null);
   const sortRef = useRef<CompetitionSort>('DEADLINE');
   const activityRequest = useMemo(
     () =>
-      requestKey ? { key: requestKey, activityType: toActivityType(requestActivity) } : undefined,
-    [requestKey, requestActivity],
+      requestKey
+        ? {
+            key: requestKey,
+            activityType: toActivityType(requestActivity),
+            keyword: toKeyword(requestKeyword),
+          }
+        : undefined,
+    [requestKey, requestActivity, requestKeyword],
   );
 
   // 요청은 목록 화면이 그리는 즉시 적용되니, 적용 후에는 주소에서 지워요
   // (웹 새로고침·딥링크로 같은 필터가 다시 적용되지 않도록)
   useEffect(() => {
-    if (requestKey) router.setParams({ activity: undefined, key: undefined });
+    if (requestKey) router.setParams({ activity: undefined, keyword: undefined, key: undefined });
   }, [requestKey]);
 
   const currentQuery = useCallback(
     () => ({
+      keyword: keywordRef.current ?? undefined,
       activityType: activityTypeRef.current ?? undefined,
       category: categoryRef.current ?? undefined,
       from: periodRef.current?.from,
@@ -261,6 +287,31 @@ export default function ContestListRoute() {
     [loadFirstPage],
   );
 
+  // 다른 화면에서 온 요청: 필터를 비우고 요청한 탭과 검색어로 새로 불러와요
+  // (홈에서 분야를 눌러 오면 검색어가 없어서 검색도 풀려요)
+  const applyActivityRequest = useCallback(
+    (request: ContestActivityRequest) => {
+      if (appliedRequestKeyRef.current === request.key) return;
+      appliedRequestKeyRef.current = request.key;
+      activityTypeRef.current = request.activityType;
+      categoryRef.current = null;
+      periodRef.current = null;
+      participationRef.current = null;
+      keywordRef.current = request.keyword;
+      setKeyword(request.keyword);
+      void loadFirstPage();
+    },
+    [loadFirstPage],
+  );
+
+  // 검색 결과 줄의 ✕: 검색어만 풀고 지금 탭과 필터는 그대로 둬요
+  const clearKeyword = useCallback(() => {
+    if (keywordRef.current === null) return;
+    keywordRef.current = null;
+    setKeyword(null);
+    void loadFirstPage();
+  }, [loadFirstPage]);
+
   const applyBookmark = useCallback((id: string, scrapped: boolean) => {
     if (bookmarkedRef.current.has(id) === scrapped) return;
     if (scrapped) bookmarkedRef.current.add(id);
@@ -324,6 +375,8 @@ export default function ContestListRoute() {
   const loadMore = useCallback(() => void loadNextPage(), [loadNextPage]);
   const retryLoadMore = useCallback(() => void loadNextPage(true), [loadNextPage]);
   const openHome = useCallback(() => router.navigate('/'), []);
+  const openSearch = useCallback(() => router.push('/search'), []);
+  const openNotifications = useCallback(() => router.push('/notifications'), []);
   const openContest = useCallback(
     (contest: Contest) => router.push({ pathname: '/contest/[id]', params: { id: contest.id } }),
     [],
@@ -338,16 +391,22 @@ export default function ContestListRoute() {
       loadMoreError={loadMoreError}
       loadError={loadError}
       activityRequest={activityRequest}
+      keyword={keyword}
       savedIds={bookmarkedIds}
       toast={toastProps}
       onRefresh={refresh}
       onLoadMore={loadMore}
       onRetryLoadMore={retryLoadMore}
       onRetry={retry}
+      onActivityRequest={applyActivityRequest}
+      onClearKeyword={clearKeyword}
       onActivityTypeChange={changeActivityType}
       onFilterChange={changeFilter}
       onSortChange={changeSort}
       onPressHome={openHome}
+      onPressSearch={openSearch}
+      onPressNotification={openNotifications}
+      hasUnreadNotification={hasUnreadNotification}
       onToggleSave={toggleBookmark}
       onPressContest={openContest}
     />

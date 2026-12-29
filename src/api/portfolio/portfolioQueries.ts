@@ -5,12 +5,14 @@ import type { PortfolioItem } from '../profile/types';
 
 import {
   createPortfolioItem,
+  deletePortfolioItem,
   getMyPortfolioItems,
   setRepresentativePortfolio,
+  updatePortfolioItem,
   updatePortfolioShowcase,
 } from './portfolioApi';
 import { placeNewShowcaseItem } from './showcaseOrder';
-import type { CreatePortfolioItemRequest } from './types';
+import type { CreatePortfolioItemRequest, UpdatePortfolioItemRequest } from './types';
 
 // 저장소에서 포트폴리오 데이터를 찾는 이름표
 export const portfolioKeys = {
@@ -139,6 +141,53 @@ export function useCreatePortfolioItem() {
         throw new PortfolioOrderError(created, error);
       }
       return created;
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
+  });
+}
+
+// 포트폴리오 하나를 수정해요
+// 성공하면 저장소의 목록을 서버가 준 항목으로 바로 바꿔서 상세 화면, 마이페이지에 곧바로 보여요
+// 수정 화면도 이 목록에서 항목을 찾아 써요 (따로 단건을 받지 않아요)
+// 끝나면 성공이든 실패든 내 포트폴리오와 내 프로필을 새로 받아요
+export function useUpdatePortfolioItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      portfolioItemId,
+      request,
+    }: {
+      portfolioItemId: number;
+      request: UpdatePortfolioItemRequest;
+    }) => updatePortfolioItem(portfolioItemId, request),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<PortfolioItem[]>(portfolioKeys.mine(), (items) =>
+        items?.map((item) => (item.id === updated.id ? updated : item)),
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
+  });
+}
+
+// 포트폴리오 하나를 지워요
+// 성공하면 저장소의 목록에서 바로 빼요
+// 끝나면 성공이든 실패든 내 포트폴리오와 내 프로필(포트폴리오 수, 공개 수)을 새로 받아요
+export function useDeletePortfolioItem() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (portfolioItemId: number) => deletePortfolioItem(portfolioItemId),
+    onSuccess: (_, portfolioItemId) => {
+      queryClient.setQueryData<PortfolioItem[]>(portfolioKeys.mine(), (items) =>
+        items?.filter((item) => item.id !== portfolioItemId),
+      );
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: portfolioKeys.mine() });
