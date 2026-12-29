@@ -12,8 +12,10 @@ import {
   COMPETITION_PAGE_SIZE,
   getClosingSoonCompetitions,
   getMyCompetitionScraps,
+  getRecommendedCompetitions,
   getCompetitionSchedule,
   getTopCompetitions,
+  RECOMMENDED_PAGE_SIZE,
   SCRAP_PAGE_SIZE,
   setCompetitionScrap,
   type CompetitionPage,
@@ -31,6 +33,7 @@ export const competitionKeys = {
   closingSoonList: () => [...competitionKeys.closingSoon(), 'list'] as const,
   top: () => [...competitionKeys.all, 'top'] as const,
   scraps: () => [...competitionKeys.all, 'scraps'] as const,
+  recommended: () => [...competitionKeys.all, 'recommended'] as const,
   schedule: (competitionId: number) => [...competitionKeys.all, 'schedule', competitionId] as const,
 };
 
@@ -89,6 +92,18 @@ export function useMyCompetitionScraps({ enabled = true }: { enabled?: boolean }
     initialPageParam: 0,
     getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
     enabled,
+  });
+}
+
+// 내 관심 분야 추천 공모전: 홈 추천 섹션은 첫 페이지 앞부분을, 더보기 화면은 아래로 내리며 이어서 받아요
+// 두 화면이 같은 저장소를 써서 홈에서 받은 목록이 더보기 화면에 바로 보여요
+export function useRecommendedCompetitions() {
+  return useInfiniteQuery({
+    queryKey: competitionKeys.recommended(),
+    queryFn: ({ pageParam, signal }) =>
+      getRecommendedCompetitions({ page: pageParam, size: RECOMMENDED_PAGE_SIZE, signal }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
   });
 }
 

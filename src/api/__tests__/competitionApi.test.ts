@@ -8,6 +8,7 @@ import {
   getCompetitionSchedule,
   getCompetitions,
   getMyCompetitionScraps,
+  getRecommendedCompetitions,
   getTopCompetitions,
   setCompetitionScrap,
   toContest,
@@ -391,6 +392,35 @@ describe('getMyCompetitionScraps', () => {
     });
     expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/scraps/me', {
       params: { page: 1, size: 20 },
+      signal,
+    });
+  });
+});
+
+describe('getRecommendedCompetitions', () => {
+  it('loads recommended competitions page by page, 10 at a time by default', async () => {
+    const signal = new AbortController().signal;
+    jest.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        competitions: [competition],
+        page: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+        hasNext: false,
+      },
+    });
+
+    await expect(getRecommendedCompetitions({ signal })).resolves.toEqual({
+      contests: [toContest(competition)],
+      scrappedIds: [],
+      page: 0,
+      totalElements: 1,
+      totalPages: 1,
+      hasNext: false,
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/recommended', {
+      params: { page: 0, size: 10 },
       signal,
     });
   });

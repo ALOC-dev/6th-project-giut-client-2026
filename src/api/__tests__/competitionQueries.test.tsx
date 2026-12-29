@@ -19,6 +19,7 @@ import {
   useClosingSoonPreview,
   useCompetitionSchedules,
   useMyCompetitionScraps,
+  useRecommendedCompetitions,
   useToggleClosingSoonScrap,
   useTopCompetitions,
 } from '../competitionQueries';
@@ -28,6 +29,8 @@ jest.mock('../competitionApi', () => ({
   getClosingSoonCompetitions: jest.fn(),
   getCompetitionSchedule: jest.fn(),
   getMyCompetitionScraps: jest.fn(),
+  getRecommendedCompetitions: jest.fn(),
+  RECOMMENDED_PAGE_SIZE: 10,
   SCRAP_PAGE_SIZE: 20,
   getTopCompetitions: jest.fn(),
   setCompetitionScrap: jest.fn(),
@@ -282,5 +285,34 @@ describe('useMyCompetitionScraps', () => {
 
     expect(result.current.fetchStatus).toBe('idle');
     expect(mockedGetScraps).not.toHaveBeenCalled();
+  });
+});
+
+describe('useRecommendedCompetitions', () => {
+  const mockedGetRecommended = jest.requireMock('../competitionApi')
+    .getRecommendedCompetitions as jest.Mock;
+
+  it('loads recommended competitions page by page', async () => {
+    mockedGetRecommended
+      .mockResolvedValueOnce(pageOf(0, true))
+      .mockResolvedValueOnce(pageOf(1, false));
+
+    const { result } = await renderHook(() => useRecommendedCompetitions(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockedGetRecommended).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 0, size: 10 }),
+    );
+    expect(result.current.hasNextPage).toBe(true);
+
+    await act(() => result.current.fetchNextPage());
+
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+    expect(mockedGetRecommended).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, size: 10 }),
+    );
+    expect(result.current.hasNextPage).toBe(false);
   });
 });

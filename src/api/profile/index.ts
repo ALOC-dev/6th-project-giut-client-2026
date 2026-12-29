@@ -1,3 +1,4 @@
+export { getMyInterests, updateMyInterests } from './interestApi';
 export { createMyProfile, getMyProfile, updateMyProfile } from './profileApi';
 export { createSkillTag, getDepartments, getProfileRoles, getSkillTags } from './profileOptionsApi';
 export {
@@ -13,8 +14,10 @@ export {
 export {
   profileKeys,
   useCreateMyProfile,
+  useMyInterests,
   useMyProfile,
   usePublicProfiles,
+  useUpdateMyInterests,
   useUpdateMyProfile,
 } from './profileQueries';
 export {
@@ -43,6 +46,7 @@ export type {
   CreateSkillTagRequest,
   CreateSkillTagResponse,
   DepartmentList,
+  MyInterests,
   MyProfile,
   PortfolioItem,
   PrimaryRoleCode,
