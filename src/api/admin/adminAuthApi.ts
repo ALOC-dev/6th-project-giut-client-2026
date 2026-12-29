@@ -38,7 +38,7 @@ export async function loginAdmin(request: AdminLoginRequest): Promise<AdminSessi
     email: data.email,
     nickname: data.nickname,
     accessToken: data.accessToken,
-    refreshToken: data.refreshToken,
+    // refreshToken은 저장하지 않아요 (adminSession.ts 참고)
   };
   saveAdminSession(session);
   return session;

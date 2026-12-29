@@ -61,7 +61,6 @@ describe('adminSession', () => {
     email: 'admin@example.com',
     nickname: '운영 관리자',
     accessToken: 'access',
-    refreshToken: 'refresh',
   };
 
   afterEach(() => clearAdminSession());
@@ -78,5 +77,64 @@ describe('adminSession', () => {
     expect(listener).toHaveBeenCalledTimes(2);
 
     unsubscribe();
+  });
+});
+
+describe('adminSession 브라우저 저장소', () => {
+  const store = new Map<string, string>();
+  const setItem = (key: string, value: string) => void store.set(key, value);
+  const fakeStorage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem,
+    removeItem: (key: string) => void store.delete(key),
+  };
+  const globalWithWindow = globalThis as { window?: unknown };
+  let originalWindow: unknown;
+
+  beforeEach(() => {
+    store.clear();
+    fakeStorage.setItem = setItem;
+    originalWindow = globalWithWindow.window;
+    globalWithWindow.window = { localStorage: fakeStorage };
+  });
+  afterEach(() => {
+    globalWithWindow.window = originalWindow;
+  });
+
+  function loadSessionModule(): typeof import('../adminSession') {
+    let loaded!: typeof import('../adminSession');
+    jest.isolateModules(() => {
+      loaded = jest.requireActual('../adminSession');
+    });
+    return loaded;
+  }
+
+  it('예전에 저장된 refreshToken은 로그인을 유지한 채 지워요', () => {
+    store.set(
+      'giut.admin.session',
+      JSON.stringify({
+        id: 1,
+        email: 'admin@example.com',
+        nickname: '운영 관리자',
+        accessToken: 'access',
+        refreshToken: 'old-refresh',
+      }),
+    );
+
+    const { getAdminSession: read } = loadSessionModule();
+
+    expect(read()?.accessToken).toBe('access');
+    expect(store.get('giut.admin.session')).not.toContain('refreshToken');
+  });
+
+  it('저장소에 쓰지 못해도 멈추지 않고 이 탭에서는 로그인이 유지돼요', () => {
+    fakeStorage.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    const { saveAdminSession: save, getAdminSession: read } = loadSessionModule();
+    const session = { id: 1, email: 'a@b.c', nickname: '관리자', accessToken: 'access' };
+
+    expect(() => save(session)).not.toThrow();
+    expect(read()).toEqual(session);
   });
 });
