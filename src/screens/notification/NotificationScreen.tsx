@@ -3,6 +3,7 @@ import { SectionList, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { Press, Text } from '@/components/ui';
+import { useNow } from '@/hooks/useNow';
 
 import {
   countUnread,
@@ -16,7 +17,6 @@ import { NotificationItem, type NotificationAnswer } from './NotificationItem';
 import { S } from './NotificationScreen.styles';
 import type { NotificationAnswers } from './notificationStore';
 import { NotificationTabs } from './NotificationTabs';
-import { useNow } from './useNow';
 
 type NotificationScreenProps = {
   notifications: AppNotification[]; // 최신순

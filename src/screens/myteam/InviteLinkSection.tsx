@@ -6,6 +6,9 @@ import { color, radius, role, space } from '@/theme';
 
 import { styles as cardStyles } from './TeamCards.styles';
 
+// 버튼 높이. 누르는 영역은 Press의 touchSize로 44까지 넓혀요
+const ACTION_HEIGHT = 32;
+
 export type InviteRoleOption = {
   roleCode: string;
   label: string;
@@ -79,6 +82,7 @@ export function InviteLinkSection({
                 <Press
                   onPress={() => onCreate(option.roleCode)}
                   disabled={busy}
+                  touchSize={ACTION_HEIGHT}
                   accessibilityRole="button"
                   accessibilityLabel={`${option.label} 초대 링크 만들기`}
                   accessibilityState={{ disabled: busy, busy: creating }}
@@ -172,7 +176,7 @@ function LinkAction({
     <Press
       onPress={onPress}
       disabled={disabled}
-      touchSize={44}
+      touchSize={ACTION_HEIGHT}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, busy: loading }}
@@ -214,7 +218,7 @@ const styles = StyleSheet.create({
   copy: { flex: 1, gap: space[0.5] },
   action: {
     minWidth: 44,
-    height: 32,
+    height: ACTION_HEIGHT,
     paddingHorizontal: space[2.5],
     alignItems: 'center',
     justifyContent: 'center',
