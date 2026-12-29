@@ -5,7 +5,9 @@ export {
   getCompetitionDetail,
   getCompetitionSchedule,
   getCompetitions,
+  getMyCompetitionScraps,
   getTopCompetitions,
+  SCRAP_PAGE_SIZE,
   setCompetitionScrap,
   toContest,
   toContestDetail,
@@ -24,6 +26,7 @@ export {
   useClosingSoonCompetitions,
   useClosingSoonPreview,
   useCompetitionSchedules,
+  useMyCompetitionScraps,
   useToggleClosingSoonScrap,
   useTopCompetitions,
 } from './competitionQueries';

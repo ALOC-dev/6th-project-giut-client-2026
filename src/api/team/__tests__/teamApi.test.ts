@@ -7,6 +7,7 @@ import {
   createTeamInviteLink,
   getCompetitionTeams,
   getMyApplications,
+  getMyTeamScraps,
   getMyTeams,
   getTeamApplications,
   getTeamDetail,
@@ -197,5 +198,19 @@ describe('team invite links', () => {
       roleCode: 'UI_UX_DESIGNER',
     });
     expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7/invite-links/5');
+  });
+});
+
+describe('getMyTeamScraps', () => {
+  it('loads my scrapped teams with the page and size', async () => {
+    const signal = new AbortController().signal;
+    const page = { teams: [{ teamId: 7, competitionTitle: '데이터 공모전' }], hasNext: false };
+    mockedGet.mockResolvedValue({ data: page });
+
+    await expect(getMyTeamScraps({ page: 2, size: 20 }, signal)).resolves.toEqual(page);
+    expect(mockedGet).toHaveBeenCalledWith('/api/teams/scraps/me', {
+      params: { page: 2, size: 20 },
+      signal,
+    });
   });
 });
