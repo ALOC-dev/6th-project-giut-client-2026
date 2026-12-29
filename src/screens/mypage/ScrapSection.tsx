@@ -133,8 +133,9 @@ function getCardContent(scrap: Scrap) {
     return {
       label: `게시물 · ${ACTIVITY_LABEL[scrap.activityType]}`,
       title: scrap.title,
-      status: formatDday(scrap.deadline),
-      closed: getDday(scrap.deadline) < 0,
+      // 접수 마감일이 없으면 상시 모집이라 마감되지 않아요
+      status: scrap.deadline ? formatDday(scrap.deadline) : '상시',
+      closed: scrap.deadline ? getDday(scrap.deadline) < 0 : false,
       source: scrap.org,
     };
   }

@@ -14,6 +14,16 @@ export type {
   ProfileTagType,
 } from './myProfile';
 export { PortfolioSection, type PortfolioSectionStatus } from './PortfolioSection';
-export type { PostScrap, Scrap, ScrapKind, TeamScrap } from './scrap';
+export {
+  getScrapKey,
+  toPostScrap,
+  toPostScraps,
+  toTeamScrap,
+  toTeamScraps,
+  type PostScrap,
+  type Scrap,
+  type ScrapKind,
+  type TeamScrap,
+} from './scrap';
 export { getShowcaseItems } from './showcase';
 export { useSectionTabs } from './useSectionTabs';
