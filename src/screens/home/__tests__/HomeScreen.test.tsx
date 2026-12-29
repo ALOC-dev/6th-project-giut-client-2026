@@ -22,6 +22,8 @@ describe('HomeScreen', () => {
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
           recommendedContests={[]}
+          recommendationError={false}
+          onRetryRecommendation={jest.fn()}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
@@ -54,6 +56,8 @@ describe('HomeScreen', () => {
         <HomeScreen
           userName="기웃"
           recommendedContests={[]}
+          recommendationError={false}
+          onRetryRecommendation={jest.fn()}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
@@ -79,6 +83,8 @@ describe('HomeScreen', () => {
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
           recommendedContests={[]}
+          recommendationError={false}
+          onRetryRecommendation={jest.fn()}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
@@ -105,6 +111,8 @@ describe('HomeScreen', () => {
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
           recommendedContests={recommended}
+          recommendationError={false}
+          onRetryRecommendation={jest.fn()}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
@@ -131,6 +139,8 @@ describe('HomeScreen', () => {
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
           recommendedContests={[]}
+          recommendationError={false}
+          onRetryRecommendation={jest.fn()}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
@@ -159,6 +169,8 @@ describe('HomeScreen', () => {
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
           recommendedContests={[]}
+          recommendationError={false}
+          onRetryRecommendation={jest.fn()}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
@@ -188,6 +200,8 @@ describe('HomeScreen', () => {
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <HomeScreen
           recommendedContests={[]}
+          recommendationError={false}
+          onRetryRecommendation={jest.fn()}
           deadlineContests={[]}
           deadlineError={false}
           onRetryDeadline={jest.fn()}
@@ -215,5 +229,37 @@ describe('HomeScreen', () => {
 
     await fireEvent.press(getByLabelText('배너 닫기'));
     expect(queryByText('관심 분야만 골라두면')).toBeNull();
+  });
+
+  it('shows loading, then a retry button when the recommendations failed', async () => {
+    const onRetryRecommendation = jest.fn();
+    const renderHome = (recommendationError: boolean) => (
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <HomeScreen
+          recommendedContests={undefined}
+          recommendationError={recommendationError}
+          onRetryRecommendation={onRetryRecommendation}
+          deadlineContests={[]}
+          deadlineError={false}
+          onRetryDeadline={jest.fn()}
+          onOpenClosingSoon={jest.fn()}
+          onOpenRecommendation={jest.fn()}
+          onOpenSearch={jest.fn()}
+          onOpenNotifications={jest.fn()}
+          hasUnreadNotification={false}
+          refreshing={false}
+          onRefresh={jest.fn()}
+          onOpenContestList={jest.fn()}
+        />
+      </SafeAreaProvider>
+    );
+    const { getByLabelText, getByRole, queryByText, rerender } = await render(renderHome(false));
+    expect(getByLabelText('추천 공모전 불러오는 중')).toBeTruthy();
+    // 받기 전에는 빈 목록 안내를 보여주지 않아요
+    expect(queryByText('추천 공모전이 아직 없어요')).toBeNull();
+
+    await rerender(renderHome(true));
+    await fireEvent.press(getByRole('button', { name: '추천 공모전 다시 불러오기' }));
+    expect(onRetryRecommendation).toHaveBeenCalledTimes(1);
   });
 });

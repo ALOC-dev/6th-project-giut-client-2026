@@ -1,6 +1,8 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { createRecommendationMocks } from '@/screens/recommendation';
+
 import HomeRoute from '../index';
 
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
@@ -17,8 +19,16 @@ const options = [
 let mockInterests: { selectedTagIds: number[] } | undefined;
 const mockSave = jest.fn();
 
+const mockRecommended = {
+  data: undefined as
+    { pages: { contests: ReturnType<typeof createRecommendationMocks> }[] } | undefined,
+  isError: false,
+  refetch: jest.fn(),
+};
+
 jest.mock('@/api', () => ({
   useClosingSoonPreview: () => ({ data: { contests: [] }, isError: false, refetch: jest.fn() }),
+  useRecommendedCompetitions: () => mockRecommended,
 }));
 jest.mock('@/api/profile', () => ({
   useMyProfile: () => ({ data: undefined, refetch: jest.fn() }),
@@ -68,5 +78,21 @@ describe('HomeRoute interest banner', () => {
     expect(mockSave).toHaveBeenCalledWith([3], expect.anything());
     await act(async () => mockSave.mock.calls[0][1].onError(new Error('network')));
     expect(await findByText('관심 분야를 저장하지 못했어요.')).toBeTruthy();
+  });
+});
+
+describe('HomeRoute recommendations', () => {
+  it('shows the first three recommendations across the received pages', async () => {
+    mockInterests = { selectedTagIds: [3] };
+    const contests = createRecommendationMocks().slice(0, 4);
+    mockRecommended.data = {
+      pages: [{ contests: contests.slice(0, 2) }, { contests: contests.slice(2) }],
+    };
+    const { getByText, queryByText } = await renderRoute();
+
+    expect(getByText(contests[0].title)).toBeTruthy();
+    expect(getByText(contests[2].title)).toBeTruthy();
+    expect(queryByText(contests[3].title)).toBeNull();
+    mockRecommended.data = undefined;
   });
 });

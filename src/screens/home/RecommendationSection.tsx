@@ -3,13 +3,15 @@ import { Fragment, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ContestCard } from '@/components/contests/ContestCard';
-import { Press, Text } from '@/components/ui';
+import { ErrorView, LoadingView, Press, Text } from '@/components/ui';
 import type { Contest } from '@/screens/contests/contest';
 import { color, space } from '@/theme';
 
 type RecommendationSectionProps = {
   userName?: string;
-  contests: Contest[];
+  contests: Contest[] | undefined; // 아직 못 받았으면 undefined
+  isError: boolean; // 처음 받기에 실패했는지
+  onRetry: () => void;
   onPressMore: () => void; // 추천 공모전 더보기 화면으로
   style?: StyleProp<ViewStyle>;
 };
@@ -17,6 +19,8 @@ type RecommendationSectionProps = {
 export function RecommendationSection({
   userName,
   contests,
+  isError,
+  onRetry,
   onPressMore,
   style,
 }: RecommendationSectionProps) {
@@ -25,7 +29,7 @@ export function RecommendationSection({
 
   const displayedContests = useMemo(
     () =>
-      contests.map((contest) =>
+      (contests ?? []).map((contest) =>
         savedIds.has(contest.id) ? { ...contest, scraps: contest.scraps + 1 } : contest,
       ),
     [contests, savedIds],
@@ -61,8 +65,21 @@ export function RecommendationSection({
         </Press>
       </View>
 
+      {/* 처음 받는 중이거나 실패했을 때는 목록 자리에 로딩 / 다시 시도를 보여줘요 */}
+      {contests === undefined &&
+        (isError ? (
+          <ErrorView
+            variant="section"
+            title="추천 공모전을 불러오지 못했어요"
+            onRetry={onRetry}
+            retryAccessibilityLabel="추천 공모전 다시 불러오기"
+          />
+        ) : (
+          <LoadingView variant="section" accessibilityLabel="추천 공모전 불러오는 중" />
+        ))}
+
       {/* 추천할 공모전이 없어도 섹션은 남기고 목록 자리에 안내를 보여줘요 */}
-      {displayedContests.length === 0 && (
+      {contests !== undefined && displayedContests.length === 0 && (
         <View style={S.empty}>
           <Text color="textMuted">
             {userName ? `${userName}님을 위한 공모전이 아직 없어요` : '추천 공모전이 아직 없어요'}

@@ -25,7 +25,9 @@ export type InterestBannerState = {
 
 type HomeScreenProps = {
   userName?: string; // 프로필이 없으면 undefined
-  recommendedContests: Contest[]; // 추천 순서대로. 앞에서 3개만 보여줘요
+  recommendedContests: Contest[] | undefined; // 추천 순서대로. 앞에서 3개만 보여줘요 (아직 못 받았으면 undefined)
+  recommendationError: boolean; // 추천을 처음 받기에 실패했는지
+  onRetryRecommendation: () => void;
   // 일주일 내 마감 배너 (아직 못 받았으면 undefined)
   deadlineContests: DeadlineContest[] | undefined;
   deadlineError: boolean;
@@ -48,6 +50,8 @@ type HomeScreenProps = {
 export function HomeScreen({
   userName,
   recommendedContests,
+  recommendationError,
+  onRetryRecommendation,
   deadlineContests,
   deadlineError,
   onRetryDeadline,
@@ -68,7 +72,7 @@ export function HomeScreen({
   const [bannerClosed, setBannerClosed] = useState(false);
   const showBanner = interestBanner !== undefined && !bannerClosed;
 
-  const recommended = recommendedContests.slice(0, RECOMMEND_COUNT);
+  const recommended = recommendedContests?.slice(0, RECOMMEND_COUNT);
 
   return (
     <View style={S.container}>
@@ -127,6 +131,8 @@ export function HomeScreen({
         <RecommendationSection
           userName={userName}
           contests={recommended}
+          isError={recommendationError}
+          onRetry={onRetryRecommendation}
           onPressMore={onOpenRecommendation}
           // 배너를 닫으면 분야 섹션과 바로 붙어서 간격을 더 둬요
           style={!showBanner && S.recommendationSpaced}
