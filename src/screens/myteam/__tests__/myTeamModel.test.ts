@@ -51,6 +51,10 @@ const application: MyTeamApplication = {
   ],
   weeklyAvailableHours: 10,
   meetingTimeSlots: ['EVENING', 'MORNING'],
+  meetingAvailability: [
+    { dayOfWeek: 'MONDAY', timeSlots: ['MORNING'] },
+    { dayOfWeek: 'FRIDAY', timeSlots: ['MORNING', 'EVENING'] },
+  ],
   team: {
     name: '디자인팀',
     status: 'RECRUITING',
@@ -108,7 +112,19 @@ describe('toMyTeamList', () => {
 });
 
 describe('toAvailableCells', () => {
-  it('fills every day of each picked time of day', () => {
+  it('fills only the times picked for each day', () => {
+    expect(
+      toAvailableCells(
+        ['MORNING', 'EVENING'],
+        [
+          { dayOfWeek: 'SUNDAY', timeSlots: ['EVENING'] },
+          { dayOfWeek: 'MONDAY', timeSlots: ['MORNING', 'AFTERNOON'] },
+        ],
+      ),
+    ).toEqual([0, 7, 20]);
+  });
+
+  it('fills every day of each picked time of day for an application without days', () => {
     expect(toAvailableCells([])).toEqual([]);
     expect(toAvailableCells(['EVENING', 'MORNING', 'MORNING'])).toEqual([
       0, 1, 2, 3, 4, 5, 6, 14, 15, 16, 17, 18, 19, 20,
@@ -123,7 +139,7 @@ describe('toApplicationCard', () => {
       position: 'UI/UX 디자이너',
       field: '디자인',
       hours: 10,
-      availableSlots: toAvailableCells(['MORNING', 'EVENING']),
+      availableSlots: [0, 4, 18],
       answers: [
         { tag: '팀장 질문 1', question: '이유', answer: '좋아서요' },
         { tag: '팀장 질문 2', question: '경험', answer: '있어요' },
@@ -133,7 +149,13 @@ describe('toApplicationCard', () => {
 
   it('falls back to the role code and keeps missing hours empty', () => {
     const card = toApplicationCard(
-      { ...application, roleCode: 'NEW_ROLE', weeklyAvailableHours: null, meetingTimeSlots: [] },
+      {
+        ...application,
+        roleCode: 'NEW_ROLE',
+        weeklyAvailableHours: null,
+        meetingTimeSlots: [],
+        meetingAvailability: [],
+      },
       '루매',
       roles,
     );

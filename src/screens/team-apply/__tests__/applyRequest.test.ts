@@ -6,6 +6,7 @@ import {
   toApplyQuestions,
   toApplyTeam,
   toApplyTeamRequest,
+  toMeetingAvailability,
   toMeetingTimeSlots,
 } from '../applyRequest';
 
@@ -129,6 +130,18 @@ describe('toMeetingTimeSlots', () => {
   });
 });
 
+describe('toMeetingAvailability', () => {
+  it('groups the picked cells by day, keeping each day its own times', () => {
+    expect(toMeetingAvailability([])).toEqual([]);
+    // 월 오전(0), 월 저녁(14), 수 오후(9), 일 저녁(20)
+    expect(toMeetingAvailability([20, 9, 14, 0])).toEqual([
+      { dayOfWeek: 'MONDAY', timeSlots: ['MORNING', 'EVENING'] },
+      { dayOfWeek: 'WEDNESDAY', timeSlots: ['AFTERNOON'] },
+      { dayOfWeek: 'SUNDAY', timeSlots: ['EVENING'] },
+    ]);
+  });
+});
+
 describe('toApplyTeamRequest', () => {
   const team = toApplyTeam(detail, roles);
   const questions = toApplyQuestions(detail);
@@ -150,6 +163,10 @@ describe('toApplyTeamRequest', () => {
       answers: [{ questionId: 10, answer: '공공데이터를 다뤄봤어요.' }],
       weeklyAvailableHours: 15,
       meetingTimeSlots: ['EVENING'],
+      meetingAvailability: [
+        { dayOfWeek: 'MONDAY', timeSlots: ['EVENING'] },
+        { dayOfWeek: 'TUESDAY', timeSlots: ['EVENING'] },
+      ],
     });
   });
 

@@ -3,6 +3,8 @@ import type {
   MyTeamApplication,
   ReceivedTeamApplication,
   TeamApplication,
+  TeamDayOfWeek,
+  TeamMeetingAvailability,
   TeamMeetingTimeSlot,
   TeamMember,
 } from '@/api/team';
@@ -17,6 +19,17 @@ const TIME_SLOT_ROW: Record<TeamMeetingTimeSlot, number> = {
   MORNING: 0,
   AFTERNOON: 1,
   EVENING: 2,
+};
+
+/** 회의 시간표의 열 순서(월~일)예요. */
+const DAY_COLUMN: Record<TeamDayOfWeek, number> = {
+  MONDAY: 0,
+  TUESDAY: 1,
+  WEDNESDAY: 2,
+  THURSDAY: 3,
+  FRIDAY: 4,
+  SATURDAY: 5,
+  SUNDAY: 6,
 };
 
 const MINUTE = 60 * 1000;
@@ -64,7 +77,23 @@ export function toMyTeamList(teams: MyTeam[], applications: MyTeamApplication[])
   return [...pending, ...joined];
 }
 
-export function toAvailableCells(timeSlots: TeamMeetingTimeSlot[]) {
+/**
+ * 회의 시간표에서 칠할 칸을 구해요.
+ * 요일별 시간대가 있으면 그대로 쓰고, 요일 정보가 없는 예전 지원서만 시간대를 모든 요일에 칠해요.
+ */
+export function toAvailableCells(
+  timeSlots: TeamMeetingTimeSlot[],
+  availability: TeamMeetingAvailability[] = [],
+) {
+  if (availability.length > 0) {
+    const cells = new Set(
+      availability.flatMap(({ dayOfWeek, timeSlots: slots }) =>
+        slots.map((slot) => TIME_SLOT_ROW[slot] * DAY_COUNT + DAY_COLUMN[dayOfWeek]),
+      ),
+    );
+    return [...cells].sort((a, b) => a - b);
+  }
+
   return [...new Set(timeSlots)]
     .map((slot) => TIME_SLOT_ROW[slot])
     .sort((a, b) => a - b)
@@ -82,7 +111,10 @@ export function toApplicationCard(
     position: role?.name ?? application.roleCode,
     field: ROLE_LABEL[role?.role ?? 'dev'],
     hours: application.weeklyAvailableHours ?? null,
-    availableSlots: toAvailableCells(application.meetingTimeSlots ?? []),
+    availableSlots: toAvailableCells(
+      application.meetingTimeSlots ?? [],
+      application.meetingAvailability ?? [],
+    ),
     answers: [...application.answers]
       .sort((a, b) => a.displayOrder - b.displayOrder)
       .map((answer, index) => ({
