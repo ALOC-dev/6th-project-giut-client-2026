@@ -24,4 +24,14 @@ describe('toKoreanIngestionError', () => {
       '이미 다른 공모전에 등록된 공식 URL입니다.',
     );
   });
+
+  it('아는 항목 이름이 아니면 원문을 한 글자도 바꾸지 않아요', () => {
+    expect(toKoreanIngestionError('https://example.com/a returned 404')).toBe(
+      'https://example.com/a returned 404',
+    );
+    expect(toKoreanIngestionError('Invalid value, expected: number')).toBe(
+      'Invalid value, expected: number',
+    );
+    expect(toKoreanIngestionError('Error:boom')).toBe('Error:boom');
+  });
 });

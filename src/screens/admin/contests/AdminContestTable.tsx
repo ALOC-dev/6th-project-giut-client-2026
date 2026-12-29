@@ -100,7 +100,11 @@ export function AdminContestTable({
               {row.period}
             </Text>
             {row.dday ? (
-              <Text variant="caption" color="brandStrong" style={styles.dday}>
+              <Text
+                variant="caption"
+                color={row.dday === '마감' ? 'textMuted' : 'brandStrong'}
+                style={styles.dday}
+              >
                 {row.dday}
               </Text>
             ) : null}
@@ -124,6 +128,7 @@ export function AdminContestTable({
               <AdminIconButton
                 icon={PencilSimpleIcon}
                 label={`${row.title} 수정`}
+                tooltip="수정"
                 onPress={() => onEdit(row.id)}
               />
             ) : null}
@@ -131,6 +136,7 @@ export function AdminContestTable({
               <AdminIconButton
                 icon={TrashIcon}
                 label={`${row.title} 삭제`}
+                tooltip="삭제"
                 tone="danger"
                 onPress={() => onArchive(row)}
               />

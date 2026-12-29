@@ -156,7 +156,11 @@ export function AdminContestFormScreen({ competition }: { competition?: AdminCom
           style={[styles.save, ready ? styles.saveReady : styles.saveOff]}
         >
           <Text variant="button" color={ready ? 'surface' : 'textFaint'}>
-            {saving ? '저장하는 중…' : mode === 'edit' ? '수정 내용 저장하기' : '공모전 등록하기'}
+            {saving
+              ? '저장하는 중…'
+              : mode === 'edit'
+                ? '수정 내용 저장하기'
+                : '등록하고 바로 게시하기'}
           </Text>
         </Pressable>
       </View>

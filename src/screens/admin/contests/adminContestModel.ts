@@ -88,7 +88,7 @@ export function formatApplicationPeriod(startAt: string | null, endAt: string | 
 }
 
 // 마감까지 남은 날: 'D-16', 'D-DAY'. 마감일이 없거나 이미 지났으면 null
-// (지난 건 게시 상태 칸에 '마감'으로 보여서 접수 기간 칸에는 따로 적지 않아요)
+// (지난 건 행마다 따로 정해요. toAdminContestRow 참고)
 export function formatDeadline(endAt: string | null, now: Date): string | null {
   const end = toKstDate(endAt);
   if (!end) return null;
@@ -118,7 +118,8 @@ function isClosed(endAt: string | null, now: Date) {
 
 export function toAdminContestRow(competition: AdminCompetition, now: Date): AdminContestRow {
   const status = competition.publicationStatus;
-  const closed = status === 'PUBLISHED' && isClosed(competition.applicationEndAt, now);
+  const pastDeadline = isClosed(competition.applicationEndAt, now);
+  const closed = status === 'PUBLISHED' && pastDeadline;
   const host = competition.hostOrganization?.trim();
   const activityLabel = competition.activityType
     ? ACTIVITY_LABEL[competition.activityType]
@@ -131,7 +132,12 @@ export function toAdminContestRow(competition: AdminCompetition, now: Date): Adm
     activityLabel,
     categoryLabel: CATEGORY_LABEL[competition.category] ?? '-',
     period: formatApplicationPeriod(competition.applicationStartAt, competition.applicationEndAt),
-    dday: formatDeadline(competition.applicationEndAt, now),
+    // 마감이 지났을 때: 게시 중이면 게시 상태 칸에 '마감'이 보여서 여기엔 안 적어요
+    // 검토 대기·반려는 게시 상태 칸에 마감이 안 보여서, 이미 끝난 걸 승인하지 않게 여기에 적어요
+    dday:
+      pastDeadline && status !== 'PUBLISHED'
+        ? '마감'
+        : formatDeadline(competition.applicationEndAt, now),
     status,
     statusTone: closed ? 'CLOSED' : status,
     statusLabel: closed ? '마감' : PUBLICATION_LABEL[status],

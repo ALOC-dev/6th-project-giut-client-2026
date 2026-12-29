@@ -24,9 +24,12 @@ const URL_FIELD_LABEL: Record<string, string> = {
   primary: '대표 여부',
 };
 
-// '항목: 문구' 한 덩어리. 쉼표 뒤에 다음 항목 이름과 ':'가 오면 거기서 나눠요
-const PART_SPLIT = /,\s*(?=[A-Za-z_][\w.[\]]*\s*:)/;
-const FIELD_PART = /^([A-Za-z_][\w.[\]]*)\s*:\s*(.+)$/;
+// 아는 항목 이름 (urls[0].url 같은 링크 안 항목 포함)
+const KNOWN_FIELD = `(?:${Object.keys(FIELD_LABEL).join('|')}|urls\\[\\d+\\]\\.\\w+)`;
+// '항목: 문구' 한 덩어리. 쉼표 뒤에 아는 항목 이름과 ':'가 올 때만 나눠요
+// (주소의 'https:'나 문장 속 'expected:' 같은 데서 잘리지 않게요)
+const PART_SPLIT = new RegExp(`,\\s*(?=${KNOWN_FIELD}\\s*:)`);
+const FIELD_PART = new RegExp(`^(${KNOWN_FIELD})\\s*:\\s*(.+)$`);
 const URL_ITEM_FIELD = /^urls\[(\d+)\]\.(\w+)$/;
 
 // 받침이 있으면 앞의 것, 없으면 뒤의 것 ('이'/'가', '은'/'는')
@@ -74,8 +77,9 @@ function toPredicate(message: string, field: string): Predicate | null {
 }
 
 function translatePart(part: string): string {
+  // 아는 항목으로 시작하지 않으면 원문을 그대로 둬요
   const match = FIELD_PART.exec(part.trim());
-  if (!match) return part.trim();
+  if (!match) return part;
   const [, field, message] = match;
   const label = toFieldLabel(field);
   const predicate = toPredicate(message, field);
@@ -83,8 +87,8 @@ function translatePart(part: string): string {
     const josa = particle(label, predicate.kind === 'subject' ? ['이', '가'] : ['은', '는']);
     return `${label}${josa} ${predicate.text}.`;
   }
-  // 항목 이름만 알면 이름만 바꾸고 문구는 그대로 둬요
-  return `${label ?? field}: ${message.trim()}`;
+  // 문구를 모르면 항목 이름만 바꾸고 문구는 그대로 둬요
+  return label ? `${label}: ${message.trim()}` : part;
 }
 
 export function toKoreanIngestionError(message: string): string {

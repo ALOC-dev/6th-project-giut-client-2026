@@ -123,6 +123,20 @@ describe('toAdminContestRow', () => {
     expect(open).toMatchObject({ statusTone: 'PUBLISHED', statusLabel: '게시 중' });
   });
 
+  it('마감이 지난 검토 대기 공모전은 접수 기간 칸에 마감을 적어요', () => {
+    const past = '2026-12-01T00:00:00Z';
+    expect(
+      toAdminContestRow(competition({ publicationStatus: 'DRAFT', applicationEndAt: past }), NOW)
+        .dday,
+    ).toBe('마감');
+    expect(
+      toAdminContestRow(
+        competition({ publicationStatus: 'PUBLISHED', applicationEndAt: past }),
+        NOW,
+      ).dday,
+    ).toBeNull();
+  });
+
   it('마감일이 없는 게시 중 공모전은 게시 중 그대로예요', () => {
     const row = toAdminContestRow(
       competition({ publicationStatus: 'PUBLISHED', applicationEndAt: null }),

@@ -11,6 +11,8 @@ type AdminConfirmDialogProps = {
   cancelLabel?: string;
   tone?: 'danger' | 'primary';
   loading?: boolean;
+  // 확인 버튼만 막을 때 (예: 지울 것이 0개)
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -24,11 +26,18 @@ export function AdminConfirmDialog({
   cancelLabel = '그만두기',
   tone = 'danger',
   loading = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }: AdminConfirmDialogProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    // 처리 중에는 Esc(웹)·뒤로 가기로도 닫히지 않게 해요
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={loading ? undefined : onCancel}
+    >
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={loading ? undefined : onCancel} />
         <View style={styles.card} role="alertdialog" aria-label={title}>
@@ -48,11 +57,11 @@ export function AdminConfirmDialog({
             <Pressable
               role="button"
               onPress={onConfirm}
-              disabled={loading}
+              disabled={loading || confirmDisabled}
               style={[
                 styles.button,
                 { backgroundColor: tone === 'danger' ? color.danger : color.brand },
-                loading && styles.loading,
+                (loading || confirmDisabled) && styles.loading,
               ]}
             >
               <Text variant="label" color="surface">

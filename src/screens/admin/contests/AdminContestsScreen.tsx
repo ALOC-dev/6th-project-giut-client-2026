@@ -65,6 +65,8 @@ export function AdminContestsScreen() {
   const [activityType, setActivityType] = useState<ActivityType | ''>('');
   const [category, setCategory] = useState<Category | ''>('');
   const [page, setPage] = useState(0);
+  // 고른 공모전 ID. 탭·검색·필터·페이지를 바꾸면 비워요 (보이는 목록 기준으로만 골라요)
+  const [pickedIds, setPickedIds] = useState<ReadonlySet<number>>(NO_SELECTION);
   const [archiveTarget, setArchiveTarget] = useState<AdminContestRow | null>(null);
   const [reviewTarget, setReviewTarget] = useState<AdminCompetition | null>(null);
   const [now] = useState(() => new Date());
@@ -83,6 +85,7 @@ export function AdminContestsScreen() {
     const timer = setTimeout(() => {
       setKeyword(keywordInput.trim());
       setPage(0);
+      setPickedIds(NO_SELECTION);
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [keywordInput]);
@@ -103,39 +106,50 @@ export function AdminContestsScreen() {
     [list.data, now],
   );
 
-  // 고른 공모전. 탭·검색·필터·페이지가 바뀌면 고른 것이 풀려요 (보이는 목록 기준으로만 골라요)
-  // 지금 표에 보이고 지울 수 있는 것만 남겨서, 지워져 사라진 줄은 자동으로 빠져요
-  const scope = JSON.stringify([tab, keyword, activityType, category, page]);
-  const [selection, setSelection] = useState<{ scope: string; ids: ReadonlySet<number> }>({
-    scope,
-    ids: NO_SELECTION,
-  });
+  // 지금 표에 보이고 지울 수 있는 것만 남겨서, 지워지거나 사라진 줄은 자동으로 빠져요
   const selectableIds = useMemo(() => rows.filter(canSelectRow).map((row) => row.id), [rows]);
-  const selectedIds = useMemo(() => {
-    if (selection.scope !== scope) return NO_SELECTION;
-    return new Set(selectableIds.filter((id) => selection.ids.has(id)));
-  }, [selection, scope, selectableIds]);
+  const selectedIds = useMemo(
+    () => new Set(selectableIds.filter((id) => pickedIds.has(id))),
+    [pickedIds, selectableIds],
+  );
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
 
   const toggleSelected = (id: number) => {
     const next = new Set(selectedIds);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    setSelection({ scope, ids: next });
+    setPickedIds(next);
   };
   const toggleAllSelected = () => {
     const allSelected = selectedIds.size === selectableIds.length;
-    setSelection({ scope, ids: allSelected ? NO_SELECTION : new Set(selectableIds) });
+    setPickedIds(allSelected ? NO_SELECTION : new Set(selectableIds));
   };
-  const clearSelection = () => setSelection({ scope, ids: NO_SELECTION });
+  const clearSelection = () => setPickedIds(NO_SELECTION);
+
+  // 페이지를 옮기면 고른 것도 비워요
+  const changePage = (next: number) => {
+    setPage(next);
+    setPickedIds(NO_SELECTION);
+  };
+  // 지운 뒤 이 페이지에 남는 줄이 없으면 앞 페이지로 가요 (마지막 페이지를 다 지운 경우)
+  // 그대로 두면 빈 페이지에 페이지 버튼도 안 보여서 돌아갈 수가 없어요
+  const leaveEmptiedPage = (deletedCount: number) => {
+    if (page > 0 && deletedCount >= rows.length) changePage(page - 1);
+  };
 
   const confirmArchiveMany = () => {
     const ids = [...selectedIds];
+    // 확인 창이 떠 있는 사이 목록이 바뀌어 고른 게 다 사라졌으면 지울 것이 없어요
+    if (ids.length === 0) {
+      setBulkConfirmOpen(false);
+      return;
+    }
     archiveMany.mutate(ids, {
       onSuccess: ({ archivedIds, failedIds }) => {
         setBulkConfirmOpen(false);
         // 실패한 것만 고른 채로 남겨서 다시 시도할 수 있게 해요
-        setSelection({ scope, ids: new Set(failedIds) });
+        setPickedIds(new Set(failedIds));
+        leaveEmptiedPage(archivedIds.length);
         showToast(
           failedIds.length === 0
             ? `${archivedIds.length}개를 삭제했어요.`
@@ -156,7 +170,7 @@ export function AdminContestsScreen() {
 
   const changeTab = (next: AdminContestTab) => {
     setTab(next);
-    setPage(0);
+    changePage(0);
   };
 
   const confirmArchive = () => {
@@ -164,6 +178,7 @@ export function AdminContestsScreen() {
     archive.mutate(archiveTarget.id, {
       onSuccess: () => {
         setArchiveTarget(null);
+        leaveEmptiedPage(1);
         showToast('삭제했어요.');
       },
       onError: (error) => {
@@ -203,7 +218,7 @@ export function AdminContestsScreen() {
               width={156}
               onChange={(value) => {
                 setActivityType(value);
-                setPage(0);
+                changePage(0);
               }}
             />
             <AdminSelect
@@ -215,7 +230,7 @@ export function AdminContestsScreen() {
               width={156}
               onChange={(value) => {
                 setCategory(value);
-                setPage(0);
+                changePage(0);
               }}
             />
             {activityType || category ? (
@@ -224,7 +239,7 @@ export function AdminContestsScreen() {
                 onPress={() => {
                   setActivityType('');
                   setCategory('');
-                  setPage(0);
+                  changePage(0);
                 }}
                 style={styles.reset}
               >
@@ -279,7 +294,7 @@ export function AdminContestsScreen() {
               onToggle={toggleSelected}
               onToggleAll={toggleAllSelected}
             />
-            <AdminPagination page={page} totalPages={list.data.totalPages} onChange={setPage} />
+            <AdminPagination page={page} totalPages={list.data.totalPages} onChange={changePage} />
           </View>
         )}
       </View>
@@ -298,6 +313,7 @@ export function AdminContestsScreen() {
         title={`고른 공모전 ${selectedIds.size}개를 삭제할까요?`}
         description="앱의 목록과 상세에서 사라지고 되돌릴 수 없어요. 팀·채팅·스크랩 기록은 그대로 남아요."
         confirmLabel={`${selectedIds.size}개 삭제하기`}
+        confirmDisabled={selectedIds.size === 0}
         loading={archiveMany.isPending}
         onConfirm={confirmArchiveMany}
         onCancel={() => setBulkConfirmOpen(false)}
