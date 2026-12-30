@@ -11,6 +11,7 @@ import {
   useSectionTabs,
   type PortfolioItem,
 } from '@/screens/mypage';
+import { ProposeTeamSheet } from '@/screens/team-propose';
 import { color, space } from '@/theme';
 
 import { ProfileMoreMenu } from './ProfileMoreMenu';
@@ -27,23 +28,23 @@ const TABS: readonly { key: UserProfileTab; label: string }[] = [
 const TAB_KEYS = TABS.map(({ key }) => key);
 
 type UserProfileScreenProps = {
+  userId: number;
   detail: PublicProfileDetail;
   // 추천하기, 추천 취소. 화면은 detail의 추천 상태를 그대로 보여주고, 실패하면 던져요
   onPressRecommend: () => Promise<void>;
   // 차단. 화면이 확인 창을 먼저 띄우고, 실패하면 던져요 (성공 후 이동은 라우트가 해요)
   onPressBlock: () => Promise<void>;
   onPressReport: () => void;
-  onPressPropose: () => void;
   onPressMessage: () => Promise<void>;
   onPressPortfolio: (item: PortfolioItem) => void;
 };
 
 export function UserProfileScreen({
+  userId,
   detail,
   onPressRecommend,
   onPressBlock,
   onPressReport,
-  onPressPropose,
   onPressMessage,
   onPressPortfolio,
 }: UserProfileScreenProps) {
@@ -66,6 +67,14 @@ export function UserProfileScreen({
   };
 
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // 팀 제안 시트. 처음 열 때 만들고, 열 때마다 번호를 바꿔 고른 값을 새로 시작해요
+  const [proposeOpen, setProposeOpen] = useState(false);
+  const [proposeCount, setProposeCount] = useState(0);
+  const openPropose = () => {
+    setProposeCount((count) => count + 1);
+    setProposeOpen(true);
+  };
 
   // 차단 요청 중에는 메뉴에서 다시 눌러도 무시해요. 성공하면 화면을 떠나니까 실패했을 때만 풀어요
   const blockPending = useRef(false);
@@ -152,7 +161,7 @@ export function UserProfileScreen({
             collaborationCount={detail.collaborationCount}
             actions={
               <UserProfileActions
-                onPressPropose={onPressPropose}
+                onPressPropose={openPropose}
                 onPressMessage={handlePressMessage}
                 messageLoading={messageLoading}
               />
@@ -185,6 +194,21 @@ export function UserProfileScreen({
           </View>
         </View>
       </ScrollView>
+
+      {proposeCount > 0 ? (
+        <ProposeTeamSheet
+          key={proposeCount}
+          visible={proposeOpen}
+          onClose={() => setProposeOpen(false)}
+          inviteeUserId={userId}
+          nickname={detail.nickname}
+          targetRoleCodes={profile.roles.map((item) => item.code)}
+          onSent={() => {
+            setProposeOpen(false);
+            toast.show(`${detail.nickname}님에게 제안을 보냈어요`);
+          }}
+        />
+      ) : null}
 
       <Toast {...toast.props} />
     </View>

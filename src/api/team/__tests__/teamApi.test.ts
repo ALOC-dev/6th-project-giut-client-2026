@@ -4,6 +4,7 @@ import {
   approveApplication,
   cancelApplication,
   createTeam,
+  createTeamInvitation,
   createTeamInviteLink,
   getCompetitionTeams,
   getMyApplications,
@@ -213,6 +214,22 @@ describe('team invite links', () => {
       roleCode: 'UI_UX_DESIGNER',
     });
     expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7/invite-links/5');
+  });
+
+  it('sends a team invitation to another user', async () => {
+    mockedPost.mockResolvedValueOnce({ data: {} });
+
+    await createTeamInvitation(7, {
+      inviteeUserId: 3,
+      roleCode: 'BACKEND_DEVELOPER',
+      message: '같이 해요',
+    });
+
+    expect(mockedPost).toHaveBeenCalledWith('/api/teams/7/invitations', {
+      inviteeUserId: 3,
+      roleCode: 'BACKEND_DEVELOPER',
+      message: '같이 해요',
+    });
   });
 });
 

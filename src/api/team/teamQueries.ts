@@ -9,6 +9,7 @@ import {
   approveApplication,
   cancelApplication,
   createTeam,
+  createTeamInvitation,
   createTeamInviteLink,
   getCompetitionTeams,
   getMyApplications,
@@ -21,7 +22,12 @@ import {
   rejectApplication,
   setTeamScrap,
 } from './teamApi';
-import type { ApplyTeamRequest, TeamDetail, TeamSummary } from './types';
+import type {
+  ApplyTeamRequest,
+  CreateTeamInvitationRequest,
+  TeamDetail,
+  TeamSummary,
+} from './types';
 
 export const COMPETITION_TEAM_PAGE_SIZE = 10;
 // 스크랩 목록은 서버가 한 번에 최대 20개까지 줘요
@@ -258,6 +264,23 @@ export function useCreateTeamInviteLink() {
   return useMutation({
     mutationFn: ({ teamId, roleCode }: InviteLinkVariables) =>
       createTeamInviteLink(teamId, roleCode),
+  });
+}
+
+type TeamInvitationVariables = { teamId: number; request: CreateTeamInvitationRequest };
+
+export function useCreateTeamInvitation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, request }: TeamInvitationVariables) =>
+      createTeamInvitation(teamId, request),
+    onError: (error, { teamId }) => {
+      // 팀이 없어졌거나 자리가 바뀌었을 수 있어요. 다음에 고를 때 새 목록을 보여줘요
+      if (!isOutdatedRequest(error)) return;
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
+    },
   });
 }
 

@@ -101,11 +101,19 @@ describe('toChatRoom', () => {
     });
   });
 
-  it('clears the preview when the room has no messages', async () => {
+  it('hides a personal room with no messages yet', async () => {
     mockedMessages.mockResolvedValue(page([]));
     mockedUnread.mockResolvedValue(0);
 
-    await expect(toChatRoom(room, previous)).resolves.toMatchObject({
+    await expect(toChatRoom(room, previous)).resolves.toBeNull();
+  });
+
+  it('keeps an empty team room', async () => {
+    mockedMessages.mockResolvedValue(page([]));
+    mockedUnread.mockResolvedValue(0);
+
+    await expect(toChatRoom({ ...room, type: 'TEAM', targetUserId: null })).resolves.toMatchObject({
+      name: '팀 채팅',
       last: '',
       at: Date.parse(room.createdAt),
       unread: 0,

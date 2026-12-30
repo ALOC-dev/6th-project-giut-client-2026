@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -35,6 +36,8 @@ export type BottomSheetProps = {
   sheetStyle?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   onDismiss?: () => void;
+  // 입력 칸이 있는 시트는 키보드가 올라오면 시트도 그만큼 올려요
+  avoidKeyboard?: boolean;
 };
 
 export function BottomSheet({ visible, onDismiss, ...props }: BottomSheetProps) {
@@ -72,6 +75,7 @@ function BottomSheetContent({
   contentStyle,
   sheetStyle,
   accessibilityLabel = title ?? '바텀시트',
+  avoidKeyboard = false,
 }: BottomSheetContentProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -151,7 +155,7 @@ function BottomSheetContent({
       navigationBarTranslucent
       onRequestClose={close}
     >
-      <View style={styles.root}>
+      <KeyboardAvoidingView behavior="padding" enabled={avoidKeyboard} style={styles.root}>
         <Animated.View
           style={[StyleSheet.absoluteFill, { backgroundColor: color.overlayDim }, backdropStyle]}
         >
@@ -188,7 +192,7 @@ function BottomSheetContent({
 
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
