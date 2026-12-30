@@ -1,13 +1,16 @@
+import { getDday } from '@/utils/date';
+
 import type { Team } from './team';
 
-export const MOCK_TEAMS: Team[] = [
+// TODO: 팀 상세 API 연결 후 지우기
+const RAW_TEAMS: Omit<Team, 'closed'>[] = [
   // 공모전 21: 서울시립대 홍보 콘텐츠
   {
     id: '1',
     contestId: '21',
     name: '시립대 숏폼 연구소',
     capacity: 4,
-    recruitEndDate: '2026-11-18',
+    contestDeadline: '2026-11-18',
     members: [
       { id: 'm1', name: '김민재', role: 'plan', position: 'PM', isLeader: true },
       { id: 'm2', name: '이서연', role: 'design', position: 'UI/UX', isLeader: false },
@@ -30,7 +33,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '22',
     name: '캠퍼스 데이터랩',
     capacity: 10,
-    recruitEndDate: '2026-11-20',
+    contestDeadline: '2026-11-20',
     members: [
       { id: 'm3', name: '박지훈', role: 'dev', position: '프론트엔드', isLeader: true },
       { id: 'm4', name: '최유나', role: 'plan', position: 'PM', isLeader: false },
@@ -57,7 +60,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '22',
     name: '스마트 강의실 실험연구',
     capacity: 3,
-    recruitEndDate: '2026-11-21',
+    contestDeadline: '2026-11-21',
     members: [
       { id: 'm5', name: '정하늘', role: 'plan', position: '서비스 기획', isLeader: true },
       { id: 'm28', name: '권태양', role: 'dev', position: '프론트엔드', isLeader: false },
@@ -74,7 +77,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '22',
     name: '에너지 절감 리포트',
     capacity: 5,
-    recruitEndDate: '2026-11-23',
+    contestDeadline: '2026-11-23',
     members: [
       { id: 'm6', name: '한도윤', role: 'plan', position: '서비스 기획', isLeader: true },
       { id: 'm7', name: '오수빈', role: 'dev', position: '백엔드', isLeader: false },
@@ -99,7 +102,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '24',
     name: '밤샘 코더즈',
     capacity: 4,
-    recruitEndDate: '2026-11-20',
+    contestDeadline: '2026-11-20',
     members: [
       { id: 'm9', name: '서준호', role: 'dev', position: '프론트엔드', isLeader: true },
       { id: 'm10', name: '임다은', role: 'dev', position: '백엔드', isLeader: false },
@@ -119,7 +122,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '24',
     name: '픽셀 앤 로직',
     capacity: 4,
-    recruitEndDate: '2026-11-21',
+    contestDeadline: '2026-11-21',
     members: [
       { id: 'm11', name: '강예린', role: 'design', position: 'UI/UX', isLeader: true },
       { id: 'm12', name: '조민혁', role: 'dev', position: '프론트엔드', isLeader: false },
@@ -139,7 +142,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '25',
     name: '동네 브랜드 크루',
     capacity: 3,
-    recruitEndDate: '2026-11-30',
+    contestDeadline: '2026-11-30',
     members: [{ id: 'm14', name: '문서윤', role: 'mkt', position: '콘텐츠', isLeader: true }],
     recruitingRoles: [
       { role: 'mkt', position: 'SNS', count: 1 },
@@ -166,7 +169,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '27',
     name: '브랜드 실험실',
     capacity: 4,
-    recruitEndDate: '2026-11-19',
+    contestDeadline: '2026-11-19',
     members: [
       { id: 'm15', name: '유하진', role: 'mkt', position: 'SNS', isLeader: true },
       { id: 'm16', name: '백승아', role: 'design', position: 'UI/UX', isLeader: false },
@@ -186,7 +189,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '27',
     name: '캠페인 메이커스',
     capacity: 3,
-    recruitEndDate: '2026-11-19',
+    contestDeadline: '2026-11-19',
     members: [{ id: 'm17', name: '남궁민', role: 'plan', position: 'PM', isLeader: true }],
     recruitingRoles: [
       { role: 'mkt', position: '퍼포먼스', count: 1 },
@@ -203,7 +206,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '27',
     name: '숏폼 크리에이터즈',
     capacity: 3,
-    recruitEndDate: '2026-11-19',
+    contestDeadline: '2026-11-19',
     members: [
       { id: 'm18', name: '전다인', role: 'design', position: 'UI/UX', isLeader: true },
       { id: 'm19', name: '황재민', role: 'mkt', position: '콘텐츠', isLeader: false },
@@ -222,7 +225,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '28',
     name: 'AI 놀이터',
     capacity: 4,
-    recruitEndDate: '2026-11-24',
+    contestDeadline: '2026-11-24',
     members: [
       { id: 'm20', name: '김도현', role: 'dev', position: '백엔드', isLeader: true },
       { id: 'm21', name: '이수아', role: 'plan', position: 'PM', isLeader: false },
@@ -242,7 +245,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '28',
     name: '프롬프트 크루',
     capacity: 4,
-    recruitEndDate: '2026-11-25',
+    contestDeadline: '2026-11-25',
     members: [{ id: 'm22', name: '박서진', role: 'plan', position: '서비스 기획', isLeader: true }],
     recruitingRoles: [
       { role: 'dev', position: '프론트엔드', count: 1 },
@@ -262,7 +265,7 @@ export const MOCK_TEAMS: Team[] = [
     contestId: '29',
     name: '사인 앤 서비스',
     capacity: 3,
-    recruitEndDate: '2026-11-28',
+    contestDeadline: '2026-11-28',
     members: [
       { id: 'm23', name: '최윤서', role: 'design', position: 'UI/UX', isLeader: true },
       { id: 'm24', name: '정민규', role: 'design', position: 'UI/UX', isLeader: false },
@@ -275,6 +278,14 @@ export const MOCK_TEAMS: Team[] = [
     cooperationTools: ['노션', '구글 밋'],
   },
 ];
+
+// 목업에는 status가 없어서 예전처럼 기간과 정원으로 마감을 정해요
+export const MOCK_TEAMS: Team[] = RAW_TEAMS.map((team) => ({
+  ...team,
+  closed:
+    (team.contestDeadline !== null && getDday(team.contestDeadline) < 0) ||
+    team.members.length >= team.capacity,
+}));
 
 export function getTeam(id: string): Team | undefined {
   return MOCK_TEAMS.find((team) => team.id === id);

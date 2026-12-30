@@ -14,8 +14,9 @@ type TeamInfoSectionProps = {
 
 export function TeamInfoSection({ team, contestTitle }: TeamInfoSectionProps) {
   const closed = isTeamClosed(team);
-  // 기간이 남아도 정원이 차면 마감이라 D-day 대신 '마감'
-  const dday = closed ? '마감' : formatDday(team.recruitEndDate);
+  // 오른쪽 칸은 팀이 속한 공모전의 접수 마감일이에요. 팀 모집 마감은 위의 배지로 보여줘요
+  const deadline = team.contestDeadline;
+  const dday = deadline ? formatDday(deadline) : null;
 
   return (
     <View style={S.wrap}>
@@ -59,20 +60,28 @@ export function TeamInfoSection({ team, contestTitle }: TeamInfoSectionProps) {
         <View
           style={S.column}
           accessible
-          accessibilityLabel={`모집 마감 ${formatShortDate(team.recruitEndDate)}, ${dday}`}
+          accessibilityLabel={
+            deadline ? `공모전 마감 ${formatShortDate(deadline)}, ${dday}` : '공모전 마감 상시'
+          }
         >
           <Text variant="caption" color="textMuted">
-            모집 마감{' '}
-            <Text variant="caption" color={closed ? 'textMuted' : 'brand'} style={S.dday}>
-              {dday}
-            </Text>
+            공모전 마감
+            {dday && (
+              <Text variant="caption" color={closed ? 'textMuted' : 'brand'} style={S.dday}>
+                {` ${dday}`}
+              </Text>
+            )}
           </Text>
-          <Text variant="titleLg">
-            {formatMonthDay(team.recruitEndDate)}
-            <Text variant="titleSm" color="textFaint" style={S.weekday}>
-              {` (${formatWeekday(team.recruitEndDate)})`}
+          {deadline ? (
+            <Text variant="titleLg">
+              {formatMonthDay(deadline)}
+              <Text variant="titleSm" color="textFaint" style={S.weekday}>
+                {` (${formatWeekday(deadline)})`}
+              </Text>
             </Text>
-          </Text>
+          ) : (
+            <Text variant="titleLg">상시</Text>
+          )}
         </View>
       </View>
     </View>

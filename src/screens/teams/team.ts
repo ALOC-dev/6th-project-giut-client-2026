@@ -1,5 +1,4 @@
 import type { role } from '@/theme';
-import { getDday } from '@/utils/date';
 
 export type RoleKey = keyof typeof role;
 
@@ -32,7 +31,9 @@ export type Team = {
   contestId: string;
   name: string;
   capacity: number;
-  recruitEndDate: string;
+  // 모집 여부는 팀의 status(RECRUITING / CLOSED)로만 판단해요. 기간이 남거나 정원이 차도 그대로예요
+  closed: boolean;
+  contestDeadline: string | null; // 팀이 속한 공모전의 접수 마감일 (없으면 상시)
   members: Member[];
   recruitingRoles: RecruitingRole[];
   description: string;
@@ -65,5 +66,5 @@ export function getRecruitingCounts(team: Team) {
 }
 
 export function isTeamClosed(team: Team) {
-  return getDday(team.recruitEndDate) < 0 || team.members.length >= team.capacity;
+  return team.closed;
 }
