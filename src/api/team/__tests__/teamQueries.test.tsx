@@ -10,11 +10,13 @@ import {
   cancelApplication,
   closeTeam,
   createTeam,
+  deleteTeam,
   getCompetitionTeams,
   getMyTeamScraps,
   getTeamDetail,
   leaveTeam,
   setTeamScrap,
+  updateTeam,
 } from '../teamApi';
 import {
   teamKeys,
@@ -24,10 +26,12 @@ import {
   useCreateTeam,
   useCompetitionTeams,
   useDecideApplication,
+  useDeleteTeam,
   useLeaveTeam,
   useMyTeamScraps,
   useSetTeamScrap,
   useTeamDetail,
+  useUpdateTeam,
   type CompetitionTeamPage,
   type CompetitionTeams,
 } from '../teamQueries';
@@ -43,6 +47,8 @@ jest.mock('../teamApi', () => ({
   getTeamDetail: jest.fn(),
   leaveTeam: jest.fn(),
   setTeamScrap: jest.fn(),
+  updateTeam: jest.fn(),
+  deleteTeam: jest.fn(),
 }));
 
 const mockedGetCompetitionTeams = getCompetitionTeams as jest.Mock;
@@ -458,6 +464,82 @@ describe('useCloseTeam', () => {
     ]) {
       expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
     }
+  });
+});
+
+describe('useUpdateTeam', () => {
+  const request = {
+    name: '새 이름',
+    activityMode: 'ONLINE' as const,
+    maxMemberCount: 4,
+    weeklyMeetingCount: 1,
+    collaborationTools: ['DISCORD' as const],
+  };
+
+  it('stores the updated team and refreshes the places that show it', async () => {
+    const updated = { ...summary, name: '새 이름' } as unknown as TeamDetail;
+    (updateTeam as jest.Mock).mockResolvedValue(updated);
+    const { queryClient, wrapper } = createWrapper();
+    const keys = [
+      teamKeys.members(7),
+      teamKeys.competitionList(3),
+      teamKeys.competitionPages(3),
+      teamKeys.mine(),
+      teamKeys.scraps(),
+    ];
+    keys.forEach((queryKey) => queryClient.setQueryData(queryKey, {}));
+
+    const { result } = await renderHook(() => useUpdateTeam(), { wrapper });
+    await act(() => result.current.mutateAsync({ teamId: 7, request }));
+
+    expect(updateTeam).toHaveBeenCalledWith(7, request);
+    expect(queryClient.getQueryData(teamKeys.detail(7))).toEqual(updated);
+    for (const queryKey of keys) {
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+    }
+  });
+
+  it('keeps everything when saving fails', async () => {
+    (updateTeam as jest.Mock).mockRejectedValue(apiError(409));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(teamKeys.mine(), []);
+
+    const { result } = await renderHook(() => useUpdateTeam(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync({ teamId: 7, request })).rejects.toThrow();
+    });
+
+    expect(queryClient.getQueryState(teamKeys.mine())?.isInvalidated).toBe(false);
+  });
+});
+
+describe('useDeleteTeam', () => {
+  it('refreshes the lists and my profile, without refetching the closing team detail', async () => {
+    (deleteTeam as jest.Mock).mockResolvedValue(undefined);
+    mockedGetTeamDetail.mockResolvedValue({ ...summary });
+    const { queryClient, wrapper } = createWrapper();
+    const keys = [
+      teamKeys.competitionList(3),
+      teamKeys.competitionPages(3),
+      teamKeys.mine(),
+      teamKeys.scraps(),
+      profileKeys.me(),
+    ];
+    keys.forEach((queryKey) => queryClient.setQueryData(queryKey, {}));
+
+    await renderHook(() => useTeamDetail(7), { wrapper });
+    await waitFor(() => expect(queryClient.getQueryData(teamKeys.detail(7))).toBeDefined());
+    mockedGetTeamDetail.mockClear();
+
+    const { result } = await renderHook(() => useDeleteTeam(), { wrapper });
+    await act(() => result.current.mutateAsync(7));
+
+    expect(deleteTeam).toHaveBeenCalledWith(7, expect.anything());
+    for (const queryKey of [...keys, teamKeys.detail(7)]) {
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+    }
+    // 삭제된 팀을 다시 받으면 404라서 받지 않아요
+    expect(mockedGetTeamDetail).not.toHaveBeenCalled();
   });
 });
 

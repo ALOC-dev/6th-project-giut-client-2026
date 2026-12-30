@@ -350,8 +350,16 @@ describe('TeamDetailRoute', () => {
     });
   });
 
+  it('opens the edit screen for the leader', async () => {
+    mockMyUserId = 1;
+    const { getByLabelText } = await screen();
+
+    await fireEvent.press(getByLabelText('팀 정보 수정하기'));
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/team/[id]/edit', params: { id: '7' } });
+  });
+
   it.each([
-    [1, '팀 정보 수정하기'],
     [2, '팀장에게 문의'],
     [99, '문의하기'],
   ])('tells that %s is not ready yet', async (userId, label) => {

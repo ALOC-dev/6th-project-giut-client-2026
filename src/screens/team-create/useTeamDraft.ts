@@ -9,6 +9,7 @@ import {
   type TeamRole,
   type TeamRoleOptions,
 } from './constants';
+import { isActivityComplete } from './teamActivity';
 
 export type TeamDraft = {
   name: string;
@@ -86,10 +87,7 @@ export function useTeamDraft(roleOptions: TeamRoleOptions) {
           )
         );
       case 4:
-        if (!draft.mode || draft.meetings === 0) return false;
-        if (draft.mode === '온라인') return draft.tools.length > 0;
-        if (draft.mode === '오프라인') return Boolean(draft.place);
-        return Boolean(draft.place) && draft.tools.length > 0;
+        return isActivityComplete(draft);
       case 5:
         return (
           draft.description.trim().length > 0 &&

@@ -8,20 +8,20 @@ import type {
 import { TEAM_ROLES, type ActivityMode, type TeamRoleOptions } from './constants';
 import { recruitKey, type TeamDraft } from './useTeamDraft';
 
-const ACTIVITY_MODE_CODE: Record<ActivityMode, TeamActivityMode> = {
+export const ACTIVITY_MODE_CODE: Record<ActivityMode, TeamActivityMode> = {
   온라인: 'ONLINE',
   오프라인: 'OFFLINE',
   '온·오프 혼합': 'HYBRID',
 };
 
-const MEETING_PLACE_CODE: Record<string, TeamMeetingPlace | undefined> = {
+export const MEETING_PLACE_CODE: Record<string, TeamMeetingPlace | undefined> = {
   교내: 'CAMPUS',
   '서울 전체': 'SEOUL',
   수도권: 'METROPOLITAN_AREA',
   상관없음: 'ANYWHERE',
 };
 
-const COLLABORATION_TOOL_CODE: Record<string, TeamCollaborationTool | undefined> = {
+export const COLLABORATION_TOOL_CODE: Record<string, TeamCollaborationTool | undefined> = {
   디스코드: 'DISCORD',
   줌: 'ZOOM',
   '구글 밋': 'GOOGLE_MEET',

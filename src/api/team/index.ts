@@ -7,6 +7,7 @@ export {
   createTeam,
   createTeamInvitation,
   createTeamInviteLink,
+  deleteTeam,
   getCompetitionTeams,
   getMyApplications,
   getMyTeamScraps,
@@ -20,6 +21,7 @@ export {
   rejectApplication,
   revokeTeamInviteLink,
   setTeamScrap,
+  updateTeam,
 } from './teamApi';
 export {
   COMPETITION_TEAM_PAGE_SIZE,
@@ -35,6 +37,7 @@ export {
   useCreateTeamInvitation,
   useCreateTeamInviteLink,
   useDecideApplication,
+  useDeleteTeam,
   useLeaveTeam,
   useMyApplications,
   useMyTeamScraps,
@@ -44,6 +47,7 @@ export {
   useTeamDetail,
   useTeamInvitePreview,
   useTeamMembers,
+  useUpdateTeam,
   type ApplicationDecision,
   type CompetitionTeam,
   type CompetitionTeamPage,
@@ -84,4 +88,5 @@ export type {
   TeamScrapResponse,
   TeamStatus,
   TeamSummary,
+  UpdateTeamRequest,
 } from './types';
