@@ -31,13 +31,16 @@ type RoleFieldProps = {
   onChange: (value: RoleSelection) => void;
   // 새로 열린 세부 역할 상자의 화면상 아래쪽 위치. 가려져 있으면 화면이 스크롤해서 보여줘요
   onReveal?: (bottomInWindow: number) => void;
+  // 큰 역할과 세부 역할을 하나씩만 고르게 해요 (팀 정보 수정의 팀장 역할)
+  single?: boolean;
 };
 
 // 큰 역할을 고르면 그 아래에 세부 역할 칩이 차례로 나타나요
 // 세부 역할은 어느 큰 역할에서든 합쳐서 3개까지 고를 수 있어요
-export function RoleField({ options, value, onChange, onReveal }: RoleFieldProps) {
+// single이면 다른 큰 역할을 누르면 그 역할로 바뀌고, 세부 역할도 누른 것 하나로 바뀌어요
+export function RoleField({ options, value, onChange, onReveal, single = false }: RoleFieldProps) {
   const { primaryKeys, roles } = value;
-  const isFull = roles.length >= MAX_DETAIL_ROLES;
+  const isFull = !single && roles.length >= MAX_DETAIL_ROLES;
   const openKeys = ROLE_KEYS.filter((key) => primaryKeys.includes(key));
 
   // 방금 사용자가 연 큰 역할 (처음 화면에 열려 있던 상자는 스크롤하지 않아요)
@@ -49,6 +52,13 @@ export function RoleField({ options, value, onChange, onReveal }: RoleFieldProps
   };
 
   const togglePrimary = (key: RoleKey) => {
+    if (single) {
+      // 이미 고른 큰 역할은 그대로 두고, 다른 큰 역할로 바꾸면 세부 역할은 다시 골라요
+      if (primaryKeys.includes(key)) return;
+      setJustOpened(key);
+      onChange({ primaryKeys: [key], roles: [] });
+      return;
+    }
     if (primaryKeys.includes(key)) {
       // 큰 역할을 빼면 그 아래 세부 역할도 같이 빠져요
       const detailCodes = options[key].map(({ code }) => code);
@@ -63,6 +73,10 @@ export function RoleField({ options, value, onChange, onReveal }: RoleFieldProps
   };
 
   const toggleDetail = (code: string) => {
+    if (single) {
+      onChange({ primaryKeys, roles: [code] });
+      return;
+    }
     if (roles.includes(code)) {
       onChange({ primaryKeys, roles: roles.filter((it) => it !== code) });
       return;
@@ -82,7 +96,7 @@ export function RoleField({ options, value, onChange, onReveal }: RoleFieldProps
             <Press
               key={key}
               onPress={() => togglePrimary(key)}
-              accessibilityRole="checkbox"
+              accessibilityRole={single ? 'radio' : 'checkbox'}
               accessibilityLabel={ROLE_LABEL[key]}
               accessibilityState={{ checked: selected }}
               style={[
@@ -106,6 +120,7 @@ export function RoleField({ options, value, onChange, onReveal }: RoleFieldProps
           details={options[key]}
           selectedRoles={roles}
           isFull={isFull}
+          single={single}
           onToggle={toggleDetail}
           onReveal={key === justOpened ? handleReveal : undefined}
         />
@@ -119,6 +134,7 @@ type DetailPanelProps = {
   details: CodeName[];
   selectedRoles: string[];
   isFull: boolean;
+  single: boolean;
   onToggle: (code: string) => void;
   onReveal?: (bottomInWindow: number) => void; // 있으면 자리를 잡은 뒤 위치를 알려줘요
 };
@@ -129,6 +145,7 @@ function DetailPanel({
   details,
   selectedRoles,
   isFull,
+  single,
   onToggle,
   onReveal,
 }: DetailPanelProps) {
@@ -164,7 +181,7 @@ function DetailPanel({
               <Press
                 onPress={() => onToggle(code)}
                 disabled={disabled}
-                accessibilityRole="checkbox"
+                accessibilityRole={single ? 'radio' : 'checkbox'}
                 accessibilityLabel={name}
                 accessibilityState={{ checked: selected, disabled }}
                 style={[

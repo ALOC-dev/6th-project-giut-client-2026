@@ -1,0 +1,232 @@
+import { usePreventRemove } from 'expo-router';
+import { XIcon } from 'phosphor-react-native';
+import { useRef, useState } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { TeamDetail, UpdateTeamRequest } from '@/api/team';
+import { Button, Press, Text } from '@/components/ui';
+import { confirmLeave } from '@/screens/profile-edit/confirmLeave';
+import { CountedTextArea } from '@/screens/profile-edit/CountedTextArea';
+import { FormField } from '@/screens/profile-edit/FormField';
+import { RoleField } from '@/screens/profile-edit/RoleField';
+import type { RoleOptions } from '@/screens/profile-edit/roles';
+import { TeamActivityFields } from '@/screens/team-create/TeamActivityFields';
+import { SectionDivider } from '@/screens/team-create/TeamCreateParts';
+import { MAX_DESCRIPTION_LENGTH, MAX_TEAM_NAME_LENGTH } from '@/screens/team-create/constants';
+import { color, shadow, space } from '@/theme';
+
+import { isTeamEditFormComplete, toTeamEditForm, toUpdateTeamRequest } from './teamEditForm';
+import { TeamNameField } from './TeamNameField';
+
+const REVEAL_MARGIN = space[6];
+
+type TeamEditScreenProps = {
+  team: TeamDetail;
+  roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
+  onClose: () => void;
+  onSave: (request: UpdateTeamRequest) => Promise<void>;
+};
+
+function alertSaveFailed() {
+  const title = '저장하지 못했어요';
+  const message = '잠시 후 다시 시도해 주세요';
+  if (Platform.OS === 'web') {
+    window.alert(`${title}\n${message}`);
+    return;
+  }
+  Alert.alert(title, message);
+}
+
+// 팀 정보 수정 (팀장). 모양과 나가기 확인은 프로필 편집과 같아요
+export function TeamEditScreen({ team, roleOptions, onClose, onSave }: TeamEditScreenProps) {
+  const insets = useSafeAreaInsets();
+
+  const [initialForm] = useState(() => toTeamEditForm(team, roleOptions));
+  const [form, setForm] = useState(initialForm);
+  const isChanged = JSON.stringify(form) !== JSON.stringify(initialForm);
+  const canSave = isChanged && isTeamEditFormComplete(form);
+
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+
+  // 바꾼 내용이 있으면 나가기 전에 물어봐요. 저장 중에는 나갈 수 없어요
+  const [leaving, setLeaving] = useState(false);
+  const disablePrevention = usePreventRemove(saving || (isChanged && !leaving), ({ repeat }) => {
+    if (savingRef.current) return;
+    confirmLeave(() => {
+      setLeaving(true);
+      repeat();
+    });
+  });
+
+  const handleSave = async () => {
+    if (savingRef.current || !canSave) return;
+    savingRef.current = true;
+    setSaving(true);
+
+    try {
+      await onSave(toUpdateTeamRequest(team, form));
+    } catch {
+      savingRef.current = false;
+      setSaving(false);
+      alertSaveFailed();
+      return;
+    }
+
+    savingRef.current = false;
+    setSaving(false);
+    setLeaving(true);
+    disablePrevention();
+    onClose();
+  };
+
+  // 새로 열린 세부 역할 상자가 아래 버튼에 가려지면 보이도록 스크롤해요 (프로필 편집과 같아요)
+  const { height: windowHeight } = useWindowDimensions();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  const bottomBarHeight = useRef(0);
+  const revealBottom = (bottomInWindow: number) => {
+    const visibleBottom = windowHeight - bottomBarHeight.current - REVEAL_MARGIN;
+    const overflow = bottomInWindow - visibleBottom;
+    if (overflow <= 0) return;
+    scrollRef.current?.scrollTo({ y: scrollY.current + overflow, animated: true });
+  };
+
+  return (
+    <View style={[S.screen, { paddingTop: insets.top }]}>
+      <View style={S.topBar}>
+        <Press
+          onPress={onClose}
+          disabled={saving}
+          accessibilityRole="button"
+          accessibilityLabel="닫기"
+          accessibilityState={{ disabled: saving }}
+          style={S.closeButton}
+        >
+          <XIcon size={24} color={color.ink} />
+        </Press>
+      </View>
+
+      {/* iOS는 키보드 높이만큼 아래를 비워요. 안드로이드는 화면이 알아서 줄어들어요 */}
+      <KeyboardAvoidingView style={S.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={S.content}
+          keyboardShouldPersistTaps="handled"
+          onScroll={(e) => {
+            scrollY.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
+        >
+          <Text variant="titleXl" accessibilityRole="header">
+            팀 정보 수정
+          </Text>
+
+          <FormField label="팀 이름">
+            <TeamNameField
+              value={form.name}
+              onChangeText={(name) => setForm((current) => ({ ...current, name }))}
+              maxLength={MAX_TEAM_NAME_LENGTH}
+            />
+          </FormField>
+
+          <FormField label="팀장 역할" hint="세부 역할 1개 선택">
+            <RoleField
+              single
+              options={roleOptions}
+              value={form.leaderRole}
+              onChange={(leaderRole) => setForm((current) => ({ ...current, leaderRole }))}
+              onReveal={revealBottom}
+            />
+          </FormField>
+
+          <SectionDivider />
+
+          <TeamActivityFields
+            value={form.activity}
+            onChange={(patch) =>
+              setForm((current) => ({ ...current, activity: { ...current.activity, ...patch } }))
+            }
+          />
+
+          <SectionDivider />
+
+          <FormField label="팀 소개">
+            <CountedTextArea
+              value={form.description}
+              onChangeText={(description) => setForm((current) => ({ ...current, description }))}
+              maxLength={MAX_DESCRIPTION_LENGTH}
+              label="팀 소개"
+              placeholder="어떤 팀인지, 어떤 팀원을 찾는지 적어주세요."
+            />
+          </FormField>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <View
+        style={[S.bottomBar, { paddingBottom: Math.max(insets.bottom, space[3]) }]}
+        onLayout={(e) => {
+          bottomBarHeight.current = e.nativeEvent.layout.height;
+        }}
+      >
+        <Button
+          label="수정 완료"
+          disabled={!canSave}
+          loading={saving}
+          onPress={handleSave}
+          style={canSave && S.saveButton}
+        />
+      </View>
+    </View>
+  );
+}
+
+const CLOSE_BUTTON_SIZE = 44;
+
+const S = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: color.surface,
+  },
+  body: {
+    flex: 1,
+  },
+  topBar: {
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingHorizontal: space[2],
+  },
+  closeButton: {
+    width: CLOSE_BUTTON_SIZE,
+    height: CLOSE_BUTTON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    paddingHorizontal: space[5],
+    paddingBottom: space[8],
+    gap: space[6],
+  },
+  bottomBar: {
+    paddingTop: space[3],
+    paddingHorizontal: space[5],
+    borderTopWidth: 1,
+    borderTopColor: color.lineSoft,
+    backgroundColor: color.surface,
+  },
+  saveButton: {
+    ...shadow.brand,
+  },
+});
