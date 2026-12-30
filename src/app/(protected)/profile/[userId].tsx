@@ -40,6 +40,7 @@ function UserProfile({ userId }: { userId: number }) {
   return (
     <UserProfileScreen
       key={userId}
+      userId={userId}
       detail={detail}
       // 지금 추천했으면 취소, 아니면 추천. 화면에는 저장소를 먼저 바꿔서 바로 보여줘요
       onPressRecommend={async () => {
@@ -53,8 +54,6 @@ function UserProfile({ userId }: { userId: number }) {
       onPressReport={() =>
         router.push({ pathname: '/profile/report/[userId]', params: { userId: String(userId) } })
       }
-      // TODO: 팀 제안 화면이 생기면 이동
-      onPressPropose={() => {}}
       onPressMessage={async () => {
         const room = await createPersonalChatRoom(userId);
         router.push({

@@ -3,6 +3,7 @@ import { apiClient } from '../client';
 import type {
   ApplyTeamRequest,
   CompetitionTeamListParams,
+  CreateTeamInvitationRequest,
   CreateTeamRequest,
   CreateTeamResponse,
   MyTeam,
@@ -112,6 +113,11 @@ export async function createTeamInviteLink(teamId: number, roleCode: string) {
 
 export async function revokeTeamInviteLink(teamId: number, inviteLinkId: number) {
   await apiClient.delete(`${TEAMS_PATH}/${teamId}/invite-links/${inviteLinkId}`);
+}
+
+// 팀장이 다른 사람에게 팀 합류를 제안해요
+export async function createTeamInvitation(teamId: number, request: CreateTeamInvitationRequest) {
+  await apiClient.post(`${TEAMS_PATH}/${teamId}/invitations`, request);
 }
 
 // 초대 링크로 들어온 사람이 팀 이름·모집 분야·합류 가능 여부를 확인해요

@@ -211,6 +211,14 @@ export type TeamInviteLink = TeamInviteLinkSummary & {
   inviteUrl: string;
 };
 
+// POST /api/teams/{teamId}/invitations 요청. 팀장이 다른 사람에게 합류를 제안해요
+export type CreateTeamInvitationRequest = {
+  inviteeUserId: number;
+  roleCode: string;
+  // 최대 500자
+  message?: string;
+};
+
 // POST /api/teams/{teamId}/invite-links/preview 응답
 export type TeamInvitePreview = {
   teamId: number;
