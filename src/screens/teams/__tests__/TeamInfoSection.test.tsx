@@ -52,4 +52,16 @@ describe('TeamInfoSection', () => {
     );
     expect(queryByText('모집이 마감된 팀이에요')).toBeNull();
   });
+
+  it('shows a deleted contest instead of its title and deadline', async () => {
+    const { getByText, getByLabelText, queryByText } = await render(
+      <TeamInfoSection team={team()} contestTitle="기웃 해커톤" contestDeleted />,
+    );
+
+    expect(getByText('삭제된 공모전이에요')).toBeTruthy();
+    expect(queryByText('기웃 해커톤')).toBeNull();
+    expect(getByText('-')).toBeTruthy();
+    expect(queryByText(/^1\.1/)).toBeNull();
+    expect(getByLabelText('공모전 마감 정보 없음')).toBeTruthy();
+  });
 });

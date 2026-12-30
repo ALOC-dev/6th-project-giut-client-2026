@@ -10,12 +10,18 @@ import { isTeamClosed, type Team } from './team';
 type TeamInfoSectionProps = {
   team: Team;
   contestTitle?: string;
+  contestDeleted?: boolean; // 공모전이 지워졌으면 제목 대신 안내를, 마감 칸에는 '-'를 보여줘요
 };
 
-export function TeamInfoSection({ team, contestTitle }: TeamInfoSectionProps) {
+export function TeamInfoSection({
+  team,
+  contestTitle,
+  contestDeleted = false,
+}: TeamInfoSectionProps) {
   const closed = isTeamClosed(team);
   // 오른쪽 칸은 팀이 속한 공모전의 접수 마감일이에요. 팀 모집 마감은 위의 배지로 보여줘요
-  const deadline = team.contestDeadline;
+  const deadline = contestDeleted ? null : team.contestDeadline;
+  const title = contestDeleted ? '삭제된 공모전이에요' : contestTitle;
   const dday = deadline ? formatDday(deadline) : null;
 
   return (
@@ -28,9 +34,9 @@ export function TeamInfoSection({ team, contestTitle }: TeamInfoSectionProps) {
             </Text>
           </View>
         )}
-        {contestTitle && (
+        {title && (
           <Text variant="caption" color="textMuted" numberOfLines={1}>
-            {contestTitle}
+            {title}
           </Text>
         )}
         <Text variant="titleXl" style={S.center}>
@@ -61,7 +67,11 @@ export function TeamInfoSection({ team, contestTitle }: TeamInfoSectionProps) {
           style={S.column}
           accessible
           accessibilityLabel={
-            deadline ? `공모전 마감 ${formatShortDate(deadline)}, ${dday}` : '공모전 마감 상시'
+            contestDeleted
+              ? '공모전 마감 정보 없음'
+              : deadline
+                ? `공모전 마감 ${formatShortDate(deadline)}, ${dday}`
+                : '공모전 마감 상시'
           }
         >
           <Text variant="caption" color="textMuted">
@@ -80,7 +90,7 @@ export function TeamInfoSection({ team, contestTitle }: TeamInfoSectionProps) {
               </Text>
             </Text>
           ) : (
-            <Text variant="titleLg">상시</Text>
+            <Text variant="titleLg">{contestDeleted ? '-' : '상시'}</Text>
           )}
         </View>
       </View>
