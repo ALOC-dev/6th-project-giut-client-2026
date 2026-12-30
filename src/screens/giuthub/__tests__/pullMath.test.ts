@@ -1,5 +1,5 @@
 import {
-  ART_REVEALED_HEIGHT,
+  FILL_START_HEIGHT,
   PULL_ART_HEIGHT,
   REFRESH_THRESHOLD,
   toCardGap,
@@ -19,20 +19,20 @@ describe('toPullDistance', () => {
   });
 
   it('reaches the refresh height with a moderate pull', () => {
-    expect(toPullDistance(160, 0)).toBeGreaterThanOrEqual(REFRESH_THRESHOLD);
+    expect(toPullDistance(170, 0)).toBeGreaterThanOrEqual(REFRESH_THRESHOLD);
   });
 });
 
 describe('toFillHeight', () => {
-  it('stays empty until the whole icon is visible', () => {
+  it('stays empty until half of the icon is visible', () => {
     const empty = toFillHeight(0);
-    expect(toFillHeight(ART_REVEALED_HEIGHT)).toBe(empty);
+    expect(toFillHeight(FILL_START_HEIGHT)).toBe(empty);
     expect(empty).toBeLessThan(4);
   });
 
   it('fills from the bottom while pulling and is full when refresh is ready', () => {
-    const empty = toFillHeight(ART_REVEALED_HEIGHT);
-    const middle = toFillHeight((ART_REVEALED_HEIGHT + REFRESH_THRESHOLD) / 2);
+    const empty = toFillHeight(FILL_START_HEIGHT);
+    const middle = toFillHeight((FILL_START_HEIGHT + REFRESH_THRESHOLD) / 2);
     const full = toFillHeight(REFRESH_THRESHOLD);
 
     expect(middle).toBeGreaterThan(empty);
