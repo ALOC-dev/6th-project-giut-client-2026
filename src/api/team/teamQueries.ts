@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 
 import { getApiErrorStatus } from '../errors';
 import { profileKeys } from '../profile/profileQueries';
@@ -40,6 +46,9 @@ export const teamKeys = {
   competitionLists: () => [...teamKeys.all, 'competitionList'] as const,
   competitionList: (competitionId: number) =>
     [...teamKeys.competitionLists(), competitionId] as const,
+  // 모집 중인 팀 전체보기 (페이지 단위). competitionLists() 아래라서 목록을 다시 받을 때 함께 받아요
+  competitionPages: (competitionId: number) =>
+    [...teamKeys.competitionLists(), 'pages', competitionId] as const,
   detail: (teamId: number) => [...teamKeys.all, 'detail', teamId] as const,
   mine: () => [...teamKeys.all, 'mine'] as const,
   myApplications: () => [...teamKeys.all, 'myApplications'] as const,
@@ -62,12 +71,16 @@ export type CompetitionTeams = {
   totalElements: number;
 };
 
+export type CompetitionTeamPage = CompetitionTeams & { page: number; hasNext: boolean };
+
+// 팀 목록 응답에는 소개와 모집 현황이 없어서 팀마다 팀 상세를 함께 받아요 (실패한 팀은 detail이 null)
 async function fetchCompetitionTeams(
   competitionId: number,
   signal?: AbortSignal,
-): Promise<CompetitionTeams> {
+  pageNumber = 0,
+): Promise<CompetitionTeamPage> {
   const page = await getCompetitionTeams(
-    { competitionId, page: 0, size: COMPETITION_TEAM_PAGE_SIZE },
+    { competitionId, page: pageNumber, size: COMPETITION_TEAM_PAGE_SIZE },
     signal,
   );
   const details = await Promise.allSettled(
@@ -75,6 +88,8 @@ async function fetchCompetitionTeams(
   );
 
   return {
+    page: page.page,
+    hasNext: page.hasNext,
     totalElements: page.totalElements,
     teams: page.teams.map((summary, index) => {
       const result = details[index];
@@ -111,15 +126,28 @@ export function useCreateTeam() {
       void queryClient.invalidateQueries({
         queryKey: teamKeys.competitionList(team.competitionId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.competitionPages(team.competitionId),
+      });
       void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
       void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
     },
   });
 }
 
+// 모집 중인 팀 전체보기: 아래로 내리면 다음 페이지를 이어서 받아요
+export function useCompetitionTeamPages(competitionId: number) {
+  return useInfiniteQuery({
+    queryKey: teamKeys.competitionPages(competitionId),
+    queryFn: ({ pageParam, signal }) => fetchCompetitionTeams(competitionId, signal, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
+  });
+}
+
 type SetTeamScrapVariables = { competitionId: number; teamId: number; scrapped: boolean };
 
-function withScrapped(data: CompetitionTeams, teamId: number, scrapped: boolean) {
+function withScrapped<T extends CompetitionTeams>(data: T, teamId: number, scrapped: boolean): T {
   return {
     ...data,
     teams: data.teams.map((team) =>
@@ -133,7 +161,7 @@ function withScrapped(data: CompetitionTeams, teamId: number, scrapped: boolean)
   };
 }
 
-// 팀 저장 (북마크). 공모전 상세의 모집 팀 목록과 팀 상세를 함께 바꿔서 두 화면이 같은 값을 보여줘요
+// 팀 저장 (북마크). 공모전 상세의 모집 팀 목록, 전체보기, 팀 상세를 함께 바꿔서 세 화면이 같은 값을 보여줘요
 export function useSetTeamScrap() {
   const queryClient = useQueryClient();
 
@@ -141,6 +169,15 @@ export function useSetTeamScrap() {
     const queryKey = teamKeys.competitionList(competitionId);
     const current = queryClient.getQueryData<CompetitionTeams>(queryKey);
     if (current) queryClient.setQueryData(queryKey, withScrapped(current, teamId, scrapped));
+
+    const pagesKey = teamKeys.competitionPages(competitionId);
+    const pages = queryClient.getQueryData<InfiniteData<CompetitionTeamPage>>(pagesKey);
+    if (pages) {
+      queryClient.setQueryData(pagesKey, {
+        ...pages,
+        pages: pages.pages.map((page) => withScrapped(page, teamId, scrapped)),
+      });
+    }
 
     const detail = queryClient.getQueryData<TeamDetail>(teamKeys.detail(teamId));
     if (detail) queryClient.setQueryData(teamKeys.detail(teamId), { ...detail, scrapped });
@@ -156,7 +193,11 @@ export function useSetTeamScrap() {
       storeScrapped(competitionId, teamId, scrapped),
     // 요청 중에 받던 목록이나 팀 상세는 바뀌기 전 값일 수 있어서 다시 받아요
     onSettled: (_data, _error, { competitionId, teamId }) => {
-      [teamKeys.competitionList(competitionId), teamKeys.detail(teamId)].forEach((queryKey) => {
+      [
+        teamKeys.competitionList(competitionId),
+        teamKeys.competitionPages(competitionId),
+        teamKeys.detail(teamId),
+      ].forEach((queryKey) => {
         if (queryClient.isFetching({ queryKey }) > 0) {
           void queryClient.invalidateQueries({ queryKey });
         }

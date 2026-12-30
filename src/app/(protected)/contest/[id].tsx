@@ -145,6 +145,12 @@ function ContestDetailContent({ id }: { id: string }) {
       toast={toastProps}
       onToggleBookmark={toggleBookmark}
       onCreateTeam={createTeam}
+      onPressAllTeams={() =>
+        router.push({
+          pathname: '/contest/[id]/teams',
+          params: { id, title: state.contest.title },
+        })
+      }
     />
   );
 }

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { AxiosError, AxiosHeaders } from 'axios';
 import type { ReactNode } from 'react';
@@ -9,6 +9,7 @@ import {
   approveApplication,
   cancelApplication,
   closeTeam,
+  createTeam,
   getCompetitionTeams,
   getMyTeamScraps,
   getTeamDetail,
@@ -19,12 +20,15 @@ import {
   teamKeys,
   useCancelApplication,
   useCloseTeam,
+  useCompetitionTeamPages,
+  useCreateTeam,
   useCompetitionTeams,
   useDecideApplication,
   useLeaveTeam,
   useMyTeamScraps,
   useSetTeamScrap,
   useTeamDetail,
+  type CompetitionTeamPage,
   type CompetitionTeams,
 } from '../teamQueries';
 import type { TeamDetail, TeamPage, TeamSummary } from '../types';
@@ -239,6 +243,115 @@ describe('useSetTeamScrap on the team detail', () => {
   });
 });
 
+describe('useCompetitionTeamPages', () => {
+  const pageAt = (page: number, hasNext: boolean): TeamPage => ({
+    teams: [{ ...summary, teamId: 100 + page, name: `팀 ${page}` }],
+    page,
+    size: 10,
+    totalElements: 2,
+    totalPages: 2,
+    hasNext,
+  });
+  const pagesOf = (queryClient: QueryClient) =>
+    queryClient.getQueryData<InfiniteData<CompetitionTeamPage>>(teamKeys.competitionPages(3));
+
+  it('loads the teams page by page with their details and stops at the last page', async () => {
+    mockedGetCompetitionTeams.mockImplementation(async ({ page }: { page: number }) =>
+      pageAt(page, page === 0),
+    );
+    mockedGetTeamDetail.mockImplementation(async (teamId: number) => ({
+      ...summary,
+      teamId,
+      recruitments: [],
+    }));
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useCompetitionTeamPages(3), { wrapper });
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+    expect(mockedGetCompetitionTeams).toHaveBeenLastCalledWith(
+      { competitionId: 3, page: 0, size: 10 },
+      expect.anything(),
+    );
+    expect(result.current.data?.pages[0]).toMatchObject({
+      page: 0,
+      hasNext: true,
+      totalElements: 2,
+    });
+    expect(result.current.data?.pages[0].teams[0].detail?.teamId).toBe(100);
+    expect(result.current.hasNextPage).toBe(true);
+
+    await act(async () => {
+      await result.current.fetchNextPage();
+    });
+    expect(mockedGetCompetitionTeams).toHaveBeenLastCalledWith(
+      { competitionId: 3, page: 1, size: 10 },
+      expect.anything(),
+    );
+    await waitFor(() =>
+      expect(result.current.data?.pages.map((page) => page.teams[0].summary.name)).toEqual([
+        '팀 0',
+        '팀 1',
+      ]),
+    );
+    expect(result.current.hasNextPage).toBe(false);
+  });
+
+  it('shows a team without its details when only the detail fails', async () => {
+    mockedGetCompetitionTeams.mockResolvedValue(pageAt(0, false));
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useCompetitionTeamPages(3), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data?.pages[0].teams[0]).toMatchObject({ detail: null });
+  });
+
+  it('changes the saved state in every loaded page and puts it back on failure', async () => {
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData<InfiniteData<CompetitionTeamPage>>(teamKeys.competitionPages(3), {
+      pages: [{ teams: [{ summary, detail: null }], totalElements: 1, page: 0, hasNext: false }],
+      pageParams: [0],
+    });
+    const scrap = deferred<boolean>();
+    mockedSetTeamScrap.mockReturnValue(scrap.promise);
+
+    const { result } = await renderHook(() => useSetTeamScrap(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ competitionId: 3, teamId: 7, scrapped: true });
+    });
+    await waitFor(() =>
+      expect(pagesOf(queryClient)?.pages[0].teams[0].summary.scrapped).toBe(true),
+    );
+
+    mockedSetTeamScrap.mockRejectedValue(new Error('server'));
+    await act(async () => {
+      scrap.resolve(true);
+    });
+    await act(async () => {
+      result.current.mutate({ competitionId: 3, teamId: 7, scrapped: false });
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    // 해제가 실패해서 저장된 상태로 돌아가요
+    expect(pagesOf(queryClient)?.pages[0].teams[0].summary.scrapped).toBe(true);
+  });
+});
+
+describe('useCreateTeam', () => {
+  it('refreshes the recruiting teams of that contest, including the full list', async () => {
+    (createTeam as jest.Mock).mockResolvedValue({ ...summary });
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(teamKeys.competitionList(3), { teams: [] });
+    queryClient.setQueryData(teamKeys.competitionPages(3), { pages: [], pageParams: [] });
+
+    const { result } = await renderHook(() => useCreateTeam(), { wrapper });
+    await act(() => result.current.mutateAsync({} as never));
+
+    for (const queryKey of [teamKeys.competitionList(3), teamKeys.competitionPages(3)]) {
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+    }
+  });
+});
+
 describe('useCancelApplication', () => {
   it('refreshes my applications and teams when the application was already handled', async () => {
     mockedCancelApplication.mockRejectedValue(apiError(404));
@@ -328,6 +441,7 @@ describe('useCloseTeam', () => {
     (closeTeam as jest.Mock).mockResolvedValue(closed);
     const { queryClient, wrapper } = createWrapper();
     queryClient.setQueryData(teamKeys.competitionList(3), { teams: [] });
+    queryClient.setQueryData(teamKeys.competitionPages(3), { pages: [], pageParams: [] });
     queryClient.setQueryData(teamKeys.mine(), []);
     queryClient.setQueryData(teamKeys.scraps(), { pages: [], pageParams: [] });
 
@@ -336,7 +450,12 @@ describe('useCloseTeam', () => {
 
     expect(closeTeam).toHaveBeenCalledWith(7, expect.anything());
     expect(queryClient.getQueryData(teamKeys.detail(7))).toEqual(closed);
-    for (const queryKey of [teamKeys.competitionList(3), teamKeys.mine(), teamKeys.scraps()]) {
+    for (const queryKey of [
+      teamKeys.competitionList(3),
+      teamKeys.competitionPages(3),
+      teamKeys.mine(),
+      teamKeys.scraps(),
+    ]) {
       expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
     }
   });

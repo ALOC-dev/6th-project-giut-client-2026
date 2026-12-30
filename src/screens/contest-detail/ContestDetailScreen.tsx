@@ -42,6 +42,7 @@ type ContestDetailScreenProps = {
   toast?: ToastProps;
   onToggleBookmark: () => void;
   onCreateTeam: () => void;
+  onPressAllTeams: () => void; // 모집 중인 팀 전체보기
 };
 
 // 공모전 상세 화면 (데이터는 라우트 파일 app/contest/[id].tsx에서 받아와요)
@@ -57,6 +58,7 @@ export function ContestDetailScreen({
   toast,
   onToggleBookmark,
   onCreateTeam,
+  onPressAllTeams,
 }: ContestDetailScreenProps) {
   const [tab, setTab] = useState<DetailTab>('detail');
 
@@ -183,8 +185,7 @@ export function ContestDetailScreen({
             <ContestDetailSection
               title="모집 중인 팀"
               count={teamCount}
-              // TODO: 팀 전체 목록 화면이 생기면 이동 연결
-              onPressMore={teams.length > 0 ? () => {} : undefined}
+              onPressMore={teams.length > 0 ? onPressAllTeams : undefined}
               onLayout={(e) => {
                 teamsY.current = e.nativeEvent.layout.y;
               }}
