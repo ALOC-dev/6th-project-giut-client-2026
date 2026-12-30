@@ -1,7 +1,7 @@
 import { ArrowRightIcon } from 'phosphor-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui';
+import { Press, Text } from '@/components/ui';
 import { color, radius, space } from '@/theme';
 import { formatDday, formatMonthDay, formatShortDate, formatWeekday } from '@/utils/date';
 
@@ -11,12 +11,14 @@ type TeamInfoSectionProps = {
   team: Team;
   contestTitle?: string;
   contestDeleted?: boolean; // 공모전이 지워졌으면 제목 대신 안내를, 마감 칸에는 '-'를 보여줘요
+  onPressContest?: () => void; // 공모전 제목을 누르면 공모전 상세로 가요 (지워진 공모전은 누를 수 없어요)
 };
 
 export function TeamInfoSection({
   team,
   contestTitle,
   contestDeleted = false,
+  onPressContest,
 }: TeamInfoSectionProps) {
   const closed = isTeamClosed(team);
   // 오른쪽 칸은 팀이 속한 공모전의 접수 마감일이에요. 팀 모집 마감은 위의 배지로 보여줘요
@@ -34,11 +36,24 @@ export function TeamInfoSection({
             </Text>
           </View>
         )}
-        {title && (
-          <Text variant="caption" color="textMuted" numberOfLines={1}>
-            {title}
-          </Text>
-        )}
+        {title &&
+          (onPressContest && !contestDeleted ? (
+            <Press
+              onPress={onPressContest}
+              hitSlop={CONTEST_HIT_SLOP}
+              scaleOnPress={false}
+              accessibilityRole="link"
+              accessibilityLabel={`${title} 공모전 보기`}
+            >
+              <Text variant="caption" color="textMuted" numberOfLines={1}>
+                {title}
+              </Text>
+            </Press>
+          ) : (
+            <Text variant="caption" color="textMuted" numberOfLines={1}>
+              {title}
+            </Text>
+          ))}
         <Text variant="titleXl" style={S.center}>
           {team.name}
         </Text>
@@ -97,6 +112,9 @@ export function TeamInfoSection({
     </View>
   );
 }
+
+// 제목 글씨가 작아서 위아래로 누를 자리를 넓혀요
+const CONTEST_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 const S = StyleSheet.create({
   wrap: {

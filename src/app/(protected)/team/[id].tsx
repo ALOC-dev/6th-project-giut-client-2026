@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { competitionKeys, useCompetitionSchedules } from '@/api';
@@ -89,6 +89,9 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
       team={team}
       contestTitle={schedule.found ? schedule.title : undefined}
       contestDeleted={!schedule.found}
+      onPressContest={() =>
+        router.push({ pathname: '/contest/[id]', params: { id: team.contestId } })
+      }
       bottomBar={bottomBar}
     />
   );

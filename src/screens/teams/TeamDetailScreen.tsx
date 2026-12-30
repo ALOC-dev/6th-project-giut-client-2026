@@ -16,6 +16,7 @@ type TeamDetailScreenProps = {
   team: Team;
   contestTitle?: string;
   contestDeleted?: boolean; // 팀이 속한 공모전이 지워졌는지
+  onPressContest?: () => void;
   bottomBar?: ReactNode;
 };
 
@@ -23,6 +24,7 @@ export function TeamDetailScreen({
   team,
   contestTitle,
   contestDeleted = false,
+  onPressContest,
   bottomBar,
 }: TeamDetailScreenProps) {
   // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
@@ -47,6 +49,7 @@ export function TeamDetailScreen({
             team={team}
             contestTitle={contestTitle}
             contestDeleted={contestDeleted}
+            onPressContest={onPressContest}
           />
           <TeamMemberSection team={team} />
           <TeamIntroSection description={team.description} />

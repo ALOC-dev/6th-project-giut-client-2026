@@ -11,8 +11,9 @@ jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 
 let mockParams: { id?: string } = { id: '7' };
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
+  router: { push: (href: unknown) => mockPush(href), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -145,6 +146,14 @@ describe('TeamDetailRoute', () => {
     expect(mockUseSchedules).toHaveBeenLastCalledWith([3]);
   });
 
+  it('opens the contest when its title is pressed', async () => {
+    const { getByLabelText } = await screen();
+
+    await fireEvent.press(getByLabelText('기웃 해커톤 공모전 보기'));
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/contest/[id]', params: { id: '3' } });
+  });
+
   it('marks a closed team by its status', async () => {
     mockDetail = query(detailOf({ status: 'CLOSED' }));
 
@@ -159,12 +168,14 @@ describe('TeamDetailRoute', () => {
       settled: true,
     };
 
-    const { getByText, getByLabelText } = await screen();
+    const { getByText, getByLabelText, queryByRole } = await screen();
 
     expect(getByText('기웃팀')).toBeTruthy();
     expect(getByText('삭제된 공모전이에요')).toBeTruthy();
     expect(getByText('-')).toBeTruthy();
     expect(getByLabelText('공모전 마감 정보 없음')).toBeTruthy();
+    // 지워진 공모전으로는 갈 수 없어요
+    expect(queryByRole('link')).toBeNull();
   });
 
   it.each([
