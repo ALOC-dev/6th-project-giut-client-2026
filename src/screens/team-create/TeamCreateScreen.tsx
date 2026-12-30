@@ -30,10 +30,9 @@ const DEFAULT_SUBMIT_ERROR = '팀을 등록하지 못했어요. 잠시 후 다�
 type TeamCreateScreenProps = {
   roleOptions: TeamRoleOptions;
   onExit: () => void;
-  onSubmit?: (draft: TeamDraft) => Promise<{ shareUrl?: string } | void> | void;
+  onSubmit?: (draft: TeamDraft) => Promise<void> | void;
   getSubmitErrorMessage?: (error: unknown) => string | null;
   onDone: (draft: TeamDraft) => void;
-  onCopyLink?: (url: string) => void | Promise<void>;
 };
 
 const STEPS = [
@@ -50,7 +49,6 @@ export function TeamCreateScreen({
   onSubmit,
   getSubmitErrorMessage,
   onDone,
-  onCopyLink,
 }: TeamCreateScreenProps) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -58,7 +56,6 @@ export function TeamCreateScreen({
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [direction, setDirection] = useState<'right' | 'left'>('right');
   const [submitting, setSubmitting] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string>();
   const [allowRemoval, setAllowRemoval] = useState(false);
   const exitAlertOpen = useRef(false);
   const submitLockRef = useRef(false);
@@ -146,20 +143,6 @@ export function TeamCreateScreen({
     onExit();
   };
 
-  const handleCopyLink = async (url: string) => {
-    if (!onCopyLink) {
-      toast.show('링크를 복사하지 못했어요. 잠시 후 다시 시도해주세요.');
-      throw new Error('Copy handler is not available.');
-    }
-
-    try {
-      await onCopyLink(url);
-    } catch (error) {
-      toast.show('링크를 복사하지 못했어요. 잠시 후 다시 시도해주세요.');
-      throw error;
-    }
-  };
-
   const handleContinue = async () => {
     if (completed) {
       setAllowRemoval(true);
@@ -184,8 +167,7 @@ export function TeamCreateScreen({
       try {
         submitLockRef.current = true;
         setSubmitting(true);
-        const result = await onSubmit?.(draft);
-        if (result?.shareUrl) setShareUrl(result.shareUrl);
+        await onSubmit?.(draft);
       } catch (error) {
         submitLockRef.current = false;
         toast.show(getSubmitErrorMessage?.(error) ?? DEFAULT_SUBMIT_ERROR);
@@ -260,11 +242,7 @@ export function TeamCreateScreen({
       >
         <View style={styles.body}>
           <StepTransition key={step} direction={direction}>
-            {completed ? (
-              <TeamCreateStepDone api={draftApi} shareUrl={shareUrl} onCopyLink={handleCopyLink} />
-            ) : (
-              <Step api={draftApi} />
-            )}
+            {completed ? <TeamCreateStepDone api={draftApi} /> : <Step api={draftApi} />}
           </StepTransition>
         </View>
       </KeyboardAvoidingView>

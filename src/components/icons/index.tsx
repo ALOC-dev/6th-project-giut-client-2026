@@ -543,25 +543,6 @@ export function MinusIcon({ size = 20, color: iconColor = color.surface }: IconP
   );
 }
 
-export function LinkIcon({ size = 20, color: iconColor = color.brand }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 20 20" fill="none">
-      <Path
-        d="M8.5 11.5a3.5 3.5 0 0 0 5 0L16 9a3.5 3.5 0 0 0-5-5l-1 1"
-        stroke={iconColor}
-        strokeWidth={1.9}
-        strokeLinecap="round"
-      />
-      <Path
-        d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"
-        stroke={iconColor}
-        strokeWidth={1.9}
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
-}
-
 export function AlertCircleIcon({ size = 16, color: iconColor = color.danger }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 16 16">
