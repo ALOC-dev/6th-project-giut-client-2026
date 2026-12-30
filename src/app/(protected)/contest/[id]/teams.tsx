@@ -4,7 +4,7 @@ import { useMemo, useRef } from 'react';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import { useCompetitionTeamPages, useSetTeamScrap } from '@/api/team';
 import { useToast } from '@/components/ui';
-import { toRecruitingTeam, toRoleLookup } from '@/screens/contest-detail';
+import { ContestNotFoundScreen, toRecruitingTeam, toRoleLookup } from '@/screens/contest-detail';
 import { joinTeamPages, RecruitingTeamsScreen } from '@/screens/recruiting-teams';
 import type { Team } from '@/screens/teams';
 
@@ -17,9 +17,15 @@ const firstParam = (value?: string | string[]) => (Array.isArray(value) ? value[
 export default function RecruitingTeamsRoute() {
   const params = useLocalSearchParams<{ id?: string | string[]; title?: string | string[] }>();
   const id = firstParam(params.id) ?? '';
-  const competitionId = /^\d+$/.test(id) ? Number(id) : 0;
   const contestTitle = firstParam(params.title) || undefined;
 
+  // 잘못된 링크로 들어오면 요청을 보내지 않고 바로 알려요
+  if (!/^\d+$/.test(id) || Number(id) <= 0) return <ContestNotFoundScreen />;
+  return <RecruitingTeamsContent key={id} id={id} contestTitle={contestTitle} />;
+}
+
+function RecruitingTeamsContent({ id, contestTitle }: { id: string; contestTitle?: string }) {
+  const competitionId = Number(id);
   const pages = useCompetitionTeamPages(competitionId);
   // 역할 이름을 못 받아도 팀은 보여줘요 (공모전 상세와 같아요)
   const roles = useAllProfileRoles();

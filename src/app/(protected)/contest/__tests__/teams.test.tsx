@@ -9,9 +9,10 @@ jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 
 const mockPush = jest.fn();
+let mockParams: { id?: string; title?: string } = { id: '3', title: '기웃 해커톤' };
 jest.mock('expo-router', () => ({
   router: { push: (href: unknown) => mockPush(href), back: jest.fn(), canGoBack: () => true },
-  useLocalSearchParams: () => ({ id: '3', title: '기웃 해커톤' }),
+  useLocalSearchParams: () => mockParams,
 }));
 
 const summaryOf = (teamId: number, overrides: Partial<TeamSummary> = {}): TeamSummary => ({
@@ -63,9 +64,10 @@ const pagesOf = (overrides: Partial<PagesState> = {}): PagesState => ({
 });
 
 let mockPages = pagesOf();
+const mockUsePages = jest.fn((_competitionId: number) => mockPages);
 const mockSetScrap = jest.fn<Promise<boolean>, [unknown]>();
 jest.mock('@/api/team', () => ({
-  useCompetitionTeamPages: () => mockPages,
+  useCompetitionTeamPages: (competitionId: number) => mockUsePages(competitionId),
   useSetTeamScrap: () => ({ mutateAsync: mockSetScrap }),
 }));
 jest.mock('@/api/profile', () => ({
@@ -89,6 +91,7 @@ const screen = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockPages = pagesOf();
+  mockParams = { id: '3', title: '기웃 해커톤' };
 });
 
 describe('RecruitingTeamsRoute', () => {
@@ -160,4 +163,16 @@ describe('RecruitingTeamsRoute', () => {
 
     expect(mockPages.refetch).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['abc', '0'])(
+    'shows the not found screen for a bad contest id (%s) without asking the server',
+    async (id) => {
+      mockParams = { id };
+
+      const { getByText } = await screen();
+
+      expect(getByText('존재하지 않는 공모전이에요.')).toBeTruthy();
+      expect(mockUsePages).not.toHaveBeenCalled();
+    },
+  );
 });
