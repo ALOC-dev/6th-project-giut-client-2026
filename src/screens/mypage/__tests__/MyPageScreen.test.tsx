@@ -6,6 +6,7 @@ import { color } from '@/theme';
 
 import { MyPageScreen } from '../MyPageScreen';
 import type { ActivityHistory, Profile } from '../myProfile';
+import type { ScrapListState, ScrapSectionState } from '../ScrapSection';
 
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
@@ -28,6 +29,25 @@ const summary = {
   collaborationCount: 0,
 };
 
+const readyList = (overrides: Partial<ScrapListState> = {}): ScrapListState => ({
+  items: [],
+  status: 'ready',
+  hasNextPage: false,
+  loadingMore: false,
+  loadMoreError: false,
+  ...overrides,
+});
+
+const scrapState = (overrides: Partial<ScrapSectionState> = {}): ScrapSectionState => ({
+  kind: 'post',
+  lists: { post: readyList(), team: readyList() },
+  onChangeKind: jest.fn(),
+  onRetry: jest.fn(),
+  onLoadMore: jest.fn(),
+  onToggleSaved: jest.fn(),
+  ...overrides,
+});
+
 describe('MyPageScreen', () => {
   it('refreshes by pulling down with the blue spinner', async () => {
     const onRefresh = jest.fn();
@@ -41,7 +61,7 @@ describe('MyPageScreen', () => {
           activityHistories={[]}
           activityStatus="ready"
           onRetryActivity={jest.fn()}
-          scraps={[]}
+          scrap={scrapState()}
           onPressMenu={jest.fn()}
           onPressCreateProfile={jest.fn()}
           onPressEditProfile={jest.fn()}
@@ -106,7 +126,7 @@ describe('MyPageScreen', () => {
             activityHistories={[]}
             activityStatus="ready"
             onRetryActivity={jest.fn()}
-            scraps={[]}
+            scrap={scrapState()}
             onPressMenu={jest.fn()}
             onPressCreateProfile={jest.fn()}
             onPressEditProfile={jest.fn()}
@@ -183,6 +203,81 @@ describe('MyPageScreen', () => {
       expect(getByText('활동 이력을 불러오지 못했어요')).toBeTruthy();
       await fireEvent.press(getByRole('button', { name: '활동 이력 다시 불러오기' }));
       expect(onRetryActivity).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('scrap pages', () => {
+    const renderWithScrap = (scrap: ScrapSectionState) =>
+      render(
+        <SafeAreaProvider initialMetrics={SAFE_AREA}>
+          <MyPageScreen
+            myProfile={{
+              profileCompleted: false,
+              universityVerified: false,
+              profile: null,
+              summary,
+            }}
+            portfolioItems={[]}
+            portfolioStatus="ready"
+            onRetryPortfolio={jest.fn()}
+            activityHistories={[]}
+            activityStatus="ready"
+            onRetryActivity={jest.fn()}
+            scrap={scrap}
+            onPressMenu={jest.fn()}
+            onPressCreateProfile={jest.fn()}
+            onPressEditProfile={jest.fn()}
+            onPressEditPortfolio={jest.fn()}
+            onPressPortfolio={jest.fn()}
+            onPressAddActivity={jest.fn()}
+            onPressActivity={jest.fn()}
+            onPressScrap={jest.fn()}
+            refreshing={false}
+            onRefresh={jest.fn()}
+          />
+        </SafeAreaProvider>,
+      );
+
+    // 내용 2000, 화면 800에서 offset만큼 내린 스크롤
+    const scrollTo = (y: number) => ({
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        layoutMeasurement: { width: 390, height: 800 },
+        contentSize: { width: 390, height: 2000 },
+      },
+    });
+
+    it('loads the next page of the open tab near the bottom only', async () => {
+      const onLoadMore = jest.fn();
+      const { getByTestId } = await renderWithScrap(
+        scrapState({
+          lists: { post: readyList({ hasNextPage: true }), team: readyList() },
+          onLoadMore,
+        }),
+      );
+
+      await fireEvent.scroll(getByTestId('mypage-scroll'), scrollTo(300));
+      expect(onLoadMore).not.toHaveBeenCalled();
+
+      await fireEvent.scroll(getByTestId('mypage-scroll'), scrollTo(1000));
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not load more when there is no next page, it is loading, or it failed', async () => {
+      const onLoadMore = jest.fn();
+      for (const list of [
+        readyList(),
+        readyList({ hasNextPage: true, loadingMore: true }),
+        readyList({ hasNextPage: true, loadMoreError: true }),
+      ]) {
+        const { getByTestId, unmount } = await renderWithScrap(
+          scrapState({ lists: { post: list, team: readyList() }, onLoadMore }),
+        );
+        await fireEvent.scroll(getByTestId('mypage-scroll'), scrollTo(1200));
+        await unmount();
+      }
+
+      expect(onLoadMore).not.toHaveBeenCalled();
     });
   });
 });

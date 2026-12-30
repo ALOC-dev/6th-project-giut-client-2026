@@ -9,9 +9,15 @@ import type { ContestDetailView, ParticipationType } from '@/screens/contests/co
 
 import { apiClient } from './client';
 import { emitCompetitionChange } from './competitionEvents';
+import { emitScrapChange } from './scrapEvents';
 import { getApiErrorStatus } from './errors';
 
 export const COMPETITION_PAGE_SIZE = 20;
+
+// 스크랩 목록은 서버가 한 번에 최대 20개까지 줘요
+export const SCRAP_PAGE_SIZE = 20;
+// 추천 공모전 한 페이지 (서버 기본값 10, 최대 20)
+export const RECOMMENDED_PAGE_SIZE = 10;
 
 export type CompetitionSort = 'DEADLINE' | 'LATEST' | 'VIEWS' | 'SCRAPS';
 
@@ -206,6 +212,7 @@ export async function setCompetitionScrap(
     ? await apiClient.post<CompetitionScrapResponse>(url)
     : await apiClient.delete<CompetitionScrapResponse>(url);
   emitCompetitionChange(competitionId, { scrapped: response.data.scrapped });
+  emitScrapChange('competition');
   return response.data.scrapped;
 }
 
@@ -230,6 +237,33 @@ export async function getCompetitions({
     params: { page, size, ...params },
     signal,
   });
+  return toCompetitionPage(response.data);
+}
+
+// 내가 스크랩한 공모전 (최근 스크랩 순). 모집이 끝난 공모전도 들어 있어요
+export async function getMyCompetitionScraps({
+  page = 0,
+  size = SCRAP_PAGE_SIZE,
+  signal,
+}: { page?: number; size?: number; signal?: AbortSignal } = {}): Promise<CompetitionPage> {
+  const response = await apiClient.get<PublicCompetitionListResponse>(
+    '/api/competitions/scraps/me',
+    { params: { page, size }, signal },
+  );
+  return toCompetitionPage(response.data);
+}
+
+// 내 관심 분야의 공모전 추천 (조회수 순, 마감 제외)
+// 고른 관심 분야가 없거나 프로필이 없으면 전체 공모전에서 추천하고, 관심 분야 공모전이 적어도 다른 분야로 채우지 않아요
+export async function getRecommendedCompetitions({
+  page = 0,
+  size = RECOMMENDED_PAGE_SIZE,
+  signal,
+}: { page?: number; size?: number; signal?: AbortSignal } = {}): Promise<CompetitionPage> {
+  const response = await apiClient.get<PublicCompetitionListResponse>(
+    '/api/competitions/recommended',
+    { params: { page, size }, signal },
+  );
   return toCompetitionPage(response.data);
 }
 

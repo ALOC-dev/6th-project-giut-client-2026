@@ -69,6 +69,7 @@ export type TeamSummary = {
   status: TeamStatus;
   createdAt: string;
   scrapped: boolean;
+  competitionTitle?: string | null; // 스크랩 목록에서만 와요
 };
 
 export type TeamPage = {

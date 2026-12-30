@@ -7,12 +7,15 @@ import {
   getCompetitionDetail,
   getCompetitionSchedule,
   getCompetitions,
+  getMyCompetitionScraps,
+  getRecommendedCompetitions,
   getTopCompetitions,
   setCompetitionScrap,
   toContest,
   toContestDetail,
 } from '../competitionApi';
 import { subscribeCompetitionChange } from '../competitionEvents';
+import { subscribeScrapChange } from '../scrapEvents';
 
 jest.mock('../client', () => ({
   apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
@@ -131,6 +134,22 @@ describe('competition API', () => {
 
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith('31', { scrapped: true });
+  });
+
+  it('tells the scrap lists only when a scrap request succeeds', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeScrapChange(listener);
+    jest
+      .mocked(apiClient.delete)
+      .mockResolvedValueOnce({ data: { competitionId: 31, scrapped: false } });
+    jest.mocked(apiClient.delete).mockRejectedValueOnce(new Error('network'));
+
+    await setCompetitionScrap('31', false);
+    await expect(setCompetitionScrap('32', false)).rejects.toThrow('network');
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('competition');
   });
 
   it('requests a page and returns pagination metadata', async () => {
@@ -346,5 +365,63 @@ describe('getCompetitionSchedule', () => {
     jest.mocked(apiClient.get).mockRejectedValue(new Error('network'));
 
     await expect(getCompetitionSchedule(31)).rejects.toThrow('network');
+  });
+});
+
+describe('getMyCompetitionScraps', () => {
+  it('loads my scrapped competitions page by page, 20 at a time by default', async () => {
+    const signal = new AbortController().signal;
+    jest.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        competitions: [{ ...competition, scrapped: true }],
+        page: 1,
+        size: 20,
+        totalElements: 21,
+        totalPages: 2,
+        hasNext: false,
+      },
+    });
+
+    await expect(getMyCompetitionScraps({ page: 1, signal })).resolves.toEqual({
+      contests: [toContest(competition)],
+      scrappedIds: [String(competition.id)],
+      page: 1,
+      totalElements: 21,
+      totalPages: 2,
+      hasNext: false,
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/scraps/me', {
+      params: { page: 1, size: 20 },
+      signal,
+    });
+  });
+});
+
+describe('getRecommendedCompetitions', () => {
+  it('loads recommended competitions page by page, 10 at a time by default', async () => {
+    const signal = new AbortController().signal;
+    jest.mocked(apiClient.get).mockResolvedValue({
+      data: {
+        competitions: [competition],
+        page: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+        hasNext: false,
+      },
+    });
+
+    await expect(getRecommendedCompetitions({ signal })).resolves.toEqual({
+      contests: [toContest(competition)],
+      scrappedIds: [],
+      page: 0,
+      totalElements: 1,
+      totalPages: 1,
+      hasNext: false,
+    });
+    expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/recommended', {
+      params: { page: 0, size: 10 },
+      signal,
+    });
   });
 });

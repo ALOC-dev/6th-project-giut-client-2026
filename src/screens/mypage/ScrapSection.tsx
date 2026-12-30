@@ -1,82 +1,116 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AnimatedBookmarkIcon } from '@/components/icons';
-import { Card, Press, SegmentedControl, Text } from '@/components/ui';
+import { Card, ErrorView, LoadingView, Press, SegmentedControl, Text } from '@/components/ui';
 import { ACTIVITY_LABEL } from '@/screens/contests/contest';
 import { color, space } from '@/theme';
 import { formatDday, getDday } from '@/utils/date';
 
 import type { ProfileSummary } from './myProfile';
+import type { PortfolioSectionStatus } from './PortfolioSection';
 import { getScrapKey, type Scrap, type ScrapKind } from './scrap';
 import { SectionHeader } from './SectionHeader';
 
-type ScrapFilter = 'all' | ScrapKind;
+const KIND_LABEL: Record<ScrapKind, string> = {
+  post: '게시물',
+  team: '팀',
+};
 
-const EMPTY_MESSAGE: Record<ScrapFilter, string> = {
-  all: '아직 스크랩한 항목이 없어요',
+const EMPTY_MESSAGE: Record<ScrapKind, string> = {
   post: '아직 스크랩한 게시물이 없어요',
   team: '아직 스크랩한 팀이 없어요',
 };
 
+// 탭 하나(게시물 또는 팀)의 목록 상태
+export type ScrapListState = {
+  items: Scrap[]; // 받은 페이지를 이어 붙인 목록
+  status: PortfolioSectionStatus; // 첫 페이지 상태
+  hasNextPage: boolean;
+  loadingMore: boolean; // 다음 페이지를 받는 중
+  loadMoreError: boolean; // 다음 페이지 받기에 실패했는지
+};
+
+export type ScrapSectionState = {
+  kind: ScrapKind; // 보고 있는 탭
+  lists: Record<ScrapKind, ScrapListState>;
+  onChangeKind: (kind: ScrapKind) => void;
+  onRetry: () => void; // 보고 있는 탭의 첫 페이지 다시 받기
+  onLoadMore: () => void; // 보고 있는 탭의 다음 페이지 받기 (다시 시도 버튼)
+  onToggleSaved: (scrap: Scrap) => void; // 카드의 북마크를 눌렀을 때
+};
+
 type ScrapSectionProps = {
-  scraps: Scrap[];
+  scrap: ScrapSectionState;
   summary: ProfileSummary;
   onPressScrap: (scrap: Scrap) => void;
 };
 
-export function ScrapSection({ scraps, summary, onPressScrap }: ScrapSectionProps) {
-  const [filter, setFilter] = useState<ScrapFilter>('all');
-  // TODO: API 연결 전까지 해제한 스크랩을 화면 안에서만 기억해요
-  // 실수로 눌러도 되돌릴 수 있게 카드는 남겨 두고 북마크만 비워요
-  const [removedKeys, setRemovedKeys] = useState<string[]>([]);
+// 게시물 / 팀 탭. 두 목록은 서로 다른 API에서 오고 스크랩한 시각이 없어서 섞지 않아요
+export function ScrapSection({ scrap: state, summary, onPressScrap }: ScrapSectionProps) {
+  const { kind, lists, onChangeKind, onRetry, onLoadMore, onToggleSaved } = state;
+  const list = lists[kind];
 
-  const toggle = (key: string) =>
-    setRemovedKeys((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
-    );
-
-  const removed = scraps.filter((scrap) => removedKeys.includes(getScrapKey(scrap)));
-  const removedPosts = removed.filter(({ kind }) => kind === 'post').length;
-  const total = summary.scrapCount - removed.length;
-
-  const visible = filter === 'all' ? scraps : scraps.filter(({ kind }) => kind === filter);
+  // 해제한 카드는 실수로 눌러도 되돌릴 수 있게 목록에 남겨 두고 개수에서만 빼요
+  const unsavedOf = (target: ScrapKind) => lists[target].items.filter((item) => !item.saved).length;
+  const counts: Record<ScrapKind, number> = {
+    post: Math.max(0, summary.competitionScrapCount - unsavedOf('post')),
+    team: Math.max(0, summary.teamScrapCount - unsavedOf('team')),
+  };
+  const total = Math.max(0, summary.scrapCount - unsavedOf('post') - unsavedOf('team'));
 
   return (
     <View style={S.section}>
       <SectionHeader title="스크랩" count={total} />
 
       <SegmentedControl
-        segments={[
-          { key: 'all', label: '전체', count: total },
-          { key: 'post', label: '게시물', count: summary.competitionScrapCount - removedPosts },
-          {
-            key: 'team',
-            label: '팀',
-            count: summary.teamScrapCount - (removed.length - removedPosts),
-          },
-        ]}
-        value={filter}
-        onChange={(key) => setFilter(key as ScrapFilter)}
+        segments={(['post', 'team'] as const).map((key) => ({
+          key,
+          label: KIND_LABEL[key],
+          count: counts[key],
+        }))}
+        value={kind}
+        onChange={(key) => onChangeKind(key as ScrapKind)}
       />
 
-      {visible.map((scrap) => {
-        const key = getScrapKey(scrap);
-        return (
-          <ScrapCard
-            key={key}
-            scrap={scrap}
-            saved={!removedKeys.includes(key)}
-            onPress={() => onPressScrap(scrap)}
-            onPressBookmark={() => toggle(key)}
-          />
-        );
-      })}
-
-      {visible.length === 0 && (
+      {list.status === 'loading' ? (
+        <LoadingView
+          variant="section"
+          accessibilityLabel={`스크랩한 ${KIND_LABEL[kind]} 불러오는 중`}
+        />
+      ) : list.status === 'error' ? (
+        <ErrorView
+          variant="section"
+          title={`스크랩한 ${KIND_LABEL[kind]}을 불러오지 못했어요`}
+          onRetry={onRetry}
+          retryAccessibilityLabel={`스크랩한 ${KIND_LABEL[kind]} 다시 불러오기`}
+        />
+      ) : list.items.length === 0 ? (
         <View style={S.empty}>
-          <Text color="textMuted">{EMPTY_MESSAGE[filter]}</Text>
+          <Text color="textMuted">{EMPTY_MESSAGE[kind]}</Text>
         </View>
+      ) : (
+        <>
+          {list.items.map((item) => (
+            <ScrapCard
+              key={getScrapKey(item)}
+              scrap={item}
+              onPress={() => onPressScrap(item)}
+              onPressBookmark={() => onToggleSaved(item)}
+            />
+          ))}
+          {list.loadingMore ? (
+            <View style={S.footer}>
+              <ActivityIndicator color={color.brand} accessibilityLabel="스크랩 더 불러오는 중" />
+            </View>
+          ) : list.loadMoreError ? (
+            <ErrorView
+              variant="section"
+              title="더 불러오지 못했어요"
+              onRetry={onLoadMore}
+              retryAccessibilityLabel={`스크랩한 ${KIND_LABEL[kind]} 더 불러오기`}
+            />
+          ) : null}
+        </>
       )}
     </View>
   );
@@ -84,13 +118,13 @@ export function ScrapSection({ scraps, summary, onPressScrap }: ScrapSectionProp
 
 type ScrapCardProps = {
   scrap: Scrap;
-  saved: boolean;
   onPress: () => void;
   onPressBookmark: () => void;
 };
 
 // 카드 본문과 북마크를 나란히 둬서 스크린리더에서도 각각 누를 수 있어요
-function ScrapCard({ scrap, saved, onPress, onPressBookmark }: ScrapCardProps) {
+function ScrapCard({ scrap, onPress, onPressBookmark }: ScrapCardProps) {
+  const { saved } = scrap;
   const { label, title, status, closed, source } = getCardContent(scrap);
 
   return (
@@ -133,8 +167,9 @@ function getCardContent(scrap: Scrap) {
     return {
       label: `게시물 · ${ACTIVITY_LABEL[scrap.activityType]}`,
       title: scrap.title,
-      status: formatDday(scrap.deadline),
-      closed: getDday(scrap.deadline) < 0,
+      // 접수 마감일이 없으면 상시 모집이라 마감되지 않아요
+      status: scrap.deadline ? formatDday(scrap.deadline) : '상시',
+      closed: scrap.deadline ? getDday(scrap.deadline) < 0 : false,
       source: scrap.org,
     };
   }
@@ -173,6 +208,10 @@ const S = StyleSheet.create({
   },
   empty: {
     paddingVertical: space[8],
+    alignItems: 'center',
+  },
+  footer: {
+    paddingVertical: space[4],
     alignItems: 'center',
   },
 });

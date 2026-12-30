@@ -7,8 +7,10 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
+import { competitionKeys } from '../competitionQueries';
 import { getApiErrorStatus } from '../errors';
 
+import { getMyInterests, updateMyInterests } from './interestApi';
 import { createMyProfile, getMyProfile, updateMyProfile } from './profileApi';
 import { getPublicProfiles } from './publicProfileApi';
 import type { CreateMyProfileRequest, MyProfile, PublicProfileListParams } from './types';
@@ -19,6 +21,7 @@ const PROFILE_ALREADY_EXISTS = 409;
 export const profileKeys = {
   all: ['profile'] as const,
   me: () => [...profileKeys.all, 'me'] as const,
+  interests: () => [...profileKeys.all, 'interests'] as const,
   public: (userId: number) => [...profileKeys.all, 'public', userId] as const,
   publicLists: () => [...profileKeys.all, 'publicList'] as const, // 필터와 상관없이 모든 목록
   publicList: (filters: Omit<PublicProfileListParams, 'page'>) =>
@@ -80,5 +83,27 @@ export function usePublicProfiles(filters: Omit<PublicProfileListParams, 'page'>
     getNextPageParam: (lastPage) =>
       lastPage.hasNext && lastPage.profiles.length > 0 ? lastPage.page + 1 : undefined,
     placeholderData: keepPreviousData,
+  });
+}
+
+// 내 관심 분야 (홈 관심 분야 배너)
+export function useMyInterests() {
+  return useQuery({
+    queryKey: profileKeys.interests(),
+    queryFn: ({ signal }) => getMyInterests(signal),
+  });
+}
+
+// 관심 분야 저장. 성공하면 받은 값으로 바로 바꾸고, 관심 분야를 쓰는 내 프로필과 추천 공모전을 다시 받아요
+export function useUpdateMyInterests() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateMyInterests,
+    onSuccess: (interests) => {
+      queryClient.setQueryData(profileKeys.interests(), interests);
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+      void queryClient.invalidateQueries({ queryKey: competitionKeys.recommended() });
+    },
   });
 }

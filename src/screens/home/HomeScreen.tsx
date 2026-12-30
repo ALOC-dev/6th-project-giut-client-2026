@@ -9,14 +9,27 @@ import { color, radius, space, text } from '@/theme';
 import { CategorySection } from './CategorySection';
 import { DeadlineSection, type DeadlineContest } from './DeadlineSection';
 import { InterestBanner } from './InterestBanner';
+import type { InterestOption } from './interestCategories';
 import { RecommendationSection } from './RecommendationSection';
 
 // 홈 추천 섹션에 보여줄 개수 (전체는 추천 더보기 화면에서)
 const RECOMMEND_COUNT = 3;
 
+// 관심 분야 배너에 필요한 값. 고른 관심 분야가 없을 때만 넘겨요
+export type InterestBannerState = {
+  options: InterestOption[];
+  maxCount: number;
+  saving: boolean;
+  onSubmit: (tagIds: number[]) => void;
+};
+
 type HomeScreenProps = {
   userName?: string; // 프로필이 없으면 undefined
-  recommendedContests: Contest[]; // 추천 순서대로. 앞에서 3개만 보여줘요
+  recommendedContests: Contest[] | undefined; // 추천 순서대로. 앞에서 3개만 보여줘요 (아직 못 받았으면 undefined)
+  recommendationError: boolean; // 추천을 처음 받기에 실패했는지
+  onRetryRecommendation: () => void;
+  recommendedScrappedIds: Set<string>; // 추천 카드의 북마크
+  onToggleRecommendationScrap: (contest: Contest) => void;
   // 일주일 내 마감 배너 (아직 못 받았으면 undefined)
   deadlineContests: DeadlineContest[] | undefined;
   deadlineError: boolean;
@@ -33,11 +46,16 @@ type HomeScreenProps = {
   // 분야를 넘기면 그 분야 탭으로, 안 넘기면 전체 탭으로 공모전 목록을 열어요
   onOpenContestList: (activityType?: ActivityType) => void;
   onOpenOnboarding?: () => void;
+  interestBanner?: InterestBannerState; // 없으면 배너를 숨겨요 (관심 분야가 있거나 아직 못 받았을 때)
 };
 
 export function HomeScreen({
   userName,
   recommendedContests,
+  recommendationError,
+  onRetryRecommendation,
+  recommendedScrappedIds,
+  onToggleRecommendationScrap,
   deadlineContests,
   deadlineError,
   onRetryDeadline,
@@ -51,11 +69,14 @@ export function HomeScreen({
   toast,
   onOpenContestList,
   onOpenOnboarding,
+  interestBanner,
 }: HomeScreenProps) {
   const insets = useSafeAreaInsets();
-  const [showBanner, setShowBanner] = useState(true);
+  // 닫기를 누르면 앱을 다시 켤 때까지 숨겨요
+  const [bannerClosed, setBannerClosed] = useState(false);
+  const showBanner = interestBanner !== undefined && !bannerClosed;
 
-  const recommended = recommendedContests.slice(0, RECOMMEND_COUNT);
+  const recommended = recommendedContests?.slice(0, RECOMMEND_COUNT);
 
   return (
     <View style={S.container}>
@@ -101,16 +122,23 @@ export function HomeScreen({
           onPressAll={() => onOpenContestList()}
           onPressCategory={onOpenContestList}
         />
-        {showBanner && (
+        {interestBanner && !bannerClosed && (
           <InterestBanner
-            onSubmit={() => setShowBanner(false)}
-            onClose={() => setShowBanner(false)}
+            options={interestBanner.options}
+            maxCount={interestBanner.maxCount}
+            saving={interestBanner.saving}
+            onSubmit={interestBanner.onSubmit}
+            onClose={() => setBannerClosed(true)}
           />
         )}
         {/* 추천이 없어도 섹션은 보여줘요 (목록 자리에 안내) */}
         <RecommendationSection
           userName={userName}
           contests={recommended}
+          isError={recommendationError}
+          onRetry={onRetryRecommendation}
+          scrappedIds={recommendedScrappedIds}
+          onToggleScrap={onToggleRecommendationScrap}
           onPressMore={onOpenRecommendation}
           // 배너를 닫으면 분야 섹션과 바로 붙어서 간격을 더 둬요
           style={!showBanner && S.recommendationSpaced}

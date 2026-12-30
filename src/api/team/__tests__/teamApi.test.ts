@@ -8,6 +8,7 @@ import {
   createTeamInviteLink,
   getCompetitionTeams,
   getMyApplications,
+  getMyTeamScraps,
   getMyTeams,
   getTeamApplications,
   getTeamDetail,
@@ -18,6 +19,7 @@ import {
   setTeamScrap,
 } from '../teamApi';
 import type { CreateTeamRequest, CreateTeamResponse } from '../types';
+import { subscribeScrapChange } from '../../scrapEvents';
 
 jest.mock('../../client', () => ({
   apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
@@ -122,6 +124,20 @@ describe('setTeamScrap', () => {
     await expect(setTeamScrap(7, false)).resolves.toBe(false);
     expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7/scrap');
   });
+
+  it('tells the scrap lists only when the request succeeds', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeScrapChange(listener);
+    mockedPost.mockResolvedValueOnce({ data: { teamId: 7, scrapped: true } });
+    mockedPost.mockRejectedValueOnce(new Error('network'));
+
+    await setTeamScrap(7, true);
+    await expect(setTeamScrap(8, true)).rejects.toThrow('network');
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('team');
+  });
 });
 
 describe('applyTeam', () => {
@@ -213,6 +229,20 @@ describe('team invite links', () => {
       inviteeUserId: 3,
       roleCode: 'BACKEND_DEVELOPER',
       message: '같이 해요',
+    });
+  });
+});
+
+describe('getMyTeamScraps', () => {
+  it('loads my scrapped teams with the page and size', async () => {
+    const signal = new AbortController().signal;
+    const page = { teams: [{ teamId: 7, competitionTitle: '데이터 공모전' }], hasNext: false };
+    mockedGet.mockResolvedValue({ data: page });
+
+    await expect(getMyTeamScraps({ page: 2, size: 20 }, signal)).resolves.toEqual(page);
+    expect(mockedGet).toHaveBeenCalledWith('/api/teams/scraps/me', {
+      params: { page: 2, size: 20 },
+      signal,
     });
   });
 });

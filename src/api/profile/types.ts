@@ -118,6 +118,13 @@ export type ProfileRoleList = {
   roles: CodeName[]; // 예: { code: 'BACKEND_DEVELOPER', name: '백엔드 개발자' }
 };
 
+// 내 관심 분야 (GET, PUT /api/users/me/interests). 프로필의 관심 분야와 같은 값이에요
+export type MyInterests = {
+  maxCount: number; // 고를 수 있는 최대 개수. 바뀔 수 있어서 앱에 고정하지 않아요
+  selectedTagIds: number[]; // 고르지 않았거나 프로필이 없으면 빈 배열
+  options: ProfileTag[]; // 선택지. 공모전 카테고리와 같아요
+};
+
 // 선택지로 받는 태그. 프로필에 붙은 태그(ProfileTag)에 관련 세부 역할이 더 있어요
 export type ProfileTagOption = ProfileTag & {
   relatedRoles: CodeName[];

@@ -5,7 +5,11 @@ export {
   getCompetitionDetail,
   getCompetitionSchedule,
   getCompetitions,
+  getMyCompetitionScraps,
+  getRecommendedCompetitions,
   getTopCompetitions,
+  RECOMMENDED_PAGE_SIZE,
+  SCRAP_PAGE_SIZE,
   setCompetitionScrap,
   toContest,
   toContestDetail,
@@ -24,11 +28,15 @@ export {
   useClosingSoonCompetitions,
   useClosingSoonPreview,
   useCompetitionSchedules,
+  useMyCompetitionScraps,
+  useRecommendedCompetitions,
   useToggleClosingSoonScrap,
+  useToggleRecommendedScrap,
   useTopCompetitions,
 } from './competitionQueries';
 export { API_BASE_URL } from './config';
 export { getApiErrorMessage, type ApiErrorBody } from './errors';
+export { subscribeScrapChange, type ScrapTarget } from './scrapEvents';
 export {
   getUniversityVerified,
   sendUniversityEmailCode,

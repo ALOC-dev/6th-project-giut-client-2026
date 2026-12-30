@@ -1,1 +1,2 @@
-export { HomeScreen } from './HomeScreen';
+export { HomeScreen, type InterestBannerState } from './HomeScreen';
+export { toInterestOptions, type InterestOption } from './interestCategories';

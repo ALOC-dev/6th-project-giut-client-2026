@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { memo, useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -75,6 +76,9 @@ type PersonCardProps = {
 
 function PersonCardBase({ person, onPress }: PersonCardProps) {
   const roleColor = ROLE_COLOR[person.role];
+  // 사진을 불러오지 못하면 기본 그림으로 바꿔요. 다른 사진 주소가 오면 다시 시도해요
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const imageUrl = person.imageUrl && person.imageUrl !== failedUrl ? person.imageUrl : null;
 
   return (
     <Press
@@ -85,15 +89,28 @@ function PersonCardBase({ person, onPress }: PersonCardProps) {
       style={styles.card}
     >
       <View style={[styles.avatar, { backgroundColor: roleColor.tint }]}>
-        <Svg width={52} height={52} viewBox="0 0 48 48" fill="none" accessible={false}>
-          <Circle cx={24} cy={16} r={9} stroke={roleColor.main} strokeWidth={3} />
-          <Path
-            d="M8 42c0-8.8 7.2-15 16-15s16 6.2 16 15"
-            stroke={roleColor.main}
-            strokeWidth={3}
-            strokeLinecap="round"
+        {imageUrl ? (
+          <Image
+            testID="person-card-photo"
+            source={{ uri: imageUrl }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={150}
+            accessible={false}
+            onError={() => setFailedUrl(imageUrl)}
+            style={styles.photo}
           />
-        </Svg>
+        ) : (
+          <Svg width={52} height={52} viewBox="0 0 48 48" fill="none" accessible={false}>
+            <Circle cx={24} cy={16} r={9} stroke={roleColor.main} strokeWidth={3} />
+            <Path
+              d="M8 42c0-8.8 7.2-15 16-15s16 6.2 16 15"
+              stroke={roleColor.main}
+              strokeWidth={3}
+              strokeLinecap="round"
+            />
+          </Svg>
+        )}
       </View>
 
       <View style={styles.nameRow}>
@@ -136,6 +153,11 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  photo: {
+    width: '100%',
+    height: '100%',
   },
   nameRow: {
     flexDirection: 'row',

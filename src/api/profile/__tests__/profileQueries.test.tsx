@@ -3,14 +3,28 @@ import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
+import { competitionKeys } from '../../competitionQueries';
+import { getMyInterests, updateMyInterests } from '../interestApi';
 import { createMyProfile, getMyProfile, updateMyProfile } from '../profileApi';
 import {
   profileKeys,
   useCreateMyProfile,
+  useMyInterests,
   useMyProfile,
+  useUpdateMyInterests,
   useUpdateMyProfile,
 } from '../profileQueries';
-import type { CreateMyProfileRequest, MyProfile, UpdateMyProfileRequest } from '../types';
+import type {
+  CreateMyProfileRequest,
+  MyInterests,
+  MyProfile,
+  UpdateMyProfileRequest,
+} from '../types';
+
+jest.mock('../interestApi', () => ({
+  getMyInterests: jest.fn(),
+  updateMyInterests: jest.fn(),
+}));
 
 jest.mock('../profileApi', () => ({
   createMyProfile: jest.fn(),
@@ -249,5 +263,59 @@ describe('useCreateMyProfile', () => {
 
     expect(mockedGetMyProfile).not.toHaveBeenCalled();
     expect(queryClient.getQueryData(profileKeys.me())).toEqual(emptyProfile);
+  });
+});
+
+const interests: MyInterests = {
+  maxCount: 3,
+  selectedTagIds: [],
+  options: [
+    { id: 1, type: 'INTEREST', name: '기획/아이디어' },
+    { id: 2, type: 'INTEREST', name: 'AI/데이터' },
+  ],
+};
+
+describe('useMyInterests', () => {
+  it('loads my interests', async () => {
+    (getMyInterests as jest.Mock).mockResolvedValue(interests);
+    const { wrapper } = createWrapper();
+
+    const { result } = await renderHook(() => useMyInterests(), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual(interests));
+  });
+});
+
+describe('useUpdateMyInterests', () => {
+  it('stores the saved interests and refreshes my profile and the recommendations', async () => {
+    const saved = { ...interests, selectedTagIds: [2] };
+    (updateMyInterests as jest.Mock).mockResolvedValue(saved);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.interests(), interests);
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+    queryClient.setQueryData(competitionKeys.recommended(), { pages: [], pageParams: [] });
+
+    const { result } = await renderHook(() => useUpdateMyInterests(), { wrapper });
+    await act(() => result.current.mutateAsync([2]));
+
+    expect(updateMyInterests).toHaveBeenCalledWith([2], expect.anything());
+    expect(queryClient.getQueryData(profileKeys.interests())).toEqual(saved);
+    expect(queryClient.getQueryState(profileKeys.me())?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(competitionKeys.recommended())?.isInvalidated).toBe(true);
+  });
+
+  it('keeps the old interests when saving fails', async () => {
+    (updateMyInterests as jest.Mock).mockRejectedValue(new Error('network'));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(profileKeys.interests(), interests);
+    queryClient.setQueryData(profileKeys.me(), emptyProfile);
+
+    const { result } = await renderHook(() => useUpdateMyInterests(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync([2])).rejects.toThrow('network');
+    });
+
+    expect(queryClient.getQueryData(profileKeys.interests())).toEqual(interests);
+    expect(queryClient.getQueryState(profileKeys.me())?.isInvalidated).toBe(false);
   });
 });
