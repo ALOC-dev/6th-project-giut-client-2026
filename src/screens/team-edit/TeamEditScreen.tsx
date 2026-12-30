@@ -25,6 +25,7 @@ import { SectionDivider } from '@/screens/team-create/TeamCreateParts';
 import { MAX_DESCRIPTION_LENGTH, MAX_TEAM_NAME_LENGTH } from '@/screens/team-create/constants';
 import { color, shadow, space } from '@/theme';
 
+import { confirmDeleteTeam } from './confirmDeleteTeam';
 import { isTeamEditFormComplete, toTeamEditForm, toUpdateTeamRequest } from './teamEditForm';
 import { TeamNameField } from './TeamNameField';
 
@@ -35,11 +36,11 @@ type TeamEditScreenProps = {
   roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
   onClose: () => void;
   onSave: (request: UpdateTeamRequest) => Promise<void>;
+  onDelete: () => Promise<void>; // 삭제 요청만 해요. 성공하면 onDeleted로 화면을 닫아요
+  onDeleted: () => void;
 };
 
-function alertSaveFailed() {
-  const title = '저장하지 못했어요';
-  const message = '잠시 후 다시 시도해 주세요';
+function showAlert(title: string, message: string) {
   if (Platform.OS === 'web') {
     window.alert(`${title}\n${message}`);
     return;
@@ -47,8 +48,18 @@ function alertSaveFailed() {
   Alert.alert(title, message);
 }
 
+const alertSaveFailed = () => showAlert('저장하지 못했어요', '잠시 후 다시 시도해 주세요');
+const alertDeleteFailed = () => showAlert('삭제하지 못했어요', '잠시 후 다시 시도해 주세요');
+
 // 팀 정보 수정 (팀장). 모양과 나가기 확인은 프로필 편집과 같아요
-export function TeamEditScreen({ team, roleOptions, onClose, onSave }: TeamEditScreenProps) {
+export function TeamEditScreen({
+  team,
+  roleOptions,
+  onClose,
+  onSave,
+  onDelete,
+  onDeleted,
+}: TeamEditScreenProps) {
   const insets = useSafeAreaInsets();
 
   const [initialForm] = useState(() => toTeamEditForm(team, roleOptions));
@@ -56,13 +67,16 @@ export function TeamEditScreen({ team, roleOptions, onClose, onSave }: TeamEditS
   const isChanged = JSON.stringify(form) !== JSON.stringify(initialForm);
   const canSave = isChanged && isTeamEditFormComplete(form);
 
+  // 저장하거나 삭제하는 중에는 다른 버튼과 나가기를 막아요
   const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
+  const [deleting, setDeleting] = useState(false);
+  const busy = saving || deleting;
+  const busyRef = useRef(false);
 
-  // 바꾼 내용이 있으면 나가기 전에 물어봐요. 저장 중에는 나갈 수 없어요
+  // 바꾼 내용이 있으면 나가기 전에 물어봐요
   const [leaving, setLeaving] = useState(false);
-  const disablePrevention = usePreventRemove(saving || (isChanged && !leaving), ({ repeat }) => {
-    if (savingRef.current) return;
+  const disablePrevention = usePreventRemove(busy || (isChanged && !leaving), ({ repeat }) => {
+    if (busyRef.current) return;
     confirmLeave(() => {
       setLeaving(true);
       repeat();
@@ -70,24 +84,48 @@ export function TeamEditScreen({ team, roleOptions, onClose, onSave }: TeamEditS
   });
 
   const handleSave = async () => {
-    if (savingRef.current || !canSave) return;
-    savingRef.current = true;
+    if (busyRef.current || !canSave) return;
+    busyRef.current = true;
     setSaving(true);
 
     try {
       await onSave(toUpdateTeamRequest(team, form));
     } catch {
-      savingRef.current = false;
+      busyRef.current = false;
       setSaving(false);
       alertSaveFailed();
       return;
     }
 
-    savingRef.current = false;
+    busyRef.current = false;
     setSaving(false);
     setLeaving(true);
     disablePrevention();
     onClose();
+  };
+
+  const runDelete = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setDeleting(true);
+    try {
+      await onDelete();
+    } catch {
+      busyRef.current = false;
+      setDeleting(false);
+      alertDeleteFailed();
+      return;
+    }
+    // 화면이 닫힐 때까지 버튼을 누를 수 없는 채로 두고, 나가기 확인 없이 나가요
+    // 이동이 늦어져도 지운 팀을 다시 저장하거나 삭제할 수 없어요
+    setLeaving(true);
+    disablePrevention();
+    onDeleted();
+  };
+
+  const handleDelete = () => {
+    if (busyRef.current) return;
+    confirmDeleteTeam(() => void runDelete());
   };
 
   // 새로 열린 세부 역할 상자가 아래 버튼에 가려지면 보이도록 스크롤해요 (프로필 편집과 같아요)
@@ -107,10 +145,10 @@ export function TeamEditScreen({ team, roleOptions, onClose, onSave }: TeamEditS
       <View style={S.topBar}>
         <Press
           onPress={onClose}
-          disabled={saving}
+          disabled={busy}
           accessibilityRole="button"
           accessibilityLabel="닫기"
-          accessibilityState={{ disabled: saving }}
+          accessibilityState={{ disabled: busy }}
           style={S.closeButton}
         >
           <XIcon size={24} color={color.ink} />
@@ -170,6 +208,21 @@ export function TeamEditScreen({ team, roleOptions, onClose, onSave }: TeamEditS
               placeholder="어떤 팀인지, 어떤 팀원을 찾는지 적어주세요."
             />
           </FormField>
+
+          <SectionDivider />
+
+          <Press
+            onPress={handleDelete}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="팀 삭제 하기"
+            accessibilityState={{ disabled: busy, busy: deleting }}
+            style={S.deleteButton}
+          >
+            <Text variant="label" color="danger">
+              {deleting ? '삭제하는 중' : '팀 삭제 하기'}
+            </Text>
+          </Press>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -181,7 +234,7 @@ export function TeamEditScreen({ team, roleOptions, onClose, onSave }: TeamEditS
       >
         <Button
           label="수정 완료"
-          disabled={!canSave}
+          disabled={!canSave || deleting}
           loading={saving}
           onPress={handleSave}
           style={canSave && S.saveButton}
@@ -225,6 +278,11 @@ const S = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: color.lineSoft,
     backgroundColor: color.surface,
+  },
+  deleteButton: {
+    minHeight: CLOSE_BUTTON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   saveButton: {
     ...shadow.brand,

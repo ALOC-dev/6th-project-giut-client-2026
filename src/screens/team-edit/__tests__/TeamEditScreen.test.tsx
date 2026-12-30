@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, type AlertButton } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { TeamDetail, UpdateTeamRequest } from '@/api/team';
@@ -57,12 +57,21 @@ const SAFE_AREA = {
 
 const renderScreen = async (onSave = jest.fn<Promise<void>, [UpdateTeamRequest]>()) => {
   const onClose = jest.fn();
+  const onDelete = jest.fn<Promise<void>, []>();
+  const onDeleted = jest.fn();
   const screen = await render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
-      <TeamEditScreen team={TEAM} roleOptions={ROLE_OPTIONS} onClose={onClose} onSave={onSave} />
+      <TeamEditScreen
+        team={TEAM}
+        roleOptions={ROLE_OPTIONS}
+        onClose={onClose}
+        onSave={onSave}
+        onDelete={onDelete}
+        onDeleted={onDeleted}
+      />
     </SafeAreaProvider>,
   );
-  return { ...screen, onSave, onClose };
+  return { ...screen, onSave, onClose, onDelete, onDeleted };
 };
 
 const saveButton = (screen: Awaited<ReturnType<typeof renderScreen>>) =>
@@ -148,5 +157,74 @@ describe('TeamEditScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('팀 이름'), '기웃 서버팀');
 
     expect(saveButton(screen).props.accessibilityState).toMatchObject({ disabled: true });
+  });
+});
+
+describe('TeamEditScreen deleting the team', () => {
+  // 확인 창에서 고른 버튼을 눌러요
+  const pressAlertButton = (text: string) => {
+    const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2] as AlertButton[];
+    buttons.find((button) => button.text === text)?.onPress?.();
+  };
+
+  beforeEach(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+
+  it('asks first and does nothing when cancelled', async () => {
+    const screen = await renderScreen();
+
+    await fireEvent.press(screen.getByLabelText('팀 삭제 하기'));
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      '팀을 삭제할까요?',
+      '삭제하면 되돌릴 수 없고, 대기 중인 지원은 모두 취소돼요.',
+      expect.any(Array),
+    );
+    pressAlertButton('취소');
+    expect(screen.onDelete).not.toHaveBeenCalled();
+  });
+
+  it('deletes after confirming and leaves without asking about unsaved changes', async () => {
+    const screen = await renderScreen();
+    screen.onDelete.mockResolvedValue(undefined);
+    await fireEvent.changeText(screen.getByLabelText('팀 이름'), '새 이름');
+
+    await fireEvent.press(screen.getByLabelText('팀 삭제 하기'));
+    await act(async () => pressAlertButton('삭제'));
+
+    expect(screen.onDelete).toHaveBeenCalledTimes(1);
+    expect(mockDisablePrevention).toHaveBeenCalled();
+    expect(screen.onDeleted).toHaveBeenCalledTimes(1);
+    expect(screen.onSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps every button locked while deleting', async () => {
+    let finish!: () => void;
+    const screen = await renderScreen();
+    screen.onDelete.mockReturnValue(new Promise<void>((done) => (finish = done)));
+    await fireEvent.changeText(screen.getByLabelText('팀 이름'), '새 이름');
+
+    await fireEvent.press(screen.getByLabelText('팀 삭제 하기'));
+    await act(async () => pressAlertButton('삭제'));
+
+    expect(screen.getByText('삭제하는 중')).toBeTruthy();
+    expect(saveButton(screen).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByLabelText('닫기').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    await act(async () => finish());
+  });
+
+  it('stays and tells when deleting fails', async () => {
+    const screen = await renderScreen();
+    screen.onDelete.mockRejectedValue(new Error('server'));
+
+    await fireEvent.press(screen.getByLabelText('팀 삭제 하기'));
+    await act(async () => pressAlertButton('삭제'));
+
+    expect(Alert.alert).toHaveBeenLastCalledWith('삭제하지 못했어요', '잠시 후 다시 시도해 주세요');
+    expect(screen.onDeleted).not.toHaveBeenCalled();
+    expect(screen.getByText('팀 삭제 하기')).toBeTruthy();
   });
 });
