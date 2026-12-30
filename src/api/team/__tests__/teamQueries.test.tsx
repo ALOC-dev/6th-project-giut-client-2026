@@ -190,6 +190,54 @@ describe('useSetTeamScrap', () => {
   });
 });
 
+describe('useSetTeamScrap on the team detail', () => {
+  const teamDetail: TeamDetail = {
+    ...summary,
+    description: null,
+    weeklyMeetingCount: 1,
+    meetingPlace: null,
+    recruitments: [],
+    applicationQuestions: [],
+    leaderRoleCode: null,
+    collaborationTools: [],
+  };
+  const detailScrapped = (queryClient: QueryClient) =>
+    queryClient.getQueryData<TeamDetail>(teamKeys.detail(7))?.scrapped;
+
+  it('changes the team detail right away and keeps it after success', async () => {
+    const scrap = deferred<boolean>();
+    mockedSetTeamScrap.mockReturnValue(scrap.promise);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(teamKeys.detail(7), teamDetail);
+
+    const { result } = await renderHook(() => useSetTeamScrap(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ competitionId: 3, teamId: 7, scrapped: true });
+    });
+    await waitFor(() => expect(detailScrapped(queryClient)).toBe(true));
+
+    await act(async () => {
+      scrap.resolve(true);
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(detailScrapped(queryClient)).toBe(true);
+  });
+
+  it('puts the team detail back when the request fails', async () => {
+    mockedSetTeamScrap.mockRejectedValue(new Error('server'));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(teamKeys.detail(7), teamDetail);
+
+    const { result } = await renderHook(() => useSetTeamScrap(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ competitionId: 3, teamId: 7, scrapped: true });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(detailScrapped(queryClient)).toBe(false);
+  });
+});
+
 describe('useCancelApplication', () => {
   it('refreshes my applications and teams when the application was already handled', async () => {
     mockedCancelApplication.mockRejectedValue(apiError(404));

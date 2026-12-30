@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
@@ -17,6 +17,7 @@ type TeamDetailScreenProps = {
   contestTitle?: string;
   contestDeleted?: boolean; // 팀이 속한 공모전이 지워졌는지
   onPressContest?: () => void;
+  onPressBookmark: () => void;
   toast?: ToastProps;
   bottomBar?: ReactNode;
 };
@@ -26,12 +27,10 @@ export function TeamDetailScreen({
   contestTitle,
   contestDeleted = false,
   onPressContest,
+  onPressBookmark,
   toast,
   bottomBar,
 }: TeamDetailScreenProps) {
-  // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
-  const [bookmarked, setBookmarked] = useState(false);
-
   const handleShare = () => {
     const message = [team.name, contestTitle].filter(Boolean).join('\n');
     Share.share({ message }).catch(() => {});
@@ -40,8 +39,8 @@ export function TeamDetailScreen({
   return (
     <View style={S.screen}>
       <DetailHeader
-        bookmarked={bookmarked}
-        onPressBookmark={() => setBookmarked((prev) => !prev)}
+        bookmarked={team.bookmarked ?? false}
+        onPressBookmark={onPressBookmark}
         onPressShare={handleShare}
       />
 

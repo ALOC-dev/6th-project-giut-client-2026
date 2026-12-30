@@ -1,12 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Alert } from 'react-native';
 
 import { competitionKeys, useCompetitionSchedules } from '@/api';
 import { getApiErrorStatus } from '@/api/errors';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
-import { useCloseTeam, useLeaveTeam, useTeamDetail, useTeamMembers } from '@/api/team';
+import {
+  useCloseTeam,
+  useLeaveTeam,
+  useSetTeamScrap,
+  useTeamDetail,
+  useTeamMembers,
+} from '@/api/team';
 import { useToast } from '@/components/ui';
 import { toRecruitingTeam, toRoleLookup } from '@/screens/contest-detail';
 import {
@@ -45,6 +51,8 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
   const { show: showToast, props: toastProps } = useToast();
   const closeTeam = useCloseTeam();
   const leaveTeam = useLeaveTeam();
+  const { mutateAsync: setTeamScrap } = useSetTeamScrap();
+  const scrapPendingRef = useRef(false);
 
   // 공모전 제목과 접수 마감일. 공모전 상세 API라서 부를 때마다 조회수가 올라가니 5분 동안은 다시 받지 않아요
   const competitionId = detail.data?.competitionId;
@@ -87,6 +95,19 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
   }
 
   if (!team || !schedule || myProfile.isPending) return <TeamDetailLoadingScreen />;
+
+  // 누르자마자 저장 모양이 바뀌고 (공모전 상세의 팀 카드도 함께), 실패하면 되돌려요
+  // 요청이 끝나기 전에 다시 누르면 무시해요
+  const handleBookmark = () => {
+    if (scrapPendingRef.current) return;
+    scrapPendingRef.current = true;
+    const next = !team.bookmarked;
+    setTeamScrap({ competitionId: Number(team.contestId), teamId, scrapped: next })
+      .catch(() => showToast(next ? '팀을 저장하지 못했어요.' : '팀 저장을 해제하지 못했어요.'))
+      .finally(() => {
+        scrapPendingRef.current = false;
+      });
+  };
 
   const handleClose = () => {
     if (closeTeam.isPending) return;
@@ -166,6 +187,7 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
       onPressContest={() =>
         router.push({ pathname: '/contest/[id]', params: { id: team.contestId } })
       }
+      onPressBookmark={handleBookmark}
       toast={toastProps}
       bottomBar={bottomBar}
     />

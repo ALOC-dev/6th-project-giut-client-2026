@@ -133,6 +133,7 @@ function withScrapped(data: CompetitionTeams, teamId: number, scrapped: boolean)
   };
 }
 
+// 팀 저장 (북마크). 공모전 상세의 모집 팀 목록과 팀 상세를 함께 바꿔서 두 화면이 같은 값을 보여줘요
 export function useSetTeamScrap() {
   const queryClient = useQueryClient();
 
@@ -140,6 +141,9 @@ export function useSetTeamScrap() {
     const queryKey = teamKeys.competitionList(competitionId);
     const current = queryClient.getQueryData<CompetitionTeams>(queryKey);
     if (current) queryClient.setQueryData(queryKey, withScrapped(current, teamId, scrapped));
+
+    const detail = queryClient.getQueryData<TeamDetail>(teamKeys.detail(teamId));
+    if (detail) queryClient.setQueryData(teamKeys.detail(teamId), { ...detail, scrapped });
   };
 
   return useMutation({
@@ -150,11 +154,13 @@ export function useSetTeamScrap() {
       storeScrapped(competitionId, teamId, !scrapped),
     onSuccess: (scrapped, { competitionId, teamId }) =>
       storeScrapped(competitionId, teamId, scrapped),
-    onSettled: (_data, _error, { competitionId }) => {
-      const queryKey = teamKeys.competitionList(competitionId);
-      if (queryClient.isFetching({ queryKey }) > 0) {
-        void queryClient.invalidateQueries({ queryKey });
-      }
+    // 요청 중에 받던 목록이나 팀 상세는 바뀌기 전 값일 수 있어서 다시 받아요
+    onSettled: (_data, _error, { competitionId, teamId }) => {
+      [teamKeys.competitionList(competitionId), teamKeys.detail(teamId)].forEach((queryKey) => {
+        if (queryClient.isFetching({ queryKey }) > 0) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      });
     },
   });
 }

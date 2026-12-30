@@ -1,5 +1,5 @@
 import { AxiosError, AxiosHeaders } from 'axios';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -116,11 +116,13 @@ type MutateOptions = { onSuccess?: () => void; onError?: () => void };
 const mutation = () => ({ mutate: jest.fn<void, [number, MutateOptions]>(), isPending: false });
 let mockClose = mutation();
 let mockLeave = mutation();
+const mockSetScrap = jest.fn<Promise<boolean>, [unknown]>();
 jest.mock('@/api/team', () => ({
   useTeamDetail: () => mockDetail,
   useTeamMembers: () => mockMembers,
   useCloseTeam: () => mockClose,
   useLeaveTeam: () => mockLeave,
+  useSetTeamScrap: () => ({ mutateAsync: mockSetScrap }),
 }));
 jest.mock('@/api/profile', () => ({
   useAllProfileRoles: () => ({ data: undefined, isError: true }),
@@ -345,6 +347,41 @@ describe('TeamDetailRoute', () => {
 
       expect(getByLabelText('지원하기')).toBeTruthy();
       expect(queryByLabelText('팀 탈퇴하기')).toBeNull();
+    });
+  });
+
+  describe('bookmark', () => {
+    it('shows the saved state from the server and sends the next one', async () => {
+      mockSetScrap.mockResolvedValue(false);
+      mockDetail = query(detailOf({ scrapped: true }));
+      const { getByLabelText } = await screen();
+
+      await fireEvent.press(getByLabelText('저장 취소'));
+
+      expect(mockSetScrap).toHaveBeenCalledWith({ competitionId: 3, teamId: 7, scrapped: false });
+    });
+
+    it('ignores another press until the request finishes', async () => {
+      let finish!: (value: boolean) => void;
+      mockSetScrap.mockReturnValue(new Promise((done) => (finish = done)));
+      const { getByLabelText } = await screen();
+
+      await fireEvent.press(getByLabelText('저장'));
+      await fireEvent.press(getByLabelText('저장'));
+      expect(mockSetScrap).toHaveBeenCalledTimes(1);
+
+      await act(async () => finish(true));
+      await fireEvent.press(getByLabelText('저장'));
+      expect(mockSetScrap).toHaveBeenCalledTimes(2);
+    });
+
+    it('tells when saving fails', async () => {
+      mockSetScrap.mockRejectedValue(new Error('server'));
+      const { getByLabelText, findByText } = await screen();
+
+      await fireEvent.press(getByLabelText('저장'));
+
+      expect(await findByText('팀을 저장하지 못했어요.')).toBeTruthy();
     });
   });
 });
