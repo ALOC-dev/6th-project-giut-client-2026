@@ -63,7 +63,8 @@ export function ProposeTeamSheet({
   const team = teams?.find((item) => item.teamId === pickedTeamId) ?? teams?.[0] ?? null;
 
   const [message, setMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // 실패 문구는 보낸 팀과 함께 기억해요. 실패한 뒤 목록이 바뀌어 다른 팀이 골라지면 문구를 숨겨요
+  const [failure, setFailure] = useState<{ teamId: number; message: string } | null>(null);
   const [pickedRoleCode, setPickedRoleCode] = useState<string | null>(null);
   const detail = useTeamDetail(team?.teamId ?? 0, { enabled: team !== null });
   const roleOptions = useMemo(
@@ -80,7 +81,8 @@ export function ProposeTeamSheet({
   const { mutate: send, isPending: sending } = useCreateTeamInvitation();
   const submit = () => {
     if (!team || !roleCode || sending) return;
-    setErrorMessage(null);
+    setFailure(null);
+    const teamId = team.teamId;
     const trimmed = message.trim();
     send(
       {
@@ -89,10 +91,12 @@ export function ProposeTeamSheet({
       },
       {
         onSuccess: onSent,
-        onError: (error) => setErrorMessage(getProposeErrorMessage(error)),
+        onError: (error) => setFailure({ teamId, message: getProposeErrorMessage(error) }),
       },
     );
   };
+
+  const errorMessage = failure && failure.teamId === team?.teamId ? failure.message : null;
 
   const close = () => {
     if (!sending) onClose();
@@ -165,7 +169,7 @@ export function ProposeTeamSheet({
                 onPress={() => {
                   setPickedTeamId(item.teamId);
                   setPickedRoleCode(null);
-                  setErrorMessage(null);
+                  setFailure(null);
                 }}
               />
             ))}
@@ -181,7 +185,7 @@ export function ProposeTeamSheet({
               onRetry={() => void detail.refetch()}
               onSelect={(code) => {
                 setPickedRoleCode(code);
-                setErrorMessage(null);
+                setFailure(null);
               }}
             />
           </Section>

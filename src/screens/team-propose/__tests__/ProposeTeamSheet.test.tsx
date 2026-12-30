@@ -145,6 +145,31 @@ describe('ProposeTeamSheet', () => {
     expect(screen.getByText('이 팀의 팀장만 제안할 수 있어요.')).toBeTruthy();
   });
 
+  it('hides the failure once another team is picked after the list refreshes', async () => {
+    mockSend.mockImplementation((_variables, options: { onError: (error: unknown) => void }) =>
+      options.onError({ isAxiosError: true, response: { status: 404, data: {} } }),
+    );
+    const view = await renderSheet();
+    await fireEvent.press(screen.getByText('제안 보내기'));
+    expect(screen.getByText(/찾을 수 없어요/)).toBeTruthy();
+
+    // 실패한 팀이 목록에서 사라져서 다른 팀이 골라져요
+    mockTeams = [team({ teamId: 4, name: '새 팀' })];
+    await view.rerender(
+      <ProposeTeamSheet
+        visible
+        onClose={jest.fn()}
+        inviteeUserId={3}
+        nickname="김기웃"
+        targetRoleCodes={['UI_UX_DESIGNER']}
+        onSent={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText('새 팀')).toBeTruthy();
+    expect(screen.queryByText(/찾을 수 없어요/)).toBeNull();
+  });
+
   it('explains when there is no team to propose with', async () => {
     mockTeams = [team({ myRole: 'MEMBER' })];
     await renderSheet();
