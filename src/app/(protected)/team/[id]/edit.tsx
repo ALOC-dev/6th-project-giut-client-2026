@@ -34,13 +34,15 @@ function TeamEditContent({ teamId }: { teamId: number }) {
 
   if (NOT_FOUND_STATUSES.has(getApiErrorStatus(detail.error) ?? 0)) return <TeamNotFoundScreen />;
 
-  if (!detail.data || !roles.data || myProfile.isPending) {
-    if (detail.isError || roles.isError) {
+  // 내 프로필이 없으면 팀장인지 알 수 없어요. 실패했을 때 팀 상세로 보내지 않고 다시 불러오게 해요
+  if (!detail.data || !roles.data || !myProfile.data) {
+    if (detail.isError || roles.isError || myProfile.isError) {
       return (
         <TeamDetailErrorScreen
           onRetry={() => {
             if (detail.isError) void detail.refetch();
             if (roles.isError) void roles.refetch();
+            if (myProfile.isError) void myProfile.refetch();
           }}
         />
       );

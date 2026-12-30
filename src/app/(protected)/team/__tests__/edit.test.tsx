@@ -67,6 +67,7 @@ const notFound = () =>
 let mockDetail = query(TEAM);
 let mockRoles = query(ROLES);
 let mockMyUserId: number | null = 1;
+let mockProfile = query({ profile: { userId: 1 } });
 const mockUpdate = jest.fn();
 const mockDelete = jest.fn();
 jest.mock('@/api/team', () => ({
@@ -76,7 +77,10 @@ jest.mock('@/api/team', () => ({
 }));
 jest.mock('@/api/profile', () => ({
   useAllProfileRoles: () => mockRoles,
-  useMyProfile: () => ({ data: { profile: { userId: mockMyUserId } }, isPending: false }),
+  useMyProfile: () =>
+    mockProfile.data
+      ? { ...mockProfile, data: { profile: { userId: mockMyUserId } } }
+      : mockProfile,
 }));
 
 const SAFE_AREA = {
@@ -97,6 +101,7 @@ beforeEach(() => {
   mockDetail = query(TEAM);
   mockRoles = query(ROLES);
   mockMyUserId = 1;
+  mockProfile = query({ profile: { userId: 1 } });
   mockEditProps = undefined;
 });
 
@@ -164,5 +169,17 @@ describe('TeamEditRoute', () => {
 
     expect(mockRoles.refetch).toHaveBeenCalledTimes(1);
     expect(mockDetail.refetch).not.toHaveBeenCalled();
+  });
+
+  it('asks to retry instead of leaving when my profile fails to load', async () => {
+    mockProfile = query<{ profile: { userId: number } }>(undefined, new Error('network'));
+    const { getByLabelText } = await screen();
+
+    await fireEvent.press(getByLabelText('다시 불러오기'));
+
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(mockProfile.refetch).toHaveBeenCalledTimes(1);
+    expect(mockDetail.refetch).not.toHaveBeenCalled();
+    expect(mockRoles.refetch).not.toHaveBeenCalled();
   });
 });
