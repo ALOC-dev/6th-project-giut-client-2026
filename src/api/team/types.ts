@@ -29,6 +29,22 @@ export type CreateTeamRequest = {
   applicationQuestions: TeamApplicationQuestionRequest[];
 };
 
+/**
+ * 팀 정보 수정 (팀장). 모집 분야와 지원서 질문은 바꿀 수 없어요.
+ * maxMemberCount는 필수라서 바꾸지 않을 때도 지금 값을 보내요.
+ * leaderRoleCode는 생략하면 기존 값을, collaborationTools는 같은 활동 방식이면 생략했을 때 기존 값을 유지해요.
+ */
+export type UpdateTeamRequest = {
+  name: string;
+  description?: string;
+  activityMode: TeamActivityMode;
+  maxMemberCount: number;
+  weeklyMeetingCount: number;
+  meetingPlace?: TeamMeetingPlace;
+  collaborationTools?: TeamCollaborationTool[];
+  leaderRoleCode?: string;
+};
+
 export type TeamRecruitment = {
   recruitmentId: number;
   roleCode: string;

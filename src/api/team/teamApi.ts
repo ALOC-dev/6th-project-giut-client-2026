@@ -19,6 +19,7 @@ import type {
   TeamMember,
   TeamPage,
   TeamScrapResponse,
+  UpdateTeamRequest,
 } from './types';
 
 const TEAMS_PATH = '/api/teams';
@@ -106,6 +107,18 @@ export async function rejectApplication(teamId: number, applicationId: number) {
 export async function closeTeam(teamId: number) {
   const response = await apiClient.patch<TeamDetail>(`${TEAMS_PATH}/${teamId}/close`);
   return response.data;
+}
+
+// 팀 정보 수정 (팀장). 수정된 팀 상세를 돌려줘요
+// 최대 팀원 수를 지금 팀원 수보다 작게 보내면 409예요
+export async function updateTeam(teamId: number, request: UpdateTeamRequest) {
+  const response = await apiClient.put<TeamDetail>(`${TEAMS_PATH}/${teamId}`, request);
+  return response.data;
+}
+
+// 팀 삭제 (팀장). 서버는 팀을 보관 상태(ARCHIVED)로 바꾸고 대기 중인 지원을 취소해요
+export async function deleteTeam(teamId: number) {
+  await apiClient.delete(`${TEAMS_PATH}/${teamId}`);
 }
 
 // 팀원이 팀에서 탈퇴해요. 팀장은 탈퇴할 수 없어요 (409)

@@ -7,6 +7,7 @@ import {
   createTeam,
   createTeamInvitation,
   createTeamInviteLink,
+  deleteTeam,
   getCompetitionTeams,
   getMyApplications,
   getMyTeamScraps,
@@ -19,18 +20,26 @@ import {
   rejectApplication,
   revokeTeamInviteLink,
   setTeamScrap,
+  updateTeam,
 } from '../teamApi';
-import type { CreateTeamRequest, CreateTeamResponse } from '../types';
+import type { CreateTeamRequest, CreateTeamResponse, UpdateTeamRequest } from '../types';
 import { subscribeScrapChange } from '../../scrapEvents';
 
 jest.mock('../../client', () => ({
-  apiClient: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), delete: jest.fn() },
+  apiClient: {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    patch: jest.fn(),
+    delete: jest.fn(),
+  },
 }));
 
 const mockedGet = apiClient.get as jest.Mock;
 const mockedPost = apiClient.post as jest.Mock;
 const mockedDelete = apiClient.delete as jest.Mock;
 const mockedPatch = apiClient.patch as jest.Mock;
+const mockedPut = apiClient.put as jest.Mock;
 
 const request: CreateTeamRequest = {
   competitionId: 1,
@@ -257,6 +266,35 @@ describe('closeTeam', () => {
 
     await expect(closeTeam(7)).resolves.toEqual(closed);
     expect(mockedPatch).toHaveBeenCalledWith('/api/teams/7/close');
+  });
+});
+
+describe('updateTeam', () => {
+  it('sends the edited team with PUT and returns the updated team', async () => {
+    const request: UpdateTeamRequest = {
+      name: '기웃팀',
+      description: '함께 만들어요',
+      activityMode: 'HYBRID',
+      maxMemberCount: 4,
+      weeklyMeetingCount: 2,
+      meetingPlace: 'SEOUL',
+      collaborationTools: ['DISCORD', 'NOTION'],
+      leaderRoleCode: 'BACKEND',
+    };
+    const updated = { teamId: 7, name: '기웃팀' };
+    mockedPut.mockResolvedValue({ data: updated });
+
+    await expect(updateTeam(7, request)).resolves.toEqual(updated);
+    expect(mockedPut).toHaveBeenCalledWith('/api/teams/7', request);
+  });
+});
+
+describe('deleteTeam', () => {
+  it('deletes the team with DELETE', async () => {
+    mockedDelete.mockResolvedValue({ status: 204 });
+
+    await expect(deleteTeam(7)).resolves.toBeUndefined();
+    expect(mockedDelete).toHaveBeenCalledWith('/api/teams/7');
   });
 });
 

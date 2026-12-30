@@ -18,6 +18,7 @@ import {
   createTeam,
   createTeamInvitation,
   createTeamInviteLink,
+  deleteTeam,
   getCompetitionTeams,
   getMyApplications,
   getMyTeamScraps,
@@ -29,12 +30,14 @@ import {
   previewTeamInvite,
   rejectApplication,
   setTeamScrap,
+  updateTeam,
 } from './teamApi';
 import type {
   ApplyTeamRequest,
   CreateTeamInvitationRequest,
   TeamDetail,
   TeamSummary,
+  UpdateTeamRequest,
 } from './types';
 
 export const COMPETITION_TEAM_PAGE_SIZE = 10;
@@ -283,6 +286,49 @@ export function useLeaveTeam() {
       });
       void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
       void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
+  });
+}
+
+type UpdateTeamVariables = { teamId: number; request: UpdateTeamRequest };
+
+// 팀 정보 수정 (팀장). 받은 팀 상세로 바로 바꾸고, 팀 이름과 정보가 보이는 곳을 다시 받아요
+// 팀원 목록은 팀장 역할이 바뀌었을 수 있어서 함께 다시 받아요
+export function useUpdateTeam() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, request }: UpdateTeamVariables) => updateTeam(teamId, request),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(teamKeys.detail(detail.teamId), detail);
+      void queryClient.invalidateQueries({ queryKey: teamKeys.members(detail.teamId) });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.scraps() });
+    },
+  });
+}
+
+// 팀 삭제 (팀장). 이 팀이 보이는 목록과 내 팀 수(내 프로필)를 다시 받아요
+// 팀 상세와 팀원은 삭제하자마자 떠날 화면이라 바로 받지 않고 (받으면 404예요) 오래된 값으로만 표시해요
+export function useDeleteTeam() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteTeam,
+    onSuccess: (_data, teamId) => {
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.detail(teamId),
+        refetchType: 'none',
+      });
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.members(teamId),
+        refetchType: 'none',
+      });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.scraps() });
       void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
     },
   });
