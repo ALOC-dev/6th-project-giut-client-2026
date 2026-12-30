@@ -62,7 +62,10 @@ export function TeamEditScreen({
 }: TeamEditScreenProps) {
   const insets = useSafeAreaInsets();
 
-  const [initialForm] = useState(() => toTeamEditForm(team, roleOptions));
+  // 화면이 열릴 때의 팀을 기준으로 써요. 열린 뒤 팀 정보를 새로 받아 와도
+  // 폼과 요청이 같은 값을 기준으로 삼게 해요
+  const [baseTeam] = useState(team);
+  const [initialForm] = useState(() => toTeamEditForm(baseTeam, roleOptions));
   const [form, setForm] = useState(initialForm);
   const isChanged = JSON.stringify(form) !== JSON.stringify(initialForm);
   const canSave = isChanged && isTeamEditFormComplete(form);
@@ -89,7 +92,7 @@ export function TeamEditScreen({
     setSaving(true);
 
     try {
-      await onSave(toUpdateTeamRequest(team, form));
+      await onSave(toUpdateTeamRequest(baseTeam, form));
     } catch {
       busyRef.current = false;
       setSaving(false);

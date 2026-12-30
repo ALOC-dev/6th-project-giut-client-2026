@@ -122,6 +122,36 @@ describe('TeamEditScreen', () => {
     expect(screen.onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the team it opened with even if newer team info arrives', async () => {
+    const screen = await renderScreen(jest.fn().mockResolvedValue(undefined));
+
+    // 화면이 열린 뒤 팀 정보를 새로 받아 와서 값이 바뀐 경우예요
+    await screen.rerender(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <TeamEditScreen
+          team={{ ...TEAM, name: '다른 이름', maxMemberCount: 5, leaderRoleCode: 'FRONTEND' }}
+          roleOptions={ROLE_OPTIONS}
+          onClose={screen.onClose}
+          onSave={screen.onSave}
+          onDelete={screen.onDelete}
+          onDeleted={screen.onDeleted}
+        />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByDisplayValue('기웃 서버팀')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('팀 이름'), '새 이름');
+    await act(async () => {
+      fireEvent.press(saveButton(screen));
+    });
+
+    // 폼이 처음 받은 팀을 기준으로 했으니, 요청도 같은 팀을 기준으로 만들어요
+    expect(screen.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ name: '새 이름', maxMemberCount: 4 }),
+    );
+    expect(screen.onSave.mock.calls[0][0]).not.toHaveProperty('leaderRoleCode');
+  });
+
   it('cannot save while something required is missing', async () => {
     const screen = await renderScreen();
 
