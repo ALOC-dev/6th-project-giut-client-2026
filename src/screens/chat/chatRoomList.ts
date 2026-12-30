@@ -10,7 +10,13 @@ import { getChatPartner, TEAM_CHAT_NAME, UNKNOWN_PARTNER_NAME } from './chatPart
 
 type LatestMessage = { message: ChatMessageResponse | undefined };
 
-export async function toChatRoom(dto: ChatRoomResponse, previous?: ChatRoom): Promise<ChatRoom> {
+// 목록에 보여줄 방으로 바꿔요. 대화가 하나도 없는 1:1 방은 null이에요
+// (프로필에서 '메시지 보내기'를 누르면 방이 먼저 생겨서, 아무것도 보내지 않은 방이 남지 않게 빼요)
+// 메시지를 불러오지 못한 방과 팀 채팅방은 그대로 보여줘요
+export async function toChatRoom(
+  dto: ChatRoomResponse,
+  previous?: ChatRoom,
+): Promise<ChatRoom | null> {
   const [partner, latest, unread] = await Promise.all([
     dto.targetUserId != null ? getChatPartner(dto.targetUserId).catch(() => null) : null,
     fetchChatMessages(dto.chatRoomId, { size: 1 })
@@ -18,6 +24,8 @@ export async function toChatRoom(dto: ChatRoomResponse, previous?: ChatRoom): Pr
       .catch(() => null),
     fetchChatUnreadCount(dto.chatRoomId).catch(() => previous?.unread ?? 0),
   ]);
+
+  if (dto.type === 'PERSONAL' && latest && !latest.message) return null;
 
   const fallbackName = dto.type === 'TEAM' ? TEAM_CHAT_NAME : UNKNOWN_PARTNER_NAME;
 

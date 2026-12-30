@@ -30,11 +30,12 @@ export function useChatRooms() {
     try {
       const dtos = await fetchChatRooms();
       const previous = new Map(roomsRef.current.map((room) => [room.id, room]));
-      const next = await Promise.all(
+      const converted = await Promise.all(
         dtos
           .filter((room) => room.status !== 'DELETED')
           .map((room) => toChatRoom(room, previous.get(String(room.chatRoomId)))),
       );
+      const next = converted.filter((room): room is ChatRoom => room !== null);
       if (request !== requestRef.current) return true;
       loadedRef.current = true;
       setRooms(next);
