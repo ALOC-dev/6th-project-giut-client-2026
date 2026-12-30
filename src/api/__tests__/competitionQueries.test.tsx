@@ -1,4 +1,9 @@
-import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  type InfiniteData,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
@@ -19,7 +24,9 @@ import {
   useClosingSoonPreview,
   useCompetitionSchedules,
   useMyCompetitionScraps,
+  useRecommendedCompetitions,
   useToggleClosingSoonScrap,
+  useToggleRecommendedScrap,
   useTopCompetitions,
 } from '../competitionQueries';
 
@@ -28,6 +35,8 @@ jest.mock('../competitionApi', () => ({
   getClosingSoonCompetitions: jest.fn(),
   getCompetitionSchedule: jest.fn(),
   getMyCompetitionScraps: jest.fn(),
+  getRecommendedCompetitions: jest.fn(),
+  RECOMMENDED_PAGE_SIZE: 10,
   SCRAP_PAGE_SIZE: 20,
   getTopCompetitions: jest.fn(),
   setCompetitionScrap: jest.fn(),
@@ -282,5 +291,79 @@ describe('useMyCompetitionScraps', () => {
 
     expect(result.current.fetchStatus).toBe('idle');
     expect(mockedGetScraps).not.toHaveBeenCalled();
+  });
+});
+
+describe('useRecommendedCompetitions', () => {
+  const mockedGetRecommended = jest.requireMock('../competitionApi')
+    .getRecommendedCompetitions as jest.Mock;
+
+  it('loads recommended competitions page by page', async () => {
+    mockedGetRecommended
+      .mockResolvedValueOnce(pageOf(0, true))
+      .mockResolvedValueOnce(pageOf(1, false));
+
+    const { result } = await renderHook(() => useRecommendedCompetitions(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockedGetRecommended).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 0, size: 10 }),
+    );
+    expect(result.current.hasNextPage).toBe(true);
+
+    await act(() => result.current.fetchNextPage());
+
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+    expect(mockedGetRecommended).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, size: 10 }),
+    );
+    expect(result.current.hasNextPage).toBe(false);
+  });
+});
+
+describe('useToggleRecommendedScrap', () => {
+  async function setup() {
+    const { queryClient, wrapper } = createClient();
+    queryClient.setQueryData(competitionKeys.recommended(), pages());
+    queryClient.setQueryData(competitionKeys.closingSoonList(), pages());
+    const onFail = jest.fn();
+    const { result } = await renderHook(() => useToggleRecommendedScrap(onFail), { wrapper });
+    const data = (key: QueryKey = competitionKeys.recommended()) =>
+      queryClient.getQueryData<InfiniteData<CompetitionPage>>(key);
+    return { toggle: result.current, onFail, data };
+  }
+
+  it('changes only the recommended list and keeps it when saved', async () => {
+    mockedSetScrap.mockResolvedValue(true);
+    const { toggle, onFail, data } = await setup();
+
+    await act(async () => toggle('2', true));
+
+    expect(isScrapped(data(), '2')).toBe(true);
+    expect(findContest(data(), '2')?.scraps).toBe(4);
+    expect(isScrapped(data(competitionKeys.closingSoonList()), '2')).toBe(false);
+    await waitFor(() => expect(mockedSetScrap).toHaveBeenCalledWith('2', true));
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('puts it back and tells when saving fails', async () => {
+    mockedSetScrap.mockRejectedValue(new Error('500'));
+    const { toggle, onFail, data } = await setup();
+
+    await act(async () => toggle('1', false));
+
+    await waitFor(() => expect(onFail).toHaveBeenCalledWith(false));
+    expect(isScrapped(data(), '1')).toBe(true);
+    expect(findContest(data(), '1')?.scraps).toBe(5);
+  });
+
+  it('follows a scrap changed on another screen', async () => {
+    const { data } = await setup();
+
+    await act(async () => emitCompetitionChange('3', { scrapped: true }));
+
+    expect(isScrapped(data(), '3')).toBe(true);
   });
 });

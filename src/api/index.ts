@@ -6,7 +6,9 @@ export {
   getCompetitionSchedule,
   getCompetitions,
   getMyCompetitionScraps,
+  getRecommendedCompetitions,
   getTopCompetitions,
+  RECOMMENDED_PAGE_SIZE,
   SCRAP_PAGE_SIZE,
   setCompetitionScrap,
   toContest,
@@ -27,7 +29,9 @@ export {
   useClosingSoonPreview,
   useCompetitionSchedules,
   useMyCompetitionScraps,
+  useRecommendedCompetitions,
   useToggleClosingSoonScrap,
+  useToggleRecommendedScrap,
   useTopCompetitions,
 } from './competitionQueries';
 export { API_BASE_URL } from './config';

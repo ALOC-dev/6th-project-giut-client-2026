@@ -4,26 +4,37 @@ import { View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
 import { Button, Card, Chip, Press, Text } from '@/components/ui';
-import type { Category } from '@/screens/contests/contest';
 import { color, duration, easing, useMotion } from '@/theme';
 
-import { INTEREST_CATEGORIES } from './interestCategories';
+import type { InterestOption } from './interestCategories';
 import { S } from './InterestBanner.styles';
 import { RingingBell } from './RingingBell';
 
 type InterestBannerProps = {
-  onSubmit: (categories: Category[]) => void;
+  options: InterestOption[]; // 서버가 준 관심 분야 선택지
+  maxCount: number; // 고를 수 있는 최대 개수 (서버 값)
+  saving: boolean; // 저장 중이면 버튼에 로딩을 보여주고 다시 누를 수 없어요
+  onSubmit: (tagIds: number[]) => void;
   onClose: () => void;
 };
 
-export function InterestBanner({ onSubmit, onClose }: InterestBannerProps) {
+export function InterestBanner({
+  options,
+  maxCount,
+  saving,
+  onSubmit,
+  onClose,
+}: InterestBannerProps) {
   const [expanded, setExpanded] = useState(false);
-  const [selected, setSelected] = useState<Category[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const isFull = selected.length >= maxCount;
 
-  const toggle = (category: Category) => {
-    setSelected((prev) =>
-      prev.includes(category) ? prev.filter((item) => item !== category) : [...prev, category],
-    );
+  // 최대 개수를 다 고르면 고른 분야를 빼는 것만 할 수 있어요
+  const toggle = (id: number) => {
+    setSelected((prev) => {
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      return prev.length >= maxCount ? prev : [...prev, id];
+    });
   };
 
   const { reduced, enter, stagger } = useMotion();
@@ -37,7 +48,7 @@ export function InterestBanner({ onSubmit, onClose }: InterestBannerProps) {
             <Text variant="caption" color="textMuted">
               관심 분야만 골라두면
             </Text>
-            <Text variant="bodyStrong">마감 3일 전에 알려드려요</Text>
+            <Text variant="bodyStrong">딱 맞는 공모전을 추천해드려요</Text>
           </View>
 
           <Press
@@ -64,14 +75,14 @@ export function InterestBanner({ onSubmit, onClose }: InterestBannerProps) {
         {expanded && (
           <>
             <View style={S.chips}>
-              {INTEREST_CATEGORIES.map(({ category, label, Icon }, index) => {
-                const on = selected.includes(category);
+              {options.map(({ id, label, Icon }, index) => {
+                const on = selected.includes(id);
                 return (
-                  <Animated.View key={category} entering={enter.fadeUp(index, stagger.tight)}>
+                  <Animated.View key={id} entering={enter.fadeUp(index, stagger.tight)}>
                     <Chip
                       label={label}
                       selected={on}
-                      onPress={() => toggle(category)}
+                      onPress={() => toggle(id)}
                       icon={<Icon size={14} color={on ? color.surface : color.textBody} />}
                     />
                   </Animated.View>
@@ -79,14 +90,21 @@ export function InterestBanner({ onSubmit, onClose }: InterestBannerProps) {
               })}
             </View>
 
-            <Animated.View entering={enter.fadeUp(INTEREST_CATEGORIES.length, stagger.tight)}>
+            {isFull && (
+              <Text variant="caption" color="textMuted">
+                최대 {maxCount}개까지 고를 수 있어요
+              </Text>
+            )}
+
+            <Animated.View entering={enter.fadeUp(options.length, stagger.tight)}>
               <Button
                 label={
                   selected.length > 0
-                    ? `${selected.length}개 분야 알림 받기`
+                    ? `${selected.length}개 분야로 추천받기`
                     : '관심 분야를 골라주세요'
                 }
                 disabled={selected.length === 0}
+                loading={saving}
                 onPress={() => onSubmit(selected)}
                 style={S.submit}
               />
