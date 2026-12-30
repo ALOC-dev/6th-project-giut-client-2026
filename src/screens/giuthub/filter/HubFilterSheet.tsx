@@ -63,9 +63,13 @@ export function HubFilterSheet({
     return departments.filter((department) => department.toLocaleLowerCase('ko').includes(query));
   }, [departmentQuery, departments]);
 
+  // 전체 초기화는 바로 적용해요. 기웃허브 화면의 필터 버튼과 목록도 함께 처음 모습으로 돌아가요
+  // 시트는 열어 둬서, 이어서 새 조건을 고를 수 있어요 (검색어는 그대로 둬요)
   const reset = () => {
+    const cleared = { ...EMPTY_HUB_FILTER, query: value.query };
     setDepartmentQuery('');
-    setDraft((current) => ({ ...EMPTY_HUB_FILTER, query: current.query }));
+    setDraft(cleared);
+    onApply(cleared);
   };
 
   return (
@@ -82,7 +86,7 @@ export function HubFilterSheet({
           onPress={reset}
           accessibilityRole="button"
           accessibilityLabel="필터 전체 초기화"
-          accessibilityHint="선택한 모든 필터 조건을 해제합니다"
+          accessibilityHint="선택한 모든 필터 조건을 바로 해제합니다"
           hitSlop={space[2]}
           style={styles.reset}
         >
