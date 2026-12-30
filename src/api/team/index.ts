@@ -29,6 +29,7 @@ export {
   useApplyTeam,
   useCancelApplication,
   useCloseTeam,
+  useCompetitionTeamPages,
   useCompetitionTeams,
   useCreateTeam,
   useCreateTeamInvitation,
@@ -45,6 +46,7 @@ export {
   useTeamMembers,
   type ApplicationDecision,
   type CompetitionTeam,
+  type CompetitionTeamPage,
   type CompetitionTeams,
 } from './teamQueries';
 export type {
