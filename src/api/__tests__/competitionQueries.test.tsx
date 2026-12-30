@@ -237,13 +237,17 @@ describe('useTopCompetitions', () => {
 
 describe('useCompetitionSchedules', () => {
   it('maps the deadlines by competition and keeps the same result between renders', async () => {
-    jest
-      .mocked(getCompetitionSchedule)
-      .mockImplementation(async (competitionId: number) =>
-        competitionId === 10
-          ? { competitionId, found: true, applicationEndAt: '2026-12-31T14:59:59Z' }
-          : { competitionId, found: false },
-      );
+    jest.mocked(getCompetitionSchedule).mockImplementation(async (competitionId: number) =>
+      competitionId === 10
+        ? {
+            competitionId,
+            found: true,
+            applicationEndAt: '2026-12-31T14:59:59Z',
+            deadline: '2026-12-31',
+            title: '공모전',
+          }
+        : { competitionId, found: false },
+    );
 
     const { result, rerender } = await renderHook(() => useCompetitionSchedules([10, 20]), {
       wrapper: createWrapper(),

@@ -164,7 +164,7 @@ export const MOCK_CONTESTS: Contest[] = [
     activityTo: '2027-02-20',
   },
 
-  // 21~29: 홈·공모전 상세 화면용 데이터 (상세 정보는 detailMocks.ts, 팀은 screens/teams/mocks.ts)
+  // 21~29: 홈·공모전 상세 화면용 데이터 (상세 정보는 detailMocks.ts)
   {
     id: '21',
     org: '서울시립대학교',

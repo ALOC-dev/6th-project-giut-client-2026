@@ -102,6 +102,17 @@ export async function rejectApplication(teamId: number, applicationId: number) {
   await apiClient.post(`${TEAMS_PATH}/${teamId}/applications/${applicationId}/reject`, {});
 }
 
+// 팀장이 모집을 마감해요 (status가 CLOSED로). 바뀐 팀 상세를 돌려줘요
+export async function closeTeam(teamId: number) {
+  const response = await apiClient.patch<TeamDetail>(`${TEAMS_PATH}/${teamId}/close`);
+  return response.data;
+}
+
+// 팀원이 팀에서 탈퇴해요. 팀장은 탈퇴할 수 없어요 (409)
+export async function leaveTeam(teamId: number) {
+  await apiClient.post(`${TEAMS_PATH}/${teamId}/leave`);
+}
+
 export async function getTeamMembers(teamId: number, signal?: AbortSignal) {
   const response = await apiClient.get<{ members: TeamMember[] }>(
     `${TEAMS_PATH}/${teamId}/members`,

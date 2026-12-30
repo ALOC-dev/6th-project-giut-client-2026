@@ -8,6 +8,7 @@ import {
   applyTeam,
   approveApplication,
   cancelApplication,
+  closeTeam,
   createTeam,
   createTeamInvitation,
   createTeamInviteLink,
@@ -18,6 +19,7 @@ import {
   getTeamApplications,
   getTeamDetail,
   getTeamMembers,
+  leaveTeam,
   previewTeamInvite,
   rejectApplication,
   setTeamScrap,
@@ -131,6 +133,7 @@ function withScrapped(data: CompetitionTeams, teamId: number, scrapped: boolean)
   };
 }
 
+// 팀 저장 (북마크). 공모전 상세의 모집 팀 목록과 팀 상세를 함께 바꿔서 두 화면이 같은 값을 보여줘요
 export function useSetTeamScrap() {
   const queryClient = useQueryClient();
 
@@ -138,6 +141,9 @@ export function useSetTeamScrap() {
     const queryKey = teamKeys.competitionList(competitionId);
     const current = queryClient.getQueryData<CompetitionTeams>(queryKey);
     if (current) queryClient.setQueryData(queryKey, withScrapped(current, teamId, scrapped));
+
+    const detail = queryClient.getQueryData<TeamDetail>(teamKeys.detail(teamId));
+    if (detail) queryClient.setQueryData(teamKeys.detail(teamId), { ...detail, scrapped });
   };
 
   return useMutation({
@@ -148,11 +154,13 @@ export function useSetTeamScrap() {
       storeScrapped(competitionId, teamId, !scrapped),
     onSuccess: (scrapped, { competitionId, teamId }) =>
       storeScrapped(competitionId, teamId, scrapped),
-    onSettled: (_data, _error, { competitionId }) => {
-      const queryKey = teamKeys.competitionList(competitionId);
-      if (queryClient.isFetching({ queryKey }) > 0) {
-        void queryClient.invalidateQueries({ queryKey });
-      }
+    // 요청 중에 받던 목록이나 팀 상세는 바뀌기 전 값일 수 있어서 다시 받아요
+    onSettled: (_data, _error, { competitionId, teamId }) => {
+      [teamKeys.competitionList(competitionId), teamKeys.detail(teamId)].forEach((queryKey) => {
+        if (queryClient.isFetching({ queryKey }) > 0) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      });
     },
   });
 }
@@ -197,6 +205,45 @@ export function useTeamMembers(teamId: number, { enabled = true }: QueryOptions 
     queryKey: teamKeys.members(teamId),
     queryFn: ({ signal }) => getTeamMembers(teamId, signal),
     enabled,
+  });
+}
+
+// 모집 마감 (팀장). 받은 팀 상세로 바로 바꾸고, 이 팀이 나오는 목록을 다시 받아요
+// 공모전 상세의 모집 팀 목록, 내 팀, 팀 스크랩 목록
+export function useCloseTeam() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: closeTeam,
+    onSuccess: (detail) => {
+      queryClient.setQueryData(teamKeys.detail(detail.teamId), detail);
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.scraps() });
+    },
+  });
+}
+
+// 팀 탈퇴 (팀원). 팀 상세의 인원과 팀원, 내 팀, 내 팀 수(내 프로필), 공모전 상세의 모집 팀 목록을 다시 받아요
+// 팀 상세와 팀원은 탈퇴하자마자 떠날 화면이라 바로 받지 않고, 다음에 열 때 새로 받게 표시만 해둬요
+export function useLeaveTeam() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: leaveTeam,
+    onSuccess: (_data, teamId) => {
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.detail(teamId),
+        refetchType: 'none',
+      });
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.members(teamId),
+        refetchType: 'none',
+      });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
   });
 }
 

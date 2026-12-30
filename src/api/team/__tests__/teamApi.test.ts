@@ -3,6 +3,7 @@ import {
   applyTeam,
   approveApplication,
   cancelApplication,
+  closeTeam,
   createTeam,
   createTeamInvitation,
   createTeamInviteLink,
@@ -14,6 +15,7 @@ import {
   getTeamDetail,
   getTeamInviteLinks,
   getTeamMembers,
+  leaveTeam,
   rejectApplication,
   revokeTeamInviteLink,
   setTeamScrap,
@@ -22,12 +24,13 @@ import type { CreateTeamRequest, CreateTeamResponse } from '../types';
 import { subscribeScrapChange } from '../../scrapEvents';
 
 jest.mock('../../client', () => ({
-  apiClient: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
+  apiClient: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), delete: jest.fn() },
 }));
 
 const mockedGet = apiClient.get as jest.Mock;
 const mockedPost = apiClient.post as jest.Mock;
 const mockedDelete = apiClient.delete as jest.Mock;
+const mockedPatch = apiClient.patch as jest.Mock;
 
 const request: CreateTeamRequest = {
   competitionId: 1,
@@ -244,5 +247,24 @@ describe('getMyTeamScraps', () => {
       params: { page: 2, size: 20 },
       signal,
     });
+  });
+});
+
+describe('closeTeam', () => {
+  it('closes recruiting with PATCH and returns the updated team', async () => {
+    const closed = { teamId: 7, status: 'CLOSED' };
+    mockedPatch.mockResolvedValue({ data: closed });
+
+    await expect(closeTeam(7)).resolves.toEqual(closed);
+    expect(mockedPatch).toHaveBeenCalledWith('/api/teams/7/close');
+  });
+});
+
+describe('leaveTeam', () => {
+  it('leaves the team with POST', async () => {
+    mockedPost.mockResolvedValue({ status: 204 });
+
+    await expect(leaveTeam(7)).resolves.toBeUndefined();
+    expect(mockedPost).toHaveBeenCalledWith('/api/teams/7/leave');
   });
 });

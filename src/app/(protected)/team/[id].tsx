@@ -1,40 +1,195 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useRef } from 'react';
+import { Alert } from 'react-native';
 
-import { getContestDetail } from '@/screens/contests/detailMocks';
+import { competitionKeys, useCompetitionSchedules } from '@/api';
+import { getApiErrorStatus } from '@/api/errors';
+import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import {
-  getTeam,
-  isTeamClosed,
+  useCloseTeam,
+  useLeaveTeam,
+  useSetTeamScrap,
+  useTeamDetail,
+  useTeamMembers,
+} from '@/api/team';
+import { useToast } from '@/components/ui';
+import { toRecruitingTeam, toRoleLookup } from '@/screens/contest-detail';
+import {
   TeamBottomBar,
+  TeamDetailErrorScreen,
+  TeamDetailLoadingScreen,
   TeamDetailScreen,
   TeamNotFoundScreen,
+  type TeamBottomBarProps,
 } from '@/screens/teams';
+
+// 없는 팀, 잘못된 ID, 삭제된 공모전의 팀에 팀원이 아닌 사람이 들어온 경우예요
+const NOT_FOUND_STATUSES = new Set([400, 404]);
+const EMPTY_ROLES = { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] };
 
 export default function TeamDetailRoute() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const teamId = id && /^\d+$/.test(id) ? Number(id) : 0;
 
-  // TODO: API 연결 시 로딩 / 실패 화면 추가
-  const team = id ? getTeam(id) : undefined;
-  if (!team) return <TeamNotFoundScreen />;
+  if (teamId <= 0) return <TeamNotFoundScreen />;
+  return <TeamDetailContent key={teamId} teamId={teamId} />;
+}
 
-  const contest = getContestDetail(team.contestId);
+function TeamDetailContent({ teamId }: { teamId: number }) {
+  const queryClient = useQueryClient();
+  const detail = useTeamDetail(teamId);
+  const members = useTeamMembers(teamId);
+  // 역할 이름을 못 받아도 팀은 보여줘요 (역할 코드가 그대로 보여요)
+  const roles = useAllProfileRoles();
+  const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
+  const waitingRoles = !roles.data && !roles.isError;
+  // 팀장인지, 팀원인지에 따라 아래 버튼이 달라져서 내 정보를 받을 때까지 기다려요 (못 받으면 다른 사람으로 봐요)
+  const myProfile = useMyProfile();
+  const myUserId = myProfile.data?.profile?.userId ?? null;
+  const { show: showToast, props: toastProps } = useToast();
+  const closeTeam = useCloseTeam();
+  const leaveTeam = useLeaveTeam();
+  const { mutateAsync: setTeamScrap } = useSetTeamScrap();
+  const scrapPendingRef = useRef(false);
 
-  // TODO: 내가 팀장인 팀이면 팀 삭제 / 팀 정보 수정하기 버튼으로 (내 정보 목데이터가 생기면)
-  const bottomBar = (
-    <TeamBottomBar
-      closed={isTeamClosed(team)}
-      // TODO: 채팅 화면이 생기면 팀장과의 대화로 이동
-      onPressInquiry={() => {}}
-      // TODO: 지원하기 화면이 생기면 이동
-      onPressApply={() => {}}
-    />
-  );
+  // 공모전 제목과 접수 마감일. 공모전 상세 API라서 부를 때마다 조회수가 올라가니 5분 동안은 다시 받지 않아요
+  const competitionId = detail.data?.competitionId;
+  const competitionIds = useMemo(() => (competitionId ? [competitionId] : []), [competitionId]);
+  const { schedules, settled } = useCompetitionSchedules(competitionIds);
+  const schedule = competitionId ? schedules.get(competitionId) : undefined;
+
+  const team = useMemo(() => {
+    if (!detail.data || !members.data || !schedule || waitingRoles) return null;
+    return toRecruitingTeam(
+      { summary: detail.data, detail: detail.data },
+      {
+        id: String(detail.data.competitionId),
+        deadline: schedule.found ? schedule.deadline : null,
+      },
+      roleLookup,
+      myUserId,
+      members.data,
+    );
+  }, [detail.data, members.data, schedule, waitingRoles, roleLookup, myUserId]);
+
+  if (
+    NOT_FOUND_STATUSES.has(getApiErrorStatus(detail.error) ?? 0) ||
+    NOT_FOUND_STATUSES.has(getApiErrorStatus(members.error) ?? 0)
+  ) {
+    return <TeamNotFoundScreen />;
+  }
+
+  // 공모전 정보는 404가 아닌 이유로 실패하면 schedules에 들어오지 않아요
+  const scheduleFailed = competitionId !== undefined && settled && !schedule;
+  if (detail.isError || members.isError || scheduleFailed) {
+    const retry = () => {
+      if (detail.isError) void detail.refetch();
+      if (members.isError) void members.refetch();
+      if (scheduleFailed) {
+        void queryClient.invalidateQueries({ queryKey: competitionKeys.schedule(competitionId) });
+      }
+    };
+    return <TeamDetailErrorScreen onRetry={retry} />;
+  }
+
+  if (!team || !schedule || myProfile.isPending) return <TeamDetailLoadingScreen />;
+
+  // 누르자마자 저장 모양이 바뀌고 (공모전 상세의 팀 카드도 함께), 실패하면 되돌려요
+  // 요청이 끝나기 전에 다시 누르면 무시해요
+  const handleBookmark = () => {
+    if (scrapPendingRef.current) return;
+    scrapPendingRef.current = true;
+    const next = !team.bookmarked;
+    setTeamScrap({ competitionId: Number(team.contestId), teamId, scrapped: next })
+      .catch(() => showToast(next ? '팀을 저장하지 못했어요.' : '팀 저장을 해제하지 못했어요.'))
+      .finally(() => {
+        scrapPendingRef.current = false;
+      });
+  };
+
+  const handleClose = () => {
+    if (closeTeam.isPending) return;
+    Alert.alert('모집을 마감할까요?', '마감하면 다시 모집할 수 없고, 새 지원도 받을 수 없어요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '마감하기',
+        style: 'destructive',
+        onPress: () =>
+          closeTeam.mutate(teamId, {
+            onSuccess: () => showToast('모집을 마감했어요.'),
+            onError: () => showToast('모집을 마감하지 못했어요.'),
+          }),
+      },
+    ]);
+  };
+
+  // 탈퇴하면 이 팀은 내 팀이 아니어서 이전 화면(주로 내 팀)으로 돌아가요
+  const handleLeave = () => {
+    if (leaveTeam.isPending) return;
+    Alert.alert('팀에서 탈퇴할까요?', '탈퇴하면 이 팀의 팀원 목록에서 빠져요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '탈퇴하기',
+        style: 'destructive',
+        onPress: () =>
+          leaveTeam.mutate(teamId, {
+            onSuccess: () => {
+              if (router.canGoBack()) router.back();
+              else router.replace('/team');
+            },
+            onError: () => showToast('팀에서 탈퇴하지 못했어요.'),
+          }),
+      },
+    ]);
+  };
+
+  // TODO: 팀 정보 수정 화면과 문의(채팅)는 다른 이슈에서 연결해요. 그전까지는 눌렀을 때 준비 중이라고 알려요
+  const showComingSoon = () => showToast('준비 중인 기능이에요.');
+  const viewer: TeamBottomBarProps['viewer'] =
+    myUserId !== null && detail.data?.leaderUserId === myUserId
+      ? 'leader'
+      : members.data?.some(({ userId, status }) => userId === myUserId && status === 'ACTIVE')
+        ? 'member'
+        : 'other';
+  const bottomBar =
+    viewer === 'leader' ? (
+      <TeamBottomBar
+        viewer="leader"
+        closed={team.closed}
+        closing={closeTeam.isPending}
+        onPressClose={handleClose}
+        onPressEdit={showComingSoon}
+      />
+    ) : viewer === 'member' ? (
+      <TeamBottomBar
+        viewer="member"
+        leaving={leaveTeam.isPending}
+        onPressInquiry={showComingSoon}
+        onPressLeave={handleLeave}
+      />
+    ) : (
+      <TeamBottomBar
+        viewer="other"
+        closed={team.closed}
+        onPressInquiry={showComingSoon}
+        onPressApply={() =>
+          router.push({ pathname: '/team/[id]/apply', params: { id: String(teamId) } })
+        }
+      />
+    );
 
   return (
     <TeamDetailScreen
-      key={team.id}
       team={team}
-      contestTitle={contest?.title}
+      contestTitle={schedule.found ? schedule.title : undefined}
+      contestDeleted={!schedule.found}
+      onPressContest={() =>
+        router.push({ pathname: '/contest/[id]', params: { id: team.contestId } })
+      }
+      onPressBookmark={handleBookmark}
+      toast={toastProps}
       bottomBar={bottomBar}
     />
   );

@@ -1,4 +1,4 @@
-import type { CompetitionTeam } from '@/api/team';
+import type { CompetitionTeam, TeamMember } from '@/api/team';
 
 import { toRecruitingTeam, toRoleLookup } from '../recruitingTeam';
 
@@ -56,7 +56,8 @@ describe('toRecruitingTeam', () => {
       contestId: '3',
       name: '기웃팀',
       capacity: 5,
-      recruitEndDate: '2026-12-31',
+      closed: false,
+      contestDeadline: '2026-12-31',
       description: '팀 소개',
       operationMethod: 'both',
       activityFrequency: '주 2회',
@@ -79,7 +80,8 @@ describe('toRecruitingTeam', () => {
     expect(team.members).toHaveLength(2);
     expect(team.recruitingRoles).toEqual([]);
     expect(team.description).toBe('');
-    expect(team.recruitEndDate).toBe('9999-12-31');
+    // 접수 마감일이 없는 공모전은 가짜 날짜 대신 null (화면에서 상시)
+    expect(team.contestDeadline).toBeNull();
   });
 
   it('marks the team as mine only when I lead it', () => {
@@ -88,5 +90,53 @@ describe('toRecruitingTeam', () => {
     expect(toRecruitingTeam(team, contest, roles, 12).isMine).toBe(true);
     expect(toRecruitingTeam(team, contest, roles, 15).isMine).toBe(false);
     expect(toRecruitingTeam(team, contest, roles).isMine).toBe(false);
+  });
+
+  it('decides closed by the status only', () => {
+    const closedButRoomLeft = { ...summary, status: 'CLOSED' as const, currentMemberCount: 1 };
+    const fullButRecruiting = { ...summary, currentMemberCount: 5 };
+    const pastContest = { id: '3', deadline: '2020-01-01' };
+
+    expect(
+      toRecruitingTeam({ summary: closedButRoomLeft, detail: null }, contest, roles).closed,
+    ).toBe(true);
+    expect(
+      toRecruitingTeam({ summary: fullButRecruiting, detail: null }, contest, roles).closed,
+    ).toBe(false);
+    expect(toRecruitingTeam({ summary, detail: null }, pastContest, roles).closed).toBe(false);
+  });
+
+  it('shows the real members first by leader when the member list is given', () => {
+    const member = (overrides: Partial<TeamMember>): TeamMember => ({
+      teamMemberId: 1,
+      userId: 20,
+      nickname: '이서연',
+      role: 'MEMBER',
+      roleCode: 'UI_UX_DESIGNER',
+      roleName: 'UI/UX 디자이너',
+      primaryRole: 'DESIGN',
+      primaryRoleName: '디자인',
+      status: 'ACTIVE',
+      joinedAt: '2026-12-02T00:00:00Z',
+      ...overrides,
+    });
+    const team = toRecruitingTeam({ summary, detail: null }, contest, roles, null, [
+      member({}),
+      member({ teamMemberId: 2, userId: 30, nickname: '나간 팀원', status: 'LEFT' }),
+      member({
+        teamMemberId: 3,
+        userId: 12,
+        nickname: '김민재',
+        role: 'LEADER',
+        roleCode: 'BACKEND_DEVELOPER',
+        roleName: '백엔드 개발자',
+        primaryRole: 'DEVELOPMENT',
+      }),
+    ]);
+
+    expect(team.members).toEqual([
+      { id: '3', name: '김민재', role: 'dev', position: '백엔드 개발자', isLeader: true },
+      { id: '1', name: '이서연', role: 'design', position: 'UI/UX 디자이너', isLeader: false },
+    ]);
   });
 });

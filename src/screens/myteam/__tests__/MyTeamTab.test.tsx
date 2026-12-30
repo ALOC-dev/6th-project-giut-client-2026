@@ -51,7 +51,12 @@ type ScheduleWithoutId = { found: true; applicationEndAt: string | null } | { fo
 
 function setSchedules(entries: [number, ScheduleWithoutId][], settled: boolean) {
   const schedules = new Map<number, CompetitionSchedule>(
-    entries.map(([competitionId, schedule]) => [competitionId, { competitionId, ...schedule }]),
+    entries.map(([competitionId, schedule]) => [
+      competitionId,
+      schedule.found
+        ? { competitionId, deadline: null, title: '', ...schedule }
+        : { competitionId, ...schedule },
+    ]),
   );
   jest.mocked(useCompetitionSchedules).mockReturnValue({ schedules, settled });
 }

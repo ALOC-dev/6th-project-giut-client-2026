@@ -5,32 +5,93 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui';
 import { color, radius, space } from '@/theme';
 
-type TeamBottomBarProps = {
-  closed: boolean;
-  onPressInquiry: () => void;
-  onPressApply: () => void;
-};
+// 보는 사람에 따라 버튼이 달라져요
+// leader: 모집 마감하기 / 팀 정보 수정하기
+// member: 팀장에게 문의 / 팀 탈퇴하기
+// viewer: 문의하기 / 지원하기
+export type TeamBottomBarProps =
+  | {
+      viewer: 'leader';
+      closed: boolean;
+      closing: boolean;
+      onPressClose: () => void;
+      onPressEdit: () => void;
+    }
+  | {
+      viewer: 'member';
+      leaving: boolean;
+      onPressInquiry: () => void;
+      onPressLeave: () => void;
+    }
+  | {
+      viewer: 'other';
+      closed: boolean;
+      onPressInquiry: () => void;
+      onPressApply: () => void;
+    };
 
-export function TeamBottomBar({ closed, onPressInquiry, onPressApply }: TeamBottomBarProps) {
+export function TeamBottomBar(props: TeamBottomBarProps) {
   const insets = useSafeAreaInsets();
 
   return (
     <View style={[S.wrap, { paddingBottom: insets.bottom + space[3] }]}>
-      <Button
-        variant="secondary"
-        label="팀장에게 문의"
-        left={<ChatCircleIcon size={18} color={color.ink} />}
-        full={false}
-        onPress={onPressInquiry}
-        style={[S.button, S.inquiry]}
-      />
-      <Button
-        label={closed ? '모집 마감' : '지원하기'}
-        disabled={closed}
-        full={false}
-        onPress={onPressApply}
-        style={[S.button, S.apply]}
-      />
+      {props.viewer === 'leader' ? (
+        <>
+          <Button
+            variant="dangerTint"
+            label={props.closed ? '모집 마감됨' : '모집 마감하기'}
+            disabled={props.closed}
+            loading={props.closing}
+            full={false}
+            onPress={props.onPressClose}
+            style={[S.button, S.left]}
+          />
+          <Button
+            variant="tint"
+            label="팀 정보 수정하기"
+            full={false}
+            onPress={props.onPressEdit}
+            style={[S.button, S.right]}
+          />
+        </>
+      ) : props.viewer === 'member' ? (
+        <>
+          <Button
+            variant="secondary"
+            label="팀장에게 문의"
+            left={<ChatCircleIcon size={18} color={color.ink} />}
+            full={false}
+            onPress={props.onPressInquiry}
+            style={[S.button, S.left]}
+          />
+          <Button
+            variant="dangerTint"
+            label="팀 탈퇴하기"
+            loading={props.leaving}
+            full={false}
+            onPress={props.onPressLeave}
+            style={[S.button, S.right]}
+          />
+        </>
+      ) : (
+        <>
+          <Button
+            variant="secondary"
+            label="문의하기"
+            left={<ChatCircleIcon size={18} color={color.ink} />}
+            full={false}
+            onPress={props.onPressInquiry}
+            style={[S.button, S.left]}
+          />
+          <Button
+            label={props.closed ? '모집 마감' : '지원하기'}
+            disabled={props.closed}
+            full={false}
+            onPress={props.onPressApply}
+            style={[S.button, S.right]}
+          />
+        </>
+      )}
     </View>
   );
 }
@@ -50,10 +111,10 @@ const S = StyleSheet.create({
     borderRadius: radius.xl,
     paddingHorizontal: space[3],
   },
-  inquiry: {
+  left: {
     flex: 2,
   },
-  apply: {
+  right: {
     flex: 3,
   },
 });

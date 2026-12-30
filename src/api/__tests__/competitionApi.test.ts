@@ -342,7 +342,7 @@ describe('getCompetitionSchedule', () => {
     config: { headers: new AxiosHeaders() },
   });
 
-  it('returns the application end time', async () => {
+  it('returns the application end time, its Korean date, and the title', async () => {
     jest.mocked(apiClient.get).mockResolvedValue({
       data: { ...competition, applicationEndAt: '2026-12-31T14:59:59Z' },
     });
@@ -351,6 +351,9 @@ describe('getCompetitionSchedule', () => {
       competitionId: 31,
       found: true,
       applicationEndAt: '2026-12-31T14:59:59Z',
+      // 한국 시간으로 12월 31일 23:59:59
+      deadline: '2026-12-31',
+      title: competition.title,
     });
     expect(apiClient.get).toHaveBeenCalledWith('/api/competitions/31', { signal: undefined });
   });

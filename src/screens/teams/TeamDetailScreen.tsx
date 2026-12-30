@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
-import { Text } from '@/components/ui';
+import { ErrorView, LoadingView, Text, Toast, type ToastProps } from '@/components/ui';
 import { color, space } from '@/theme';
 
 import { TeamActivitySection } from './TeamActivitySection';
@@ -15,13 +15,22 @@ import { isTeamClosed, type Team } from './team';
 type TeamDetailScreenProps = {
   team: Team;
   contestTitle?: string;
+  contestDeleted?: boolean; // 팀이 속한 공모전이 지워졌는지
+  onPressContest?: () => void;
+  onPressBookmark: () => void;
+  toast?: ToastProps;
   bottomBar?: ReactNode;
 };
 
-export function TeamDetailScreen({ team, contestTitle, bottomBar }: TeamDetailScreenProps) {
-  // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
-  const [bookmarked, setBookmarked] = useState(false);
-
+export function TeamDetailScreen({
+  team,
+  contestTitle,
+  contestDeleted = false,
+  onPressContest,
+  onPressBookmark,
+  toast,
+  bottomBar,
+}: TeamDetailScreenProps) {
   const handleShare = () => {
     const message = [team.name, contestTitle].filter(Boolean).join('\n');
     Share.share({ message }).catch(() => {});
@@ -30,14 +39,19 @@ export function TeamDetailScreen({ team, contestTitle, bottomBar }: TeamDetailSc
   return (
     <View style={S.screen}>
       <DetailHeader
-        bookmarked={bookmarked}
-        onPressBookmark={() => setBookmarked((prev) => !prev)}
+        bookmarked={team.bookmarked ?? false}
+        onPressBookmark={onPressBookmark}
         onPressShare={handleShare}
       />
 
       <ScrollView contentContainerStyle={S.content}>
         <TeamTicket closed={isTeamClosed(team)}>
-          <TeamInfoSection team={team} contestTitle={contestTitle} />
+          <TeamInfoSection
+            team={team}
+            contestTitle={contestTitle}
+            contestDeleted={contestDeleted}
+            onPressContest={onPressContest}
+          />
           <TeamMemberSection team={team} />
           <TeamIntroSection description={team.description} />
           <TeamActivitySection team={team} />
@@ -45,6 +59,7 @@ export function TeamDetailScreen({ team, contestTitle, bottomBar }: TeamDetailSc
       </ScrollView>
 
       {bottomBar}
+      {toast && <Toast {...toast} />}
     </View>
   );
 }
@@ -56,6 +71,24 @@ export function TeamNotFoundScreen() {
       <View style={S.notFound}>
         <Text variant="titleLg">존재하지 않는 팀이에요.</Text>
       </View>
+    </View>
+  );
+}
+
+export function TeamDetailLoadingScreen() {
+  return (
+    <View style={S.screen}>
+      <DetailHeader />
+      <LoadingView accessibilityLabel="팀 정보를 불러오는 중" />
+    </View>
+  );
+}
+
+export function TeamDetailErrorScreen({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={S.screen}>
+      <DetailHeader />
+      <ErrorView title="팀 정보를 불러오지 못했어요" onRetry={onRetry} />
     </View>
   );
 }
