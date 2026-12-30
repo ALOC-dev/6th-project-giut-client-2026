@@ -24,6 +24,7 @@ import {
   useLeaveTeam,
   useMyTeamScraps,
   useSetTeamScrap,
+  useTeamDetail,
   type CompetitionTeams,
 } from '../teamQueries';
 import type { TeamDetail, TeamPage, TeamSummary } from '../types';
@@ -360,6 +361,22 @@ describe('useLeaveTeam', () => {
     for (const queryKey of keys) {
       expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
     }
+  });
+
+  it('does not refetch the team detail that is about to close', async () => {
+    (leaveTeam as jest.Mock).mockResolvedValue(undefined);
+    mockedGetTeamDetail.mockResolvedValue({ ...summary });
+    const { queryClient, wrapper } = createWrapper();
+
+    await renderHook(() => useTeamDetail(7), { wrapper });
+    await waitFor(() => expect(queryClient.getQueryData(teamKeys.detail(7))).toBeDefined());
+    mockedGetTeamDetail.mockClear();
+
+    const { result } = await renderHook(() => useLeaveTeam(), { wrapper });
+    await act(() => result.current.mutateAsync(7));
+
+    expect(queryClient.getQueryState(teamKeys.detail(7))?.isInvalidated).toBe(true);
+    expect(mockedGetTeamDetail).not.toHaveBeenCalled();
   });
 
   it('keeps everything when leaving fails', async () => {

@@ -350,6 +350,19 @@ describe('TeamDetailRoute', () => {
     });
   });
 
+  it.each([
+    [1, '팀 정보 수정하기'],
+    [2, '팀장에게 문의'],
+    [99, '문의하기'],
+  ])('tells that %s is not ready yet', async (userId, label) => {
+    mockMyUserId = userId;
+    const { getByLabelText, findByText } = await screen();
+
+    await fireEvent.press(getByLabelText(label));
+
+    expect(await findByText('준비 중인 기능이에요.')).toBeTruthy();
+  });
+
   describe('bookmark', () => {
     it('shows the saved state from the server and sends the next one', async () => {
       mockSetScrap.mockResolvedValue(false);

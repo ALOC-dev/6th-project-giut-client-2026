@@ -145,7 +145,8 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
     ]);
   };
 
-  // TODO: 팀 정보 수정 화면과 문의(채팅)는 다른 이슈에서 연결해요
+  // TODO: 팀 정보 수정 화면과 문의(채팅)는 다른 이슈에서 연결해요. 그전까지는 눌렀을 때 준비 중이라고 알려요
+  const showComingSoon = () => showToast('준비 중인 기능이에요.');
   const viewer: TeamBottomBarProps['viewer'] =
     myUserId !== null && detail.data?.leaderUserId === myUserId
       ? 'leader'
@@ -159,20 +160,20 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
         closed={team.closed}
         closing={closeTeam.isPending}
         onPressClose={handleClose}
-        onPressEdit={() => {}}
+        onPressEdit={showComingSoon}
       />
     ) : viewer === 'member' ? (
       <TeamBottomBar
         viewer="member"
         leaving={leaveTeam.isPending}
-        onPressInquiry={() => {}}
+        onPressInquiry={showComingSoon}
         onPressLeave={handleLeave}
       />
     ) : (
       <TeamBottomBar
         viewer="other"
         closed={team.closed}
-        onPressInquiry={() => {}}
+        onPressInquiry={showComingSoon}
         onPressApply={() =>
           router.push({ pathname: '/team/[id]/apply', params: { id: String(teamId) } })
         }

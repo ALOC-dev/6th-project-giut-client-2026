@@ -225,14 +225,21 @@ export function useCloseTeam() {
 }
 
 // 팀 탈퇴 (팀원). 팀 상세의 인원과 팀원, 내 팀, 내 팀 수(내 프로필), 공모전 상세의 모집 팀 목록을 다시 받아요
+// 팀 상세와 팀원은 탈퇴하자마자 떠날 화면이라 바로 받지 않고, 다음에 열 때 새로 받게 표시만 해둬요
 export function useLeaveTeam() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: leaveTeam,
     onSuccess: (_data, teamId) => {
-      void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
-      void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.detail(teamId),
+        refetchType: 'none',
+      });
+      void queryClient.invalidateQueries({
+        queryKey: teamKeys.members(teamId),
+        refetchType: 'none',
+      });
       void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
       void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
       void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
