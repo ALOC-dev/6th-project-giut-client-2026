@@ -1,5 +1,6 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { fireEvent, render } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { CompetitionSchedule } from '@/api';
@@ -11,9 +12,17 @@ jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 
 let mockParams: { id?: string } = { id: '7' };
+// 1: 팀장, 2: 팀원, 99: 팀과 상관없는 사람
+let mockMyUserId = 99;
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
-  router: { push: (href: unknown) => mockPush(href), back: jest.fn(), canGoBack: () => true },
+  router: {
+    push: (href: unknown) => mockPush(href),
+    back: () => mockBack(),
+    replace: jest.fn(),
+    canGoBack: () => true,
+  },
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -103,19 +112,33 @@ jest.mock('@/api', () => ({
   competitionKeys: { schedule: (id: number) => ['competitions', 'schedule', id] },
   useCompetitionSchedules: (ids: number[]) => mockUseSchedules(ids),
 }));
+type MutateOptions = { onSuccess?: () => void; onError?: () => void };
+const mutation = () => ({ mutate: jest.fn<void, [number, MutateOptions]>(), isPending: false });
+let mockClose = mutation();
+let mockLeave = mutation();
 jest.mock('@/api/team', () => ({
   useTeamDetail: () => mockDetail,
   useTeamMembers: () => mockMembers,
+  useCloseTeam: () => mockClose,
+  useLeaveTeam: () => mockLeave,
 }));
 jest.mock('@/api/profile', () => ({
   useAllProfileRoles: () => ({ data: undefined, isError: true }),
-  useMyProfile: () => ({ data: { profile: { userId: 2 } } }),
+  useMyProfile: () => ({ data: { profile: { userId: mockMyUserId } }, isPending: false }),
 }));
 
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
+
+// 확인 창에서 고른 버튼을 눌러요
+function pressAlertButton(text: string) {
+  const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2] as AlertButton[];
+  buttons.find((button) => button.text === text)?.onPress?.();
+}
+
+jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
 const screen = () =>
   render(
@@ -127,6 +150,9 @@ const screen = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = { id: '7' };
+  mockMyUserId = 99;
+  mockClose = mutation();
+  mockLeave = mutation();
   mockDetail = query(detailOf());
   mockMembers = query(MEMBERS);
   mockSchedules = { schedules: new Map([[3, FOUND]]), settled: true };
@@ -214,5 +240,111 @@ describe('TeamDetailRoute', () => {
     expect(mockMembers.refetch).toHaveBeenCalledTimes(1);
     expect(mockDetail.refetch).not.toHaveBeenCalled();
     expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['competitions', 'schedule', 3] });
+  });
+
+  describe('bottom buttons', () => {
+    it('lets others ask and apply, and stops applying once closed', async () => {
+      const { getByLabelText, queryByLabelText, rerender } = await screen();
+
+      expect(getByLabelText('문의하기')).toBeTruthy();
+      expect(queryByLabelText('팀 탈퇴하기')).toBeNull();
+      expect(queryByLabelText('모집 마감하기')).toBeNull();
+      await fireEvent.press(getByLabelText('지원하기'));
+      expect(mockPush).toHaveBeenCalledWith({ pathname: '/team/[id]/apply', params: { id: '7' } });
+
+      mockDetail = query(detailOf({ status: 'CLOSED' }));
+      await rerender(
+        <SafeAreaProvider initialMetrics={SAFE_AREA}>
+          <TeamDetailRoute />
+        </SafeAreaProvider>,
+      );
+      expect(getByLabelText('모집 마감').props.accessibilityState).toMatchObject({
+        disabled: true,
+      });
+    });
+
+    it('lets the leader close recruiting after confirming', async () => {
+      mockMyUserId = 1;
+      const { getByLabelText, queryByLabelText } = await screen();
+
+      expect(getByLabelText('팀 정보 수정하기')).toBeTruthy();
+      expect(queryByLabelText('지원하기')).toBeNull();
+      await fireEvent.press(getByLabelText('모집 마감하기'));
+      expect(Alert.alert).toHaveBeenCalledWith(
+        '모집을 마감할까요?',
+        '마감하면 다시 모집할 수 없고, 새 지원도 받을 수 없어요.',
+        expect.any(Array),
+      );
+      // 취소하면 아무것도 보내지 않아요
+      pressAlertButton('취소');
+      expect(mockClose.mutate).not.toHaveBeenCalled();
+
+      await fireEvent.press(getByLabelText('모집 마감하기'));
+      pressAlertButton('마감하기');
+      expect(mockClose.mutate).toHaveBeenCalledWith(7, expect.anything());
+    });
+
+    it('tells the leader when closing fails', async () => {
+      mockMyUserId = 1;
+      mockClose.mutate.mockImplementation((_id, options) => options.onError?.());
+      const { getByLabelText, findByText } = await screen();
+
+      await fireEvent.press(getByLabelText('모집 마감하기'));
+      pressAlertButton('마감하기');
+
+      expect(await findByText('모집을 마감하지 못했어요.')).toBeTruthy();
+    });
+
+    it('shows a closed team to its leader without the close button', async () => {
+      mockMyUserId = 1;
+      mockDetail = query(detailOf({ status: 'CLOSED' }));
+      const { getByLabelText } = await screen();
+
+      expect(getByLabelText('모집 마감됨').props.accessibilityState).toMatchObject({
+        disabled: true,
+      });
+      await fireEvent.press(getByLabelText('모집 마감됨'));
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('lets a member leave after confirming and goes back', async () => {
+      mockMyUserId = 2;
+      mockLeave.mutate.mockImplementation((_id, options) => options.onSuccess?.());
+      const { getByLabelText, queryByLabelText } = await screen();
+
+      expect(getByLabelText('팀장에게 문의')).toBeTruthy();
+      expect(queryByLabelText('지원하기')).toBeNull();
+      await fireEvent.press(getByLabelText('팀 탈퇴하기'));
+      expect(Alert.alert).toHaveBeenCalledWith(
+        '팀에서 탈퇴할까요?',
+        '탈퇴하면 이 팀의 팀원 목록에서 빠져요.',
+        expect.any(Array),
+      );
+      pressAlertButton('탈퇴하기');
+
+      expect(mockLeave.mutate).toHaveBeenCalledWith(7, expect.anything());
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays and tells the member when leaving fails', async () => {
+      mockMyUserId = 2;
+      mockLeave.mutate.mockImplementation((_id, options) => options.onError?.());
+      const { getByLabelText, findByText } = await screen();
+
+      await fireEvent.press(getByLabelText('팀 탈퇴하기'));
+      pressAlertButton('탈퇴하기');
+
+      expect(await findByText('팀에서 탈퇴하지 못했어요.')).toBeTruthy();
+      expect(mockBack).not.toHaveBeenCalled();
+    });
+
+    it('does not treat someone who already left as a member', async () => {
+      mockMyUserId = 2;
+      mockMembers = query([MEMBERS[0], { ...MEMBERS[1], status: 'LEFT' as const }]);
+      const { getByLabelText, queryByLabelText } = await screen();
+
+      expect(getByLabelText('지원하기')).toBeTruthy();
+      expect(queryByLabelText('팀 탈퇴하기')).toBeNull();
+    });
   });
 });

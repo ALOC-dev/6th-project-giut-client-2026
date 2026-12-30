@@ -1,4 +1,4 @@
-export { TeamBottomBar } from './TeamBottomBar';
+export { TeamBottomBar, type TeamBottomBarProps } from './TeamBottomBar';
 export {
   TeamDetailErrorScreen,
   TeamDetailLoadingScreen,

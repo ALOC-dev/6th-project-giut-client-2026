@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
+import { Alert } from 'react-native';
 
 import { competitionKeys, useCompetitionSchedules } from '@/api';
 import { getApiErrorStatus } from '@/api/errors';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
-import { useTeamDetail, useTeamMembers } from '@/api/team';
+import { useCloseTeam, useLeaveTeam, useTeamDetail, useTeamMembers } from '@/api/team';
+import { useToast } from '@/components/ui';
 import { toRecruitingTeam, toRoleLookup } from '@/screens/contest-detail';
 import {
   TeamBottomBar,
@@ -13,6 +15,7 @@ import {
   TeamDetailLoadingScreen,
   TeamDetailScreen,
   TeamNotFoundScreen,
+  type TeamBottomBarProps,
 } from '@/screens/teams';
 
 // 없는 팀, 잘못된 ID, 삭제된 공모전의 팀에 팀원이 아닌 사람이 들어온 경우예요
@@ -36,7 +39,12 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
   const roles = useAllProfileRoles();
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
-  const myUserId = useMyProfile().data?.profile?.userId ?? null;
+  // 팀장인지, 팀원인지에 따라 아래 버튼이 달라져서 내 정보를 받을 때까지 기다려요 (못 받으면 다른 사람으로 봐요)
+  const myProfile = useMyProfile();
+  const myUserId = myProfile.data?.profile?.userId ?? null;
+  const { show: showToast, props: toastProps } = useToast();
+  const closeTeam = useCloseTeam();
+  const leaveTeam = useLeaveTeam();
 
   // 공모전 제목과 접수 마감일. 공모전 상세 API라서 부를 때마다 조회수가 올라가니 5분 동안은 다시 받지 않아요
   const competitionId = detail.data?.competitionId;
@@ -78,11 +86,77 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
     return <TeamDetailErrorScreen onRetry={retry} />;
   }
 
-  if (!team || !schedule) return <TeamDetailLoadingScreen />;
+  if (!team || !schedule || myProfile.isPending) return <TeamDetailLoadingScreen />;
 
-  const bottomBar = (
-    <TeamBottomBar closed={team.closed} onPressInquiry={() => {}} onPressApply={() => {}} />
-  );
+  const handleClose = () => {
+    if (closeTeam.isPending) return;
+    Alert.alert('모집을 마감할까요?', '마감하면 다시 모집할 수 없고, 새 지원도 받을 수 없어요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '마감하기',
+        style: 'destructive',
+        onPress: () =>
+          closeTeam.mutate(teamId, {
+            onSuccess: () => showToast('모집을 마감했어요.'),
+            onError: () => showToast('모집을 마감하지 못했어요.'),
+          }),
+      },
+    ]);
+  };
+
+  // 탈퇴하면 이 팀은 내 팀이 아니어서 이전 화면(주로 내 팀)으로 돌아가요
+  const handleLeave = () => {
+    if (leaveTeam.isPending) return;
+    Alert.alert('팀에서 탈퇴할까요?', '탈퇴하면 이 팀의 팀원 목록에서 빠져요.', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '탈퇴하기',
+        style: 'destructive',
+        onPress: () =>
+          leaveTeam.mutate(teamId, {
+            onSuccess: () => {
+              if (router.canGoBack()) router.back();
+              else router.replace('/team');
+            },
+            onError: () => showToast('팀에서 탈퇴하지 못했어요.'),
+          }),
+      },
+    ]);
+  };
+
+  // TODO: 팀 정보 수정 화면과 문의(채팅)는 다른 이슈에서 연결해요
+  const viewer: TeamBottomBarProps['viewer'] =
+    myUserId !== null && detail.data?.leaderUserId === myUserId
+      ? 'leader'
+      : members.data?.some(({ userId, status }) => userId === myUserId && status === 'ACTIVE')
+        ? 'member'
+        : 'other';
+  const bottomBar =
+    viewer === 'leader' ? (
+      <TeamBottomBar
+        viewer="leader"
+        closed={team.closed}
+        closing={closeTeam.isPending}
+        onPressClose={handleClose}
+        onPressEdit={() => {}}
+      />
+    ) : viewer === 'member' ? (
+      <TeamBottomBar
+        viewer="member"
+        leaving={leaveTeam.isPending}
+        onPressInquiry={() => {}}
+        onPressLeave={handleLeave}
+      />
+    ) : (
+      <TeamBottomBar
+        viewer="other"
+        closed={team.closed}
+        onPressInquiry={() => {}}
+        onPressApply={() =>
+          router.push({ pathname: '/team/[id]/apply', params: { id: String(teamId) } })
+        }
+      />
+    );
 
   return (
     <TeamDetailScreen
@@ -92,6 +166,7 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
       onPressContest={() =>
         router.push({ pathname: '/contest/[id]', params: { id: team.contestId } })
       }
+      toast={toastProps}
       bottomBar={bottomBar}
     />
   );

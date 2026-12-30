@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
-import { ErrorView, LoadingView, Text } from '@/components/ui';
+import { ErrorView, LoadingView, Text, Toast, type ToastProps } from '@/components/ui';
 import { color, space } from '@/theme';
 
 import { TeamActivitySection } from './TeamActivitySection';
@@ -17,6 +17,7 @@ type TeamDetailScreenProps = {
   contestTitle?: string;
   contestDeleted?: boolean; // 팀이 속한 공모전이 지워졌는지
   onPressContest?: () => void;
+  toast?: ToastProps;
   bottomBar?: ReactNode;
 };
 
@@ -25,6 +26,7 @@ export function TeamDetailScreen({
   contestTitle,
   contestDeleted = false,
   onPressContest,
+  toast,
   bottomBar,
 }: TeamDetailScreenProps) {
   // TODO: API 연결 전까지 화면 안에서만 저장 상태를 기억해요
@@ -58,6 +60,7 @@ export function TeamDetailScreen({
       </ScrollView>
 
       {bottomBar}
+      {toast && <Toast {...toast} />}
     </View>
   );
 }

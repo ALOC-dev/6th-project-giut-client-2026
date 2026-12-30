@@ -3,7 +3,8 @@ import { color, radius, space } from '@/theme';
 import { Press } from './Press';
 import { Text } from './Text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'link';
+// tint, dangerTint: 연한 배경에 진한 글씨 (팀 상세의 팀장 버튼처럼 덜 강하게 보여줄 때)
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'tint' | 'dangerTint' | 'link';
 
 export type ButtonProps = {
   label: string;
@@ -68,6 +69,20 @@ export function Button({
     danger: {
       bg: color.dangerStrong,
       fg: color.surface,
+      height: 52,
+      corner: radius.md,
+      variant: 'label' as const,
+    },
+    tint: {
+      bg: color.brandTint,
+      fg: color.brand,
+      height: 52,
+      corner: radius.md,
+      variant: 'label' as const,
+    },
+    dangerTint: {
+      bg: color.dangerTint,
+      fg: color.dangerStrong, // danger는 연한 배경 위에서 글씨가 흐려서 진한 빨강을 써요
       height: 52,
       corner: radius.md,
       variant: 'label' as const,
