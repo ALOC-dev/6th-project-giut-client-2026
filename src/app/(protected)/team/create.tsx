@@ -1,4 +1,3 @@
-import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
@@ -7,8 +6,6 @@ import { useAllProfileRoles } from '@/api/profile';
 import { useCreateTeam } from '@/api/team';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { TeamCreateScreen, toCreateTeamRequest, toTeamRoleOptions } from '@/screens/team-create';
-
-const teamShareUrl = (teamId: number) => `https://giut.app/team/${teamId}`;
 
 const NOT_FOUND = 404;
 const CONFLICT = 409;
@@ -62,13 +59,9 @@ export default function TeamCreateRoute() {
         roleOptions={roleOptions}
         onExit={() => router.back()}
         onSubmit={async (draft) => {
-          const team = await createTeam(toCreateTeamRequest(draft, competitionId, roleOptions));
-          return { shareUrl: teamShareUrl(team.teamId) };
+          await createTeam(toCreateTeamRequest(draft, competitionId, roleOptions));
         }}
         getSubmitErrorMessage={getCreateTeamErrorMessage}
-        onCopyLink={async (url) => {
-          await Clipboard.setStringAsync(url);
-        }}
         onDone={() => router.replace('/team')}
       />
     </>

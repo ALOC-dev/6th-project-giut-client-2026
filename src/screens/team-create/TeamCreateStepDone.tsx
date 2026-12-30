@@ -1,31 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { LinkIcon } from '@/components/icons';
 import { Text } from '@/components/ui';
 import { radius, space } from '@/theme';
 
 import { CREATE_COLOR, ROLE_COLOR, ROLE_TINT, TEAM_ROLES } from './constants';
-import {
-  FigureBox,
-  PersonFigure,
-  pingPong,
-  SectionDivider,
-  StepBody,
-  TEAM_CREATE_EASING,
-} from './TeamCreateParts';
+import { FigureBox, PersonFigure, pingPong, StepBody, TEAM_CREATE_EASING } from './TeamCreateParts';
 import { TrainCardGradient } from './TeamCreateStepSeats';
 import { TrainIllustration } from './TrainIllustration';
 import { recruitKey, type TeamDraftApi } from './useTeamDraft';
 
 type Props = {
   api: TeamDraftApi;
-  shareUrl?: string;
-  onCopyLink?: (url: string) => void | Promise<void>;
 };
 
-export function TeamCreateStepDone({ api, shareUrl = 'giut.app/team/preview', onCopyLink }: Props) {
+export function TeamCreateStepDone({ api }: Props) {
   const reduced = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(reduced ? 1 : 0));
   const [trainWidth, setTrainWidth] = useState(344);
@@ -119,70 +109,8 @@ export function TeamCreateStepDone({ api, shareUrl = 'giut.app/team/preview', on
             </View>
           ))}
         </View>
-
-        <SectionDivider style={styles.divider} />
-
-        <View style={styles.linkHeader}>
-          <View style={styles.linkIcon}>
-            <LinkIcon />
-          </View>
-          <View style={styles.linkCopy}>
-            <Text variant="label">팀 링크</Text>
-            <Text variant="caption" color="textSecondary">
-              링크를 공유하면 팀원을 더 빨리 모을 수 있어요.
-            </Text>
-          </View>
-        </View>
-        <CopyRow url={shareUrl} onCopy={onCopyLink} />
       </Animated.View>
     </StepBody>
-  );
-}
-
-function CopyRow({ url, onCopy }: { url: string; onCopy?: Props['onCopyLink'] }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  const handleCopy = async () => {
-    try {
-      await onCopy?.(url);
-      if (!onCopy) return;
-    } catch {
-      return;
-    }
-
-    setCopied(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 1800);
-  };
-
-  return (
-    <View style={styles.copyRow}>
-      <Text variant="caption" numberOfLines={1} style={styles.url}>
-        {url}
-      </Text>
-      <Pressable
-        onPress={handleCopy}
-        accessibilityRole="button"
-        accessibilityLabel={copied ? '팀 링크 복사됨' : '팀 링크 복사'}
-        style={({ pressed }) => [
-          styles.copyButton,
-          copied && styles.copyButtonDone,
-          pressed && styles.pressed,
-        ]}
-      >
-        <Text variant="label" color={copied ? CREATE_COLOR.success : 'surface'}>
-          {copied ? '복사됨 ✓' : '링크 복사'}
-        </Text>
-      </Pressable>
-    </View>
   );
 }
 
@@ -291,44 +219,4 @@ const styles = StyleSheet.create({
   figure: { width: 32, height: 32, borderRadius: radius.md },
   roleCopy: { flex: 1, minWidth: 0, gap: space[0.5] },
   recruiting: { flexDirection: 'row', alignItems: 'center', gap: space[1.5] },
-  divider: { marginTop: space[5], marginBottom: 0 },
-  linkHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    marginTop: space[5],
-  },
-  linkIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: CREATE_COLOR.brandSoft,
-  },
-  linkCopy: { flex: 1, minWidth: 0, gap: space[0.5] },
-  copyRow: {
-    minHeight: 50,
-    marginTop: space[3],
-    paddingLeft: space[3],
-    paddingRight: space[1.5],
-    paddingVertical: space[1.5],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[2],
-    borderWidth: 1,
-    borderColor: CREATE_COLOR.line,
-    borderRadius: radius.lg,
-  },
-  url: { flex: 1, minWidth: 0 },
-  copyButton: {
-    minHeight: 40,
-    paddingHorizontal: space[3],
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: CREATE_COLOR.brand,
-  },
-  copyButtonDone: { backgroundColor: CREATE_COLOR.successTint },
-  pressed: { opacity: 0.8 },
 });
