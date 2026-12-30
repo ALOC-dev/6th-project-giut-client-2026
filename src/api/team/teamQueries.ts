@@ -8,6 +8,7 @@ import {
   applyTeam,
   approveApplication,
   cancelApplication,
+  closeTeam,
   createTeam,
   createTeamInvitation,
   createTeamInviteLink,
@@ -18,6 +19,7 @@ import {
   getTeamApplications,
   getTeamDetail,
   getTeamMembers,
+  leaveTeam,
   previewTeamInvite,
   rejectApplication,
   setTeamScrap,
@@ -197,6 +199,38 @@ export function useTeamMembers(teamId: number, { enabled = true }: QueryOptions 
     queryKey: teamKeys.members(teamId),
     queryFn: ({ signal }) => getTeamMembers(teamId, signal),
     enabled,
+  });
+}
+
+// 모집 마감 (팀장). 받은 팀 상세로 바로 바꾸고, 이 팀이 나오는 목록을 다시 받아요
+// 공모전 상세의 모집 팀 목록, 내 팀, 팀 스크랩 목록
+export function useCloseTeam() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: closeTeam,
+    onSuccess: (detail) => {
+      queryClient.setQueryData(teamKeys.detail(detail.teamId), detail);
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.scraps() });
+    },
+  });
+}
+
+// 팀 탈퇴 (팀원). 팀 상세의 인원과 팀원, 내 팀, 내 팀 수(내 프로필), 공모전 상세의 모집 팀 목록을 다시 받아요
+export function useLeaveTeam() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: leaveTeam,
+    onSuccess: (_data, teamId) => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+      void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
+    },
   });
 }
 

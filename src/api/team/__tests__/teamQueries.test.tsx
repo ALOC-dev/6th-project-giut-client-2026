@@ -3,32 +3,40 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { AxiosError, AxiosHeaders } from 'axios';
 import type { ReactNode } from 'react';
 
+import { profileKeys } from '../../profile/profileQueries';
+
 import {
   approveApplication,
   cancelApplication,
+  closeTeam,
   getCompetitionTeams,
   getMyTeamScraps,
   getTeamDetail,
+  leaveTeam,
   setTeamScrap,
 } from '../teamApi';
 import {
   teamKeys,
   useCancelApplication,
+  useCloseTeam,
   useCompetitionTeams,
   useDecideApplication,
+  useLeaveTeam,
   useMyTeamScraps,
   useSetTeamScrap,
   type CompetitionTeams,
 } from '../teamQueries';
-import type { TeamPage, TeamSummary } from '../types';
+import type { TeamDetail, TeamPage, TeamSummary } from '../types';
 
 jest.mock('../teamApi', () => ({
   approveApplication: jest.fn(),
   cancelApplication: jest.fn(),
+  closeTeam: jest.fn(),
   createTeam: jest.fn(),
   getCompetitionTeams: jest.fn(),
   getMyTeamScraps: jest.fn(),
   getTeamDetail: jest.fn(),
+  leaveTeam: jest.fn(),
   setTeamScrap: jest.fn(),
 }));
 
@@ -262,5 +270,60 @@ describe('useMyTeamScraps', () => {
 
     expect(result.current.fetchStatus).toBe('idle');
     expect(mockedGetScraps).not.toHaveBeenCalled();
+  });
+});
+
+describe('useCloseTeam', () => {
+  it('stores the closed team and refreshes the lists that show it', async () => {
+    const closed = { ...summary, status: 'CLOSED' } as unknown as TeamDetail;
+    (closeTeam as jest.Mock).mockResolvedValue(closed);
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(teamKeys.competitionList(3), { teams: [] });
+    queryClient.setQueryData(teamKeys.mine(), []);
+    queryClient.setQueryData(teamKeys.scraps(), { pages: [], pageParams: [] });
+
+    const { result } = await renderHook(() => useCloseTeam(), { wrapper });
+    await act(() => result.current.mutateAsync(7));
+
+    expect(closeTeam).toHaveBeenCalledWith(7, expect.anything());
+    expect(queryClient.getQueryData(teamKeys.detail(7))).toEqual(closed);
+    for (const queryKey of [teamKeys.competitionList(3), teamKeys.mine(), teamKeys.scraps()]) {
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+    }
+  });
+});
+
+describe('useLeaveTeam', () => {
+  it('refreshes the team, its members, my teams, and my profile counts', async () => {
+    (leaveTeam as jest.Mock).mockResolvedValue(undefined);
+    const { queryClient, wrapper } = createWrapper();
+    const keys = [
+      teamKeys.detail(7),
+      teamKeys.members(7),
+      teamKeys.mine(),
+      teamKeys.competitionList(3),
+      profileKeys.me(),
+    ];
+    keys.forEach((queryKey) => queryClient.setQueryData(queryKey, {}));
+
+    const { result } = await renderHook(() => useLeaveTeam(), { wrapper });
+    await act(() => result.current.mutateAsync(7));
+
+    for (const queryKey of keys) {
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+    }
+  });
+
+  it('keeps everything when leaving fails', async () => {
+    (leaveTeam as jest.Mock).mockRejectedValue(new Error('409'));
+    const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(teamKeys.members(7), []);
+
+    const { result } = await renderHook(() => useLeaveTeam(), { wrapper });
+    await act(async () => {
+      await expect(result.current.mutateAsync(7)).rejects.toThrow('409');
+    });
+
+    expect(queryClient.getQueryState(teamKeys.members(7))?.isInvalidated).toBe(false);
   });
 });
