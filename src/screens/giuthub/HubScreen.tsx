@@ -4,7 +4,6 @@ import { XCircleIcon } from 'phosphor-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Image,
   Platform,
   TextInput,
@@ -13,10 +12,15 @@ import {
   type AccessibilityActionInfo,
   type LayoutChangeEvent,
   type ListRenderItem,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { SearchIcon } from '@/components/icons';
 import { Press, Text, Toast, type ToastProps } from '@/components/ui';
@@ -84,13 +88,21 @@ export function HubScreen({
   const handlePullRefreshStart = useCallback(() => {
     if (showPullGuide) dismissPullGuide();
   }, [dismissPullGuide, showPullGuide]);
+  const listRef = useAnimatedRef<Animated.FlatList<Person>>();
+  const scrollY = useSharedValue(0);
+  const compact = useSharedValue(false);
   const {
-    panHandlers,
-    onScroll: handlePullScroll,
+    listGesture,
+    pullGesture,
     refresh: refreshPeople,
     done: finishRefresh,
     indicator: pullIndicator,
-  } = usePullToRefresh({ onRefresh, onRefreshStart: handlePullRefreshStart });
+  } = usePullToRefresh({
+    onRefresh,
+    onRefreshStart: handlePullRefreshStart,
+    scrollY,
+    listRef,
+  });
 
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelSearch = useCallback(() => {
@@ -144,18 +156,16 @@ export function HubScreen({
     finishRefresh(shouldReplayCards ? replayCards : undefined);
   }, [finishRefresh, loading, people.length, replayCards]);
 
-  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const nextCompact = event.nativeEvent.contentOffset.y > 24;
-
-    setCompactHeader((current) => (current === nextCompact ? current : nextCompact));
-  }, []);
-  const handleListScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      handleScroll(event);
-      handlePullScroll(event);
+  // 스크롤 위치는 화면을 그리는 쪽에서 바로 읽어요. 헤더 모양이 바뀔 때만 화면을 다시 그려요
+  const handleListScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.set(event.contentOffset.y);
+      const nextCompact = event.contentOffset.y > 24;
+      if (nextCompact === compact.get()) return;
+      compact.set(nextCompact);
+      scheduleOnRN(setCompactHeader, nextCompact);
     },
-    [handlePullScroll, handleScroll],
-  );
+  });
   const renderPerson = useCallback<ListRenderItem<Person>>(
     ({ item, index }) => (
       <CardEnter index={index} generation={cardGeneration}>
@@ -177,51 +187,59 @@ export function HubScreen({
 
   return (
     <View style={styles.screen}>
-      <View style={styles.fill} {...panHandlers}>
-        <FlatList
-          data={people}
-          numColumns={2}
-          accessibilityActions={refreshAvailable ? REFRESH_ACCESSIBILITY_ACTIONS : undefined}
-          onAccessibilityAction={refreshAvailable ? handleAccessibilityAction : undefined}
-          style={expandedHeaderHeight === 0 ? styles.measuringList : undefined}
-          keyExtractor={(person) => person.id}
-          onScroll={handleListScroll}
-          scrollEventThrottle={16}
-          columnWrapperStyle={styles.column}
-          contentContainerStyle={[
-            styles.content,
-            { paddingTop: expandedHeaderHeight + space[3] },
-            people.length === 0 && styles.emptyContent,
-          ]}
-          keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={
-            <>
-              <PullIndicator {...pullIndicator} />
-              {showPullGuide ? <PullRefreshGuide onDismiss={dismissPullGuide} /> : null}
-            </>
-          }
-          renderItem={renderPerson}
-          onEndReached={onLoadMore}
-          onEndReachedThreshold={0.5}
-          ListFooterComponent={
-            loadingMore ? (
-              <ActivityIndicator color={color.brand} style={styles.footer} />
-            ) : undefined
-          }
-          ListEmptyComponent={
-            loading ? (
-              <HubLoading />
-            ) : error ? (
-              <HubEmpty kind="error" onRetry={onRetry} />
-            ) : (
-              <HubEmpty
-                kind={filterCount > 0 || filter.query.trim().length > 0 ? 'filter' : 'none'}
-                onRegister={onRegisterProfile}
-              />
-            )
-          }
-        />
-      </View>
+      <GestureDetector gesture={pullGesture}>
+        <View style={styles.fill} collapsable={false}>
+          <GestureDetector gesture={listGesture}>
+            <Animated.FlatList
+              ref={listRef}
+              data={people}
+              numColumns={2}
+              accessibilityActions={refreshAvailable ? REFRESH_ACCESSIBILITY_ACTIONS : undefined}
+              onAccessibilityAction={refreshAvailable ? handleAccessibilityAction : undefined}
+              style={expandedHeaderHeight === 0 ? styles.measuringList : undefined}
+              keyExtractor={(person) => person.id}
+              onScroll={handleListScroll}
+              scrollEventThrottle={16}
+              // 당겨서 새로고침이 영역을 직접 늘려요. 목록까지 늘어나면 손가락보다 많이 내려와요
+              bounces={false}
+              overScrollMode="never"
+              columnWrapperStyle={styles.column}
+              contentContainerStyle={[
+                styles.content,
+                { paddingTop: expandedHeaderHeight + space[3] },
+                people.length === 0 && styles.emptyContent,
+              ]}
+              keyboardShouldPersistTaps="handled"
+              ListHeaderComponent={
+                <>
+                  <PullIndicator {...pullIndicator} />
+                  {showPullGuide ? <PullRefreshGuide onDismiss={dismissPullGuide} /> : null}
+                </>
+              }
+              renderItem={renderPerson}
+              onEndReached={onLoadMore}
+              onEndReachedThreshold={0.5}
+              ListFooterComponent={
+                loadingMore ? (
+                  <ActivityIndicator color={color.brand} style={styles.footer} />
+                ) : undefined
+              }
+              ListEmptyComponent={
+                loading ? (
+                  <HubLoading />
+                ) : error ? (
+                  <HubEmpty kind="error" onRetry={onRetry} />
+                ) : (
+                  <HubEmpty
+                    kind={filterCount > 0 || filter.query.trim().length > 0 ? 'filter' : 'none'}
+                    onRegister={onRegisterProfile}
+                  />
+                )
+              }
+            />
+          </GestureDetector>
+        </View>
+      </GestureDetector>
 
       <HubHeader
         compact={compactHeader}
