@@ -25,6 +25,7 @@ describe('giuthub model', () => {
       id: '7',
       name: '김민재',
       dept: '컴퓨터과학부',
+      imageUrl: null,
       bio: 'AI 서비스를 만들고 싶어요.',
       tags: ['Figma'],
       role: '디자인',
@@ -32,6 +33,12 @@ describe('giuthub model', () => {
       grade: '5학년+',
       status: '제안 받는 중',
     });
+  });
+
+  it('passes the profile photo and drops an empty address', () => {
+    const photo = 'https://cdn.giut.store/profile/7.jpg';
+    expect(toPerson({ ...profile, profileImageUrl: photo }).imageUrl).toBe(photo);
+    expect(toPerson({ ...profile, profileImageUrl: '' }).imageUrl).toBeNull();
   });
 
   it('falls back when optional profile values are missing', () => {

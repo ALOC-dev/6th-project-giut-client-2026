@@ -1,226 +1,238 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  PanResponder,
-  Pressable,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useNativeGesture, usePanGesture } from 'react-native-gesture-handler';
+import Reanimated, {
+  Easing as ReanimatedEasing,
+  scrollTo,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type AnimatedRef,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { Text } from '@/components/ui';
 import { color, radius, space, useMotion } from '@/theme';
 
 import { Handshake } from './HubLoading';
+import {
+  PULL_ART_HEIGHT,
+  PULL_ART_WIDTH,
+  PULL_PADDING_BOTTOM,
+  PULL_VIEWBOX,
+  REFRESH_HEIGHT,
+  REFRESH_THRESHOLD,
+  TOP_TOLERANCE,
+  toCardGap,
+  toFillHeight,
+  toPullDistance,
+} from './pullMath';
 
-const REFRESH_THRESHOLD = 64;
-const MAX_PULL_DISTANCE = 120;
-const PULL_DAMPING = 0.5;
-const REFRESH_HEIGHT = 68;
-const SETTLE_DURATION = 80;
-const ART_WIDTH = 50;
-const ART_HEIGHT = 42;
-const VIEWBOX_WIDTH = 100;
-const VIEWBOX_HEIGHT = 84;
-const ART_SCALE = ART_WIDTH / VIEWBOX_WIDTH;
+const SETTLE_DURATION = 160;
+const LABEL_WIDTH = 120;
 const PULL_ARMS_PATH = 'M17 72 C17 44 33 37 42 49 L50 58 L58 49 C67 37 83 44 83 72';
 
+type UsePullToRefreshOptions = {
+  onRefresh?: () => void;
+  onRefreshStart?: () => void;
+  // 목록의 세로 스크롤 위치. 맨 위에 있을 때만 당겨져요
+  scrollY: SharedValue<number>;
+  // 당기는 동안 목록이 같이 움직이지 않게 맨 위에 붙잡아 둬요
+  listRef: AnimatedRef<any>;
+};
+
+/**
+ * 목록 맨 위에서 아래로 당기면 새로고침해요.
+ * 목록 스크롤과 당기는 손가락을 동시에 인식해서, 서로 손가락을 빼앗지 않아요.
+ * 목록은 bounces를 꺼야 해요. 켜면 목록도 같이 늘어나서 영역이 손가락보다 많이 내려와요.
+ */
 export function usePullToRefresh({
   onRefresh,
   onRefreshStart,
-}: {
-  onRefresh?: () => void;
-  onRefreshStart?: () => void;
-}) {
+  scrollY,
+  listRef,
+}: UsePullToRefreshOptions) {
   const { reduced } = useMotion();
-  const [height] = useState(() => new Animated.Value(0));
-  const [scale] = useState(() => new Animated.Value(1));
-  const [progress, setProgress] = useState(0);
+  const pull = useSharedValue(0);
+  const tracking = useSharedValue(false);
+  const anchor = useSharedValue(0);
+  const readyValue = useSharedValue(false);
+  const refreshingValue = useSharedValue(false);
   const [ready, setReady] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [atTop, setAtTop] = useState(true);
 
-  const animateScale = useCallback(
-    (value: number) => {
-      if (reduced) {
-        scale.setValue(value);
-        return;
-      }
-
-      Animated.timing(scale, {
-        toValue: value,
-        duration: 200,
-        easing: Easing.bezier(0.34, 1.56, 0.64, 1),
-        useNativeDriver: true,
-      }).start();
-    },
-    [reduced, scale],
-  );
-
-  const settle = useCallback(
-    (value: number, onComplete?: () => void) => {
-      if (reduced) {
-        height.setValue(value);
-        onComplete?.();
-        return;
-      }
-
-      Animated.timing(height, {
-        toValue: value,
-        duration: SETTLE_DURATION,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-        useNativeDriver: false,
-      }).start(({ finished }) => {
-        if (finished) onComplete?.();
-      });
-    },
-    [height, reduced],
-  );
-
+  // 제스처는 화면을 그리는 쪽에서 돌아서, 최신 콜백은 ref로 읽어요
+  const callbacks = useRef({ onRefresh, onRefreshStart });
   useEffect(() => {
-    animateScale(ready ? 1.08 : 1);
-  }, [animateScale, ready]);
+    callbacks.current = { onRefresh, onRefreshStart };
+  }, [onRefresh, onRefreshStart]);
 
-  const refresh = useCallback(() => {
-    if (!onRefresh || refreshing) return;
-
+  const startRefresh = useCallback(() => {
     setRefreshing(true);
-    settle(REFRESH_HEIGHT);
-    onRefreshStart?.();
-    onRefresh();
-  }, [onRefresh, onRefreshStart, refreshing, settle]);
+    setReady(false);
+    callbacks.current.onRefreshStart?.();
+    callbacks.current.onRefresh?.();
+  }, []);
 
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_event, gesture) =>
-          Boolean(onRefresh) &&
-          atTop &&
-          !refreshing &&
-          gesture.dy > 6 &&
-          Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.5,
-        onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-          Boolean(onRefresh) &&
-          atTop &&
-          !refreshing &&
-          gesture.dy > 6 &&
-          Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.5,
-        onPanResponderMove: (_event, gesture) => {
-          const nextHeight = Math.max(0, Math.min(MAX_PULL_DISTANCE, gesture.dy * PULL_DAMPING));
-          const nextProgress = Math.min(1, nextHeight / REFRESH_THRESHOLD);
-          const nextReady = nextHeight >= REFRESH_THRESHOLD;
+  const listGesture = useNativeGesture({});
+  const pullGesture = usePanGesture({
+    enabled: Boolean(onRefresh),
+    activeOffsetY: [-8, 8],
+    failOffsetX: [-20, 20],
+    simultaneousWith: listGesture,
+    onActivate: () => {
+      tracking.set(false);
+    },
+    onUpdate: (event) => {
+      if (refreshingValue.get()) return;
 
-          height.setValue(nextHeight);
-          setProgress(nextProgress);
+      // 목록이 맨 위에 닿은 순간의 손가락 위치부터 당긴 거리를 재요
+      if (!tracking.get()) {
+        if (scrollY.get() > TOP_TOLERANCE) return;
+        tracking.set(true);
+        anchor.set(event.translationY);
+      }
 
-          setReady(nextReady);
-        },
-        onPanResponderRelease: (_event, gesture) => {
-          const nextHeight = Math.max(0, Math.min(MAX_PULL_DISTANCE, gesture.dy * PULL_DAMPING));
+      const next = toPullDistance(event.translationY, anchor.get());
+      // 다 접은 뒤 위로 스크롤하면 당기기를 끝내고, 다시 맨 위에 오면 그때부터 새로 재요
+      if (next <= 0 && scrollY.get() > TOP_TOLERANCE) {
+        tracking.set(false);
+        pull.set(0);
+        return;
+      }
 
-          if (nextHeight >= REFRESH_THRESHOLD) {
-            refresh();
-            return;
-          }
+      pull.set(next);
+      if (next > 0) scrollTo(listRef, 0, 0, false);
 
-          settle(0);
-          setProgress(0);
-          setReady(false);
-        },
-        onPanResponderTerminate: () => {
-          settle(0);
-          setProgress(0);
-          setReady(false);
-        },
-      }),
-    [atTop, height, onRefresh, refresh, refreshing, settle],
-  );
+      const nextReady = next >= REFRESH_THRESHOLD;
+      if (nextReady !== readyValue.get()) {
+        readyValue.set(nextReady);
+        scheduleOnRN(setReady, nextReady);
+      }
+    },
+    onFinalize: () => {
+      if (refreshingValue.get()) return;
+      const pulled = tracking.get() ? pull.get() : 0;
+      tracking.set(false);
+      // 당기지 않고 끝난 손가락(탭, 일반 스크롤)은 할 일이 없어요
+      if (pulled === 0 && pull.get() === 0) return;
+      readyValue.set(false);
+
+      if (pulled >= REFRESH_THRESHOLD) {
+        refreshingValue.set(true);
+        pull.set(
+          reduced ? REFRESH_HEIGHT : withTiming(REFRESH_HEIGHT, { duration: SETTLE_DURATION }),
+        );
+        scheduleOnRN(startRefresh);
+        return;
+      }
+
+      pull.set(reduced ? 0 : withTiming(0, { duration: SETTLE_DURATION }));
+      scheduleOnRN(setReady, false);
+    },
+  });
+
+  // 스크린리더의 새로고침 동작처럼 손가락 없이 새로고침할 때
+  const refresh = useCallback(() => {
+    if (!callbacks.current.onRefresh || refreshingValue.get()) return;
+    refreshingValue.set(true);
+    pull.set(reduced ? REFRESH_HEIGHT : withTiming(REFRESH_HEIGHT, { duration: SETTLE_DURATION }));
+    startRefresh();
+  }, [pull, reduced, refreshingValue, startRefresh]);
 
   const done = useCallback(
     (onSettled?: () => void) => {
       setRefreshing(false);
       setReady(false);
-      setProgress(0);
-      settle(0, onSettled);
+      readyValue.set(false);
+      refreshingValue.set(false);
+      if (reduced) {
+        pull.set(0);
+        onSettled?.();
+        return;
+      }
+      pull.set(
+        withTiming(0, { duration: SETTLE_DURATION }, (finished) => {
+          if (finished && onSettled) scheduleOnRN(onSettled);
+        }),
+      );
     },
-    [settle],
+    [pull, readyValue, reduced, refreshingValue],
   );
 
-  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const nextAtTop = event.nativeEvent.contentOffset.y <= 0;
-    setAtTop((current) => (current === nextAtTop ? current : nextAtTop));
-  }, []);
-
   return {
-    panHandlers: responder.panHandlers,
-    onScroll,
+    listGesture,
+    pullGesture,
     refresh,
     done,
-    indicator: {
-      height,
-      scale,
-      progress,
-      ready,
-      refreshing,
-    },
+    indicator: { pull, ready, refreshing },
   };
 }
 
 type PullIndicatorProps = {
-  height: Animated.Value;
-  scale: Animated.Value;
-  progress: number;
+  pull: SharedValue<number>;
   ready: boolean;
   refreshing: boolean;
 };
 
-export function PullIndicator({ height, scale, progress, ready, refreshing }: PullIndicatorProps) {
+export function PullIndicator({ pull, ready, refreshing }: PullIndicatorProps) {
   const { reduced } = useMotion();
-  const fillHeight = (VIEWBOX_HEIGHT - (80 - progress * 76)) * ART_SCALE;
-  const cardGap = height.interpolate({
-    inputRange: [0, 12, REFRESH_THRESHOLD],
-    outputRange: [0, 0, space[4]],
-    extrapolate: 'clamp',
-  });
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    const target = ready ? 1.08 : 1;
+    scale.set(
+      reduced
+        ? target
+        : withTiming(target, {
+            duration: 200,
+            easing: ReanimatedEasing.bezier(0.34, 1.56, 0.64, 1),
+          }),
+    );
+  }, [ready, reduced, scale]);
+
+  const containerStyle = useAnimatedStyle(() => ({
+    height: pull.get(),
+    marginBottom: toCardGap(pull.get()),
+  }));
+  const fillStyle = useAnimatedStyle(() => ({ height: toFillHeight(pull.get()) }));
+  const artStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   return (
-    <Animated.View style={[styles.container, { height, marginBottom: cardGap }]}>
+    <Reanimated.View style={[styles.container, containerStyle]}>
       <View style={styles.content}>
-        {refreshing ? (
-          <Handshake reduced={reduced} size={ART_WIDTH * 1.08} startAt={0.62 / 2.6} />
-        ) : (
-          <Animated.View style={[styles.art, { transform: [{ scale }] }]}>
-            <Svg
-              width={ART_WIDTH}
-              height={ART_HEIGHT}
-              viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
-            >
-              <PullSymbol tone={color.brandTint} />
-            </Svg>
-            <View style={[styles.fill, { height: fillHeight }]}>
-              <View style={styles.fillArt}>
-                <Svg
-                  width={ART_WIDTH}
-                  height={ART_HEIGHT}
-                  viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
-                >
-                  <PullSymbol tone={color.brand} />
-                </Svg>
-              </View>
-            </View>
-          </Animated.View>
-        )}
+        <View style={styles.slot}>
+          {refreshing ? (
+            <Handshake reduced={reduced} size={PULL_ART_WIDTH * 1.08} startAt={0.62 / 2.6} />
+          ) : (
+            <Reanimated.View style={[styles.art, artStyle]}>
+              <Svg width={PULL_ART_WIDTH} height={PULL_ART_HEIGHT} viewBox={PULL_VIEWBOX}>
+                <PullSymbol tone={color.brandTint} />
+              </Svg>
+              <Reanimated.View style={[styles.fill, fillStyle]}>
+                <View style={styles.fillArt}>
+                  <Svg width={PULL_ART_WIDTH} height={PULL_ART_HEIGHT} viewBox={PULL_VIEWBOX}>
+                    <PullSymbol tone={color.brand} />
+                  </Svg>
+                </View>
+              </Reanimated.View>
+            </Reanimated.View>
+          )}
 
-        {!refreshing ? (
-          <Text variant="meta" style={{ color: ready ? color.brand : color.textMuted }}>
-            {ready ? '놓으면 새로고침' : '당겨서 새로고침'}
-          </Text>
-        ) : null}
+          {!refreshing ? (
+            <Text
+              variant="meta"
+              numberOfLines={1}
+              style={[styles.label, { color: ready ? color.brand : color.textMuted }]}
+            >
+              {ready ? '놓으면 새로고침' : '당겨서 새로고침'}
+            </Text>
+          ) : null}
+        </View>
       </View>
-    </Animated.View>
+    </Reanimated.View>
   );
 }
 
@@ -334,12 +346,25 @@ const styles = StyleSheet.create({
   },
   content: {
     alignItems: 'center',
-    gap: space[2],
-    paddingBottom: space[1],
+    paddingBottom: PULL_PADDING_BOTTOM,
+  },
+  // 그림 자리. 당길 때와 새로고침할 때 모두 이 자리 가운데에 그려서, 놓아도 그림이 움직이지 않아요
+  slot: {
+    width: PULL_ART_WIDTH,
+    height: PULL_ART_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // 글자는 그림 오른쪽에 띄워서 그림이 화면 가운데에 남아요.
+  // 한 줄로 둬서 조금만 당겨도 그림이 잘리지 않고 다 보여요
+  label: {
+    position: 'absolute',
+    left: PULL_ART_WIDTH + space[2],
+    width: LABEL_WIDTH,
   },
   art: {
-    width: ART_WIDTH,
-    height: ART_HEIGHT,
+    width: PULL_ART_WIDTH,
+    height: PULL_ART_HEIGHT,
   },
   fill: {
     position: 'absolute',
@@ -352,8 +377,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     left: 0,
-    width: ART_WIDTH,
-    height: ART_HEIGHT,
+    width: PULL_ART_WIDTH,
+    height: PULL_ART_HEIGHT,
   },
   guide: {
     minHeight: 68,

@@ -49,6 +49,8 @@ export type Person = {
   id: string;
   name: string;
   dept: string;
+  // 등록한 프로필 사진. 없으면 카드에 기본 그림을 그려요
+  imageUrl: string | null;
   bio: string;
   tags: string[];
   role: Role;
@@ -99,6 +101,7 @@ export function toPerson(profile: PublicProfileSummary): Person {
     id: String(profile.userId),
     name: profile.nickname,
     dept: profile.departmentName,
+    imageUrl: profile.profileImageUrl || null,
     bio: profile.bio ?? '',
     tags: (profile.skills ?? []).map((skill) => skill.name),
     role: (roleCode && findKey(ROLE_CODE, roleCode)) || DEFAULT_ROLE,
