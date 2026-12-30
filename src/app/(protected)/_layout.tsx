@@ -103,6 +103,14 @@ export default function ProtectedLayout() {
         }}
       />
       <Stack.Screen
+        name="team/[id]/edit"
+        options={{
+          presentation: 'fullScreenModal',
+          animation: 'slide_from_bottom',
+          gestureEnabled: false,
+        }}
+      />
+      <Stack.Screen
         name="portfolio/new"
         options={{
           presentation: 'fullScreenModal',
