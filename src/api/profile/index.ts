@@ -1,3 +1,4 @@
+export { useBlockedUsers, useUnblockUser } from './blockedUserQueries';
 export { getMyInterests, updateMyInterests } from './interestApi';
 export { createMyProfile, getMyProfile, updateMyProfile } from './profileApi';
 export { createSkillTag, getDepartments, getProfileRoles, getSkillTags } from './profileOptionsApi';
@@ -34,10 +35,12 @@ export {
 export {
   blockUser,
   cancelProfileRecommendation,
+  getBlockedUsers,
   getPublicProfiles,
   PUBLIC_PROFILE_PAGE_SIZE,
   recommendProfile,
   reportProfile,
+  unblockUser,
 } from './publicProfileApi';
 export {
   useBlockUser,
@@ -49,6 +52,8 @@ export type {
   ActivityCategory,
   ActivityHistory,
   ActivityStatus,
+  BlockedUser,
+  BlockedUserPage,
   BlockStatus,
   CodeName,
   CollegeDepartments,

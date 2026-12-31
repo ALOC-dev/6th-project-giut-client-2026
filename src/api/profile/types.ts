@@ -208,6 +208,19 @@ export type BlockStatus = {
   blocked: boolean; // 내가 이 사용자를 차단했는지
 };
 
+// 내가 차단한 사용자 (GET /api/users/me/blocks). 최근에 차단한 순서로 와요
+export type BlockedUser = {
+  userId: number;
+  nickname: string;
+  blockedAt: string;
+};
+
+export type BlockedUserPage = {
+  users: BlockedUser[];
+  page: number;
+  hasNext: boolean;
+};
+
 // 신고 사유
 export type ProfileReportReason =
   | 'SPAM_ADVERTISING' // 스팸·광고

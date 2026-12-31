@@ -2,10 +2,12 @@ import { apiClient } from '../../client';
 import {
   blockUser,
   cancelProfileRecommendation,
+  getBlockedUsers,
   getPublicProfiles,
   PUBLIC_PROFILE_PAGE_SIZE,
   recommendProfile,
   reportProfile,
+  unblockUser,
 } from '../publicProfileApi';
 import type { BlockStatus, RecommendationStatus } from '../types';
 
@@ -111,5 +113,26 @@ describe('reportProfile', () => {
 
     await expect(reportProfile(7, request)).resolves.toEqual(report);
     expect(mockedPost).toHaveBeenCalledWith('/api/profile/7/reports', request);
+  });
+});
+
+describe('차단한 사용자', () => {
+  it('목록을 페이지로 조회하고, users가 없으면 빈 목록으로 바꿔요', async () => {
+    const signal = new AbortController().signal;
+    mockedGet.mockResolvedValue({ data: { users: null, page: 1, hasNext: false } });
+
+    await expect(getBlockedUsers(1, signal)).resolves.toEqual({
+      users: [],
+      page: 1,
+      hasNext: false,
+    });
+    expect(mockedGet).toHaveBeenCalledWith('/api/users/me/blocks', { params: { page: 1 }, signal });
+  });
+
+  it('차단을 해제해요', async () => {
+    mockedDelete.mockResolvedValue({ data: { userId: 7, blocked: false } });
+
+    await expect(unblockUser(7)).resolves.toEqual({ userId: 7, blocked: false });
+    expect(mockedDelete).toHaveBeenCalledWith('/api/users/7/block');
   });
 });

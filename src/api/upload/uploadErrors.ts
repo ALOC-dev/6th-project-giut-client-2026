@@ -1,24 +1,8 @@
-import { isAxiosError } from 'axios';
-
-import { getApiErrorStatus } from '../errors';
+import { formatRetryAfter, getApiErrorStatus } from '../errors';
 
 import { ImageTooLargeError } from './uploadImage';
 
 export type ImageUploadErrorText = { title: string; message: string };
-
-// 429 응답의 Retry-After(초)를 "N시간 뒤", "N분 뒤"로 바꿔요. 없거나 이상한 값이면 null
-function formatRetryAfter(error: unknown): string | null {
-  if (!isAxiosError(error)) return null;
-  const header: unknown = error.response?.headers?.['retry-after'];
-  const seconds = Number(header);
-  if (header === undefined || header === null || !Number.isFinite(seconds) || seconds <= 0) {
-    return null;
-  }
-
-  const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `${minutes}분 뒤`;
-  return `${Math.ceil(minutes / 60)}시간 뒤`;
-}
 
 // 사진을 올리다 실패했을 때 사용자에게 보여줄 문구
 export function getImageUploadErrorText(error: unknown): ImageUploadErrorText {
