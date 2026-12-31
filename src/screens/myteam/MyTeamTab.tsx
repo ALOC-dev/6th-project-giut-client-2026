@@ -40,12 +40,16 @@ export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
     const results = await Promise.all([
       refetchMyTeams(),
       refetchMyApplications(),
+      // throwOnError가 없으면 실패해도 그냥 끝나서, 실패를 알 수 있게 켜요
       queryClient
-        .refetchQueries({
-          type: 'active',
-          predicate: ({ queryKey }) =>
-            queryKey[0] === teamKeys.all[0] && SELECTED_TEAM_KEYS.has(String(queryKey[1])),
-        })
+        .refetchQueries(
+          {
+            type: 'active',
+            predicate: ({ queryKey }) =>
+              queryKey[0] === teamKeys.all[0] && SELECTED_TEAM_KEYS.has(String(queryKey[1])),
+          },
+          { throwOnError: true },
+        )
         .then(
           () => ({ isError: false }),
           () => ({ isError: true }),

@@ -41,7 +41,7 @@ const detail: TeamDetail = {
   collaborationTools: [],
 } as unknown as TeamDetail;
 
-type ListQuery<T> = { data: T[] | undefined; isError: boolean };
+type ListQuery<T> = { data: T[] | undefined; isError: boolean; isFetching?: boolean };
 let mockMyTeams: ListQuery<{ teamId: number }> = { data: [], isError: false };
 let mockMyApplications: ListQuery<{ teamId: number; status: string }> = {
   data: [],
@@ -105,6 +105,23 @@ describe('TeamApplyRoute', () => {
     const view = await render(<TeamApplyRoute />);
 
     expect(view.getByText('이미 참여 중인 팀이에요.')).toBeTruthy();
+  });
+
+  it('decides after the saved list is refreshed, not from the old one', async () => {
+    // 받아 둔 목록에는 대기 중이지만, 새로 받는 동안 거절됐어요
+    mockMyApplications = {
+      data: [{ teamId: 7, status: 'PENDING' }],
+      isError: false,
+      isFetching: true,
+    };
+    const view = await render(<TeamApplyRoute />);
+    expect(view.getByLabelText('팀 지원 준비 중')).toBeTruthy();
+
+    mockMyApplications = { data: [{ teamId: 7, status: 'REJECTED' }], isError: false };
+    await view.rerender(<TeamApplyRoute />);
+
+    expect(view.queryByText('이미 지원한 팀이에요.')).toBeNull();
+    expect(view.getByLabelText('제출')).toBeTruthy();
   });
 
   it('waits for my teams and applications before opening the form', async () => {

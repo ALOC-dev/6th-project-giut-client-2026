@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useCompetitionSchedules, type CompetitionSchedule } from '@/api';
@@ -24,9 +24,18 @@ jest.mock('expo-router', () => ({
     useEffect(() => callback(), [callback]);
   },
 }));
+// 고른 팀 상세는 받은 지원서 쿼리 하나만 띄워 둬요 (당겨서 새로고침 때 함께 다시 받는지 보려고)
+const mockLoadApplications = jest.fn(async () => []);
 jest.mock('../SelectedTeamDetail', () => ({
-  SelectedTeamDetail: ({ team }: { team: { name: string } }) => {
+  SelectedTeamDetail: ({ team }: { team: { name: string; teamId: number } }) => {
     const { Text: MockText } = jest.requireActual<typeof import('react-native')>('react-native');
+    const { useQuery } =
+      jest.requireActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
+    useQuery({
+      queryKey: ['team', 'applications', team.teamId],
+      queryFn: mockLoadApplications,
+      retry: false,
+    });
     return <MockText>{`상세: ${team.name}`}</MockText>;
   },
 }));
@@ -80,7 +89,7 @@ function setSchedules(entries: [number, ScheduleWithoutId][], settled: boolean) 
   jest.mocked(useCompetitionSchedules).mockReturnValue({ schedules, settled });
 }
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+let queryClient = new QueryClient();
 
 const screen = () => (
   <QueryClientProvider client={queryClient}>
@@ -93,6 +102,7 @@ const screen = () => (
 beforeEach(() => {
   jest.clearAllMocks();
   focusCallback = undefined;
+  queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   jest
     .mocked(useMyApplications)
     .mockReturnValue({ data: [], isError: false, refetch: refetchMyApplications } as never);
@@ -105,6 +115,22 @@ beforeEach(() => {
 });
 
 describe('MyTeamTab', () => {
+  it('tells when the picked team cannot be refreshed by pulling', async () => {
+    setLists([team(1, 10, '진행팀')]);
+    setSchedules([[10, OPEN]], true);
+    const view = await render(screen());
+    await waitFor(() => expect(mockLoadApplications).toHaveBeenCalledTimes(1));
+
+    mockLoadApplications.mockRejectedValueOnce(new Error('server'));
+    const refreshControl = view.getByTestId('my-team-scroll').props.refreshControl;
+    await act(async () => {
+      refreshControl.props.onRefresh();
+    });
+
+    expect(mockLoadApplications).toHaveBeenCalledTimes(2);
+    expect(await view.findByText('새로고침하지 못했어요.')).toBeTruthy();
+  });
+
   it('refetches my teams and applications when the tab is focused again', async () => {
     setLists([team(1, 10, '진행팀')]);
     setSchedules([[10, OPEN]], true);
