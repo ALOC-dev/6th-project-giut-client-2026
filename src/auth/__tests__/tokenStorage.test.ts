@@ -154,4 +154,20 @@ describe('auth token storage', () => {
     await expect(getAccessToken()).resolves.toBe('login');
     expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the current session when storing refreshed tokens fails, and can store them later', async () => {
+    await saveAuthTokens({ accessToken: 'current', refreshToken: 'current-refresh' });
+    const version = getAuthSessionVersion();
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('SecureStore failed'));
+
+    await expect(
+      saveRefreshedTokens({ accessToken: 'new', refreshToken: 'new-refresh' }, version),
+    ).rejects.toThrow('SecureStore failed');
+    await expect(getAccessToken()).resolves.toBe('current');
+    expect(getAuthSessionVersion()).toBe(version);
+    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+
+    await saveRefreshedTokens({ accessToken: 'newer', refreshToken: 'newer-refresh' }, version);
+    await expect(getAccessToken()).resolves.toBe('newer');
+  });
 });
