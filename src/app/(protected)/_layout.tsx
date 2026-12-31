@@ -6,6 +6,11 @@ import { addAuthExpiredHandler } from '@/api/client';
 import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
 import { color, layout, radius, space, text } from '@/theme';
 
+// 링크로 팀 상세 같은 화면에 바로 들어와도 맨 아래에 탭 화면을 깔아요
+// 없으면 dismissTo('/team')나 dismiss(2)가 내려갈 곳을 못 찾아, 닫았어야 할 화면이 뒤로 가기에 남아요
+// 앱 안에서 이동할 때(로그인 뒤 프로필 만들기 등)는 쓰이지 않아요
+export const unstable_settings = { anchor: '(tabs)' };
+
 type AuthRestoreFailure = Exclude<AuthSessionRestoreResult, 'authenticated' | 'unauthenticated'>;
 type AuthBootstrapState = 'loading' | 'ready' | AuthRestoreFailure;
 
