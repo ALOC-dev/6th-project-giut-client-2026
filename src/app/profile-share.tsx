@@ -139,9 +139,13 @@ function ProfileShareContent({ token }: { token: string }) {
     if (opening.current) return;
     opening.current = true;
     setOpeningProfile(true);
-    await openProfile();
-    opening.current = false;
-    setOpeningProfile(false);
+    try {
+      await openProfile();
+    } finally {
+      // 예상하지 못한 오류가 나도 버튼이 로딩에 갇히지 않게 항상 풀어요
+      opening.current = false;
+      setOpeningProfile(false);
+    }
   };
 
   const getState = (): SharedProfileState => {
