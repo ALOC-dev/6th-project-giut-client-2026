@@ -15,6 +15,9 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
 }));
 
+const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+afterAll(() => warnSpy.mockRestore());
+
 beforeEach(async () => {
   jest.clearAllMocks();
   jest.mocked(SecureStore.deleteItemAsync).mockResolvedValue();
@@ -166,6 +169,24 @@ describe('auth token storage', () => {
 
     await expect(getAccessToken()).resolves.toBe('new');
     await expect(getRefreshToken()).resolves.toBe('new-refresh');
+  });
+
+  it('logs a storage failure with its code but without the tokens', async () => {
+    jest
+      .mocked(SecureStore.setItemAsync)
+      .mockRejectedValueOnce(
+        Object.assign(new Error('failed: secret-refresh'), { code: 'ERR_KEYCHAIN' }),
+      );
+
+    await saveRefreshedTokens(
+      { accessToken: 'secret-access', refreshToken: 'secret-refresh' },
+      getAuthSessionVersion(),
+    );
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    const logged = JSON.stringify(warnSpy.mock.calls);
+    expect(logged).toContain('ERR_KEYCHAIN');
+    expect(logged).not.toContain('secret');
   });
 
   it('reads from the device again once a later refresh is stored', async () => {

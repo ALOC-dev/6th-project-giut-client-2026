@@ -38,6 +38,10 @@ function restartApp() {
   };
 }
 
+// 저장 실패를 흉내 낼 때 나오는 개발용 경고는 가려요
+const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+afterAll(() => warnSpy.mockRestore());
+
 beforeEach(async () => {
   mockStored.clear();
   mockWriteFails = false;

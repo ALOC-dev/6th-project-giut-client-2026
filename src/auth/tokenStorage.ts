@@ -61,6 +61,15 @@ export async function saveAuthTokens(tokens: AuthTokens) {
   }
 }
 
+// 나중에 원인을 찾을 수 있게 개발 모드에서만 남겨요
+// 오류 메시지에 토큰이 섞일 수 있어서 메시지는 빼고 오류 코드만 남겨요
+function warnRefreshTokenNotSaved(error: unknown) {
+  if (!__DEV__) return;
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : 'UNKNOWN';
+  console.warn(`[auth] 새 리프레시 토큰을 기기에 저장하지 못해 메모리에만 보관해요 (${code})`);
+}
+
 // 갱신한 토큰 저장. 서버가 갱신할 때마다 리프레시 토큰도 새로 주고 전에 쓴 것은 5분 뒤부터 거절해서,
 // 둘 다 바꿔야 앱을 다시 켜도 로그인이 유지돼요
 // 기기에 저장하지 못해도 실패로 보지 않고 메모리에 들고 계속 써요. 여기서 실패하면 요청마다 전 토큰으로
@@ -75,7 +84,10 @@ export async function saveRefreshedTokens(tokens: AuthTokens, expectedSessionVer
     assertSameSession();
     const saved = await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken).then(
       () => true,
-      () => false,
+      (error: unknown) => {
+        warnRefreshTokenNotSaved(error);
+        return false;
+      },
     );
     // 저장하는 사이에 로그아웃했으면 토큰을 되살리지 않아요 (저장한 것은 뒤이어 지워져요)
     assertSameSession();
