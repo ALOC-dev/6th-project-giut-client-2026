@@ -147,16 +147,6 @@ export function useTeamDraft(roleOptions: TeamRoleOptions) {
       return { ...current, recruit };
     });
 
-  const toggleTool = (tool: string) =>
-    setDraft((current) => ({
-      ...current,
-      tools: current.tools.includes(tool)
-        ? current.tools.filter((item) => item !== tool)
-        : [...current.tools, tool],
-    }));
-
-  const reset = () => setDraft(emptyDraft());
-
   return {
     draft,
     roleOptions,
@@ -170,8 +160,6 @@ export function useTeamDraft(roleOptions: TeamRoleOptions) {
     pickMyRole,
     toggleRecruitRole,
     setRecruitCount,
-    toggleTool,
-    reset,
   };
 }
 

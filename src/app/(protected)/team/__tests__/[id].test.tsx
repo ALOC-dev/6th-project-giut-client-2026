@@ -117,12 +117,16 @@ const mutation = () => ({ mutate: jest.fn<void, [number, MutateOptions]>(), isPe
 let mockClose = mutation();
 let mockLeave = mutation();
 const mockSetScrap = jest.fn<Promise<boolean>, [unknown]>();
+let mockMyApplications: { data: { teamId: number; status: string }[] | undefined } = {
+  data: [],
+};
 jest.mock('@/api/team', () => ({
   useTeamDetail: () => mockDetail,
   useTeamMembers: () => mockMembers,
   useCloseTeam: () => mockClose,
   useLeaveTeam: () => mockLeave,
   useSetTeamScrap: () => ({ mutateAsync: mockSetScrap }),
+  useMyApplications: () => mockMyApplications,
 }));
 jest.mock('@/api/profile', () => ({
   useAllProfileRoles: () => ({ data: undefined, isError: true }),
@@ -158,6 +162,7 @@ beforeEach(() => {
   mockDetail = query(detailOf());
   mockMembers = query(MEMBERS);
   mockSchedules = { schedules: new Map([[3, FOUND]]), settled: true };
+  mockMyApplications = { data: [] };
 });
 
 describe('TeamDetailRoute', () => {
@@ -262,6 +267,35 @@ describe('TeamDetailRoute', () => {
       );
       expect(getByLabelText('모집 마감').props.accessibilityState).toMatchObject({
         disabled: true,
+      });
+    });
+
+    it('stops applying again while my application to this team is waiting', async () => {
+      mockMyApplications = {
+        data: [
+          { teamId: 7, status: 'PENDING' },
+          { teamId: 8, status: 'PENDING' },
+        ],
+      };
+      const { getByLabelText, queryByLabelText } = await screen();
+
+      expect(queryByLabelText('지원하기')).toBeNull();
+      expect(getByLabelText('지원 완료').props.accessibilityState).toMatchObject({
+        disabled: true,
+      });
+    });
+
+    it('lets me apply again after my application was rejected or canceled', async () => {
+      mockMyApplications = {
+        data: [
+          { teamId: 7, status: 'REJECTED' },
+          { teamId: 7, status: 'CANCELED' },
+        ],
+      };
+      const { getByLabelText } = await screen();
+
+      expect(getByLabelText('지원하기').props.accessibilityState).toMatchObject({
+        disabled: false,
       });
     });
 

@@ -1,11 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChevronIcon } from '@/components/icons';
 import { Press, Text, Toast, useToast } from '@/components/ui';
-import { space, useMotion } from '@/theme';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { color, space, useMotion } from '@/theme';
 
 import { styles } from './MyTeamScreen.styles';
 import { MyTeamEmpty, MyTeamFilterEmpty, TeamFilterMenu, TeamRingCard } from './TeamCards';
@@ -21,12 +22,22 @@ export type MyTeamScreenProps = {
   teams: Team[];
   onBrowseContests: () => void;
   renderDetail: (team: Team, showToast: (message: string) => void) => ReactNode;
+  // 당겨서 새로고침. 하나라도 실패하면 isError가 true예요
+  onRefresh: () => Promise<{ isError: boolean }>;
 };
 
-export function MyTeamScreen({ teams, onBrowseContests, renderDetail }: MyTeamScreenProps) {
+export function MyTeamScreen({
+  teams,
+  onBrowseContests,
+  renderDetail,
+  onRefresh,
+}: MyTeamScreenProps) {
   const insets = useSafeAreaInsets();
   const { enter } = useMotion();
   const toast = useToast();
+  const { refreshing, onRefresh: handleRefresh } = usePullToRefresh([onRefresh], () =>
+    toast.show('새로고침하지 못했어요.'),
+  );
   const [filter, setFilter] = useState<TeamFilter>('all');
   const [showAll, setShowAll] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -74,10 +85,22 @@ export function MyTeamScreen({ teams, onBrowseContests, renderDetail }: MyTeamSc
   }
 
   return (
-    <View style={styles.screen}>
+    // 상태바 여백은 스크롤 바깥에 둬요. 스크롤 안에 두면 iOS의 새로고침 표시가 상태바 뒤에서 나와 가려져요
+    // (홈 탭과 같은 구조예요. progressViewOffset은 Android에만 적용돼요)
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScrollView
+        testID="my-team-scroll"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          // 다른 탭과 같은 파란 로딩 표시
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={color.brand}
+            colors={[color.brand]}
+          />
+        }
       >
         <View style={styles.header}>
           <Text variant="titleXl">내 팀</Text>

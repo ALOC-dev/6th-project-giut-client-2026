@@ -2,10 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef } from 'react';
 
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
-import { useCompetitionTeamPages, useSetTeamScrap } from '@/api/team';
+import { useCompetitionTeamPages, useMyApplications, useSetTeamScrap } from '@/api/team';
 import { useToast } from '@/components/ui';
 import { ContestNotFoundScreen, toRecruitingTeam, toRoleLookup } from '@/screens/contest-detail';
 import { joinTeamPages, RecruitingTeamsScreen } from '@/screens/recruiting-teams';
+import { hasPendingApplication } from '@/screens/team-apply';
 import type { Team } from '@/screens/teams';
 
 const EMPTY_ROLES = { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] };
@@ -32,6 +33,8 @@ function RecruitingTeamsContent({ id, contestTitle }: { id: string; contestTitle
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
   const myUserId = useMyProfile().data?.profile?.userId ?? null;
+  // 이미 지원한 팀의 카드는 '지원 완료'로 보여줘요 (공모전 상세와 같아요)
+  const myApplications = useMyApplications().data;
 
   const { show: showToast, props: toastProps } = useToast();
   const { mutateAsync: setTeamScrap } = useSetTeamScrap();
@@ -41,11 +44,12 @@ function RecruitingTeamsContent({ id, contestTitle }: { id: string; contestTitle
   const teams = useMemo(
     () =>
       pages.data && !waitingRoles
-        ? joinTeamPages(pages.data.pages).map((team) =>
-            toRecruitingTeam(team, { id, deadline: null }, roleLookup, myUserId),
-          )
+        ? joinTeamPages(pages.data.pages).map((team) => ({
+            ...toRecruitingTeam(team, { id, deadline: null }, roleLookup, myUserId),
+            applied: hasPendingApplication(myApplications ?? [], team.summary.teamId),
+          }))
         : undefined,
-    [pages.data, waitingRoles, id, roleLookup, myUserId],
+    [pages.data, waitingRoles, id, roleLookup, myUserId, myApplications],
   );
 
   // 누르자마자 저장 모양이 바뀌고 (공모전 상세와 팀 상세도 함께), 실패하면 되돌려요
