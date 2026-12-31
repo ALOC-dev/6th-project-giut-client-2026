@@ -24,12 +24,17 @@ export function guideTargetRef(key: GuideTargetKey) {
   return ref;
 }
 
-/** 짚어줄 뷰의 화면 위치. 아직 그려지지 않았거나 크기가 없으면 null이에요. */
+// 재는 결과가 이 시간 안에 오지 않으면 (재는 사이 뷰가 사라지는 등) 못 찾은 것으로 봐요
+export const MEASURE_TIMEOUT_MS = 500;
+
+/** 짚어줄 뷰의 화면 위치. 아직 그려지지 않았거나 크기가 없거나 답이 늦으면 null이에요. */
 export function measureGuideTarget(key: GuideTargetKey): Promise<GuideRect | null> {
   const node = targets.get(key);
   if (!node) return Promise.resolve(null);
   return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), MEASURE_TIMEOUT_MS);
     node.measureInWindow((x, y, width, height) => {
+      clearTimeout(timer);
       resolve(width > 0 && height > 0 ? { x, y, width, height } : null);
     });
   });
