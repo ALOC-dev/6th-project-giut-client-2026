@@ -13,21 +13,14 @@ jest.mock('@react-native-seoul/kakao-login', () => ({ login: jest.fn() }));
 jest.mock('expo-apple-authentication', () => ({}));
 jest.mock('expo-crypto', () => ({}));
 
-// 서버처럼 갱신할 때마다 새 리프레시 토큰을 줘요
-// 바로 전 토큰은 5분 안(mockInGracePeriod)에만 받고, 그 뒤에는 거절해요
+// 서버처럼 갱신할 때마다 새 리프레시 토큰을 주고, 전에 쓴 토큰은 거절해요 (5분 유예가 끝난 상황)
 let mockValidRefreshToken = '';
-let mockPreviousRefreshToken = '';
-let mockInGracePeriod = false;
 let mockIssued = 0;
 const mockPost = async (_path: string, body: { refreshToken: string }) => {
-  const accepted =
-    body.refreshToken === mockValidRefreshToken ||
-    (mockInGracePeriod && body.refreshToken === mockPreviousRefreshToken);
-  if (!accepted) {
+  if (body.refreshToken !== mockValidRefreshToken) {
     throw { isAxiosError: true, response: { status: 401 } };
   }
   mockIssued += 1;
-  mockPreviousRefreshToken = body.refreshToken;
   mockValidRefreshToken = `refresh-${mockIssued}`;
   return { data: { accessToken: `access-${mockIssued}`, refreshToken: mockValidRefreshToken } };
 };
@@ -48,7 +41,6 @@ function restartApp() {
 beforeEach(async () => {
   mockStored.clear();
   mockWriteFails = false;
-  mockInGracePeriod = false;
   mockIssued = 0;
   mockValidRefreshToken = 'refresh-login';
   await restartApp().storage.saveAuthTokens({
@@ -65,17 +57,23 @@ it('앱을 여러 번 다시 켜도 로그인이 유지돼요', async () => {
   }
 });
 
-it('새 토큰을 저장하지 못해도, 5분 안에 다시 시도하면 로그인이 이어져요', async () => {
+it('저장에 계속 실패해도 앱을 쓰는 동안 로그인이 이어지고, 저장되면 다시 켜도 유지돼요', async () => {
   const { auth, storage } = restartApp();
+  // 클라이언트가 액세스 토큰이 만료됐을 때 하는 갱신과 같아요
+  const refresh = async () => {
+    const refreshToken = await storage.getRefreshToken();
+    const tokens = await auth.requestTokenRefreshOnce(refreshToken ?? '');
+    await storage.saveRefreshedTokens(tokens, storage.getAuthSessionVersion());
+  };
+
   mockWriteFails = true;
-  await expect(auth.restoreAuthSession()).resolves.toBe('storage-unavailable');
-  await expect(storage.getRefreshToken()).resolves.toBe('refresh-login');
+  await expect(auth.restoreAuthSession()).resolves.toBe('authenticated');
+  // 서버는 전 토큰을 바로 거절하지만, 메모리에 든 새 토큰으로 갱신해서 끊기지 않아요
+  await refresh();
+  await refresh();
+  await expect(storage.getAccessToken()).resolves.toBe('access-3');
 
   mockWriteFails = false;
-  mockInGracePeriod = true;
-  await expect(auth.restoreAuthSession()).resolves.toBe('authenticated');
-
-  // 이제 새 토큰이 저장돼서, 5분이 지난 뒤에 다시 켜도 유지돼요
-  mockInGracePeriod = false;
+  await refresh();
   await expect(restartApp().auth.restoreAuthSession()).resolves.toBe('authenticated');
 });

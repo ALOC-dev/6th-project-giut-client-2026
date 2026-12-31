@@ -415,18 +415,6 @@ describe('auth session restoration', () => {
     await expect(restoreAuthSession()).resolves.toBe('storage-unavailable');
   });
 
-  it('keeps the stored token when saving refreshed tokens fails', async () => {
-    jest.mocked(getAccessToken).mockResolvedValue(null);
-    jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
-    authPost.mockResolvedValue({
-      data: { accessToken: 'refreshed-access-token', refreshToken: 'refreshed-refresh-token' },
-    });
-    jest.mocked(saveRefreshedTokens).mockRejectedValueOnce(new Error('SecureStore failed'));
-
-    await expect(restoreAuthSession()).resolves.toBe('storage-unavailable');
-    expect(clearAuthTokens).not.toHaveBeenCalled();
-  });
-
   it('shares one refresh request between concurrent callers', async () => {
     let resolveRefresh!: (value: { data: { accessToken: string; refreshToken: string } }) => void;
     authPost.mockReturnValue(new Promise((resolve) => (resolveRefresh = resolve)));

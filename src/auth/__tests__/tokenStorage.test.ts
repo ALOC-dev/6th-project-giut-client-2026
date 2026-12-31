@@ -155,19 +155,60 @@ describe('auth token storage', () => {
     expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the current session when storing refreshed tokens fails, and can store them later', async () => {
-    await saveAuthTokens({ accessToken: 'current', refreshToken: 'current-refresh' });
-    const version = getAuthSessionVersion();
+  it('keeps using refreshed tokens from memory when they cannot be stored', async () => {
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValue('old-refresh');
     jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('SecureStore failed'));
 
-    await expect(
-      saveRefreshedTokens({ accessToken: 'new', refreshToken: 'new-refresh' }, version),
-    ).rejects.toThrow('SecureStore failed');
-    await expect(getAccessToken()).resolves.toBe('current');
-    expect(getAuthSessionVersion()).toBe(version);
-    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+    await saveRefreshedTokens(
+      { accessToken: 'new', refreshToken: 'new-refresh' },
+      getAuthSessionVersion(),
+    );
 
-    await saveRefreshedTokens({ accessToken: 'newer', refreshToken: 'newer-refresh' }, version);
-    await expect(getAccessToken()).resolves.toBe('newer');
+    await expect(getAccessToken()).resolves.toBe('new');
+    await expect(getRefreshToken()).resolves.toBe('new-refresh');
+  });
+
+  it('reads from the device again once a later refresh is stored', async () => {
+    const version = getAuthSessionVersion();
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValue('stored-refresh');
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('SecureStore failed'));
+    await saveRefreshedTokens({ accessToken: 'new', refreshToken: 'unsaved' }, version);
+    await saveRefreshedTokens({ accessToken: 'newer', refreshToken: 'stored-refresh' }, version);
+
+    await expect(getRefreshToken()).resolves.toBe('stored-refresh');
+  });
+
+  it('forgets unsaved tokens on logout', async () => {
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('SecureStore failed'));
+    await saveRefreshedTokens(
+      { accessToken: 'new', refreshToken: 'unsaved' },
+      getAuthSessionVersion(),
+    );
+    await clearAuthTokens();
+
+    await expect(getAccessToken()).resolves.toBeNull();
+    await expect(getRefreshToken()).resolves.toBeNull();
+  });
+
+  it('does not revive the session when logout happens during a failing write', async () => {
+    let failWrite!: (error: Error) => void;
+    jest
+      .mocked(SecureStore.setItemAsync)
+      .mockReturnValueOnce(new Promise((_, reject) => (failWrite = reject)));
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
+
+    const saving = saveRefreshedTokens(
+      { accessToken: 'late', refreshToken: 'late' },
+      getAuthSessionVersion(),
+    );
+    const rejected = expect(saving).rejects.toThrow('The authentication session changed');
+    await Promise.resolve();
+    const clearing = clearAuthTokens();
+    failWrite(new Error('SecureStore failed'));
+    await Promise.all([rejected, clearing]);
+
+    await expect(getAccessToken()).resolves.toBeNull();
+    await expect(getRefreshToken()).resolves.toBeNull();
   });
 });

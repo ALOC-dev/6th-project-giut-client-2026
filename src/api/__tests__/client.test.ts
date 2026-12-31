@@ -210,25 +210,6 @@ describe('authenticated API client', () => {
     expect(inner).toHaveBeenCalledTimes(1);
   });
 
-  it('does not log out when saving refreshed tokens fails', async () => {
-    const onExpired = jest.fn();
-    setAuthExpiredHandler(onExpired);
-    jest.mocked(getAccessToken).mockResolvedValue('expired-access-token');
-    jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
-    jest
-      .mocked(requestTokenRefreshOnce)
-      .mockResolvedValue({ accessToken: 'new-access-token', refreshToken: 'new-refresh-token' });
-    jest.mocked(saveRefreshedTokens).mockRejectedValueOnce(new Error('SecureStore failed'));
-    testClient.request.mockResolvedValue({ status: 200 });
-
-    await expect(responseErrorHandler(unauthorizedError())).rejects.toThrow('SecureStore failed');
-    expect(clearAuthTokens).not.toHaveBeenCalled();
-    expect(onExpired).not.toHaveBeenCalled();
-
-    await expect(responseErrorHandler(unauthorizedError())).resolves.toEqual({ status: 200 });
-    expect(requestTokenRefreshOnce).toHaveBeenCalledTimes(2);
-  });
-
   it('does not retry a request more than once', async () => {
     const error = unauthorizedError();
     (error.config as InternalAxiosRequestConfig & { _retry: boolean })._retry = true;
