@@ -180,6 +180,51 @@ describe('useReadNotification', () => {
     expect(unreadCount(queryClient)).toBe(2);
   });
 
+  it('keeps loading the next page when reading while it loads', async () => {
+    const { queryClient, wrapper } = createWrapper();
+    let resolveSecond: ((page: NotificationPage) => void) | undefined;
+    mockedGetNotifications.mockImplementation((cursor: number | null) =>
+      cursor === null
+        ? Promise.resolve(FIRST)
+        : new Promise((done) => {
+            resolveSecond = done;
+          }),
+    );
+    mockedGetUnreadCount.mockReturnValue(new Promise(() => {}));
+    mockedRead.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(
+      () => ({ pages: useNotificationPages(), mutation: useReadNotification() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.pages.data).toBeDefined());
+
+    await act(async () => {
+      void result.current.pages.fetchNextPage();
+    });
+    await waitFor(() => expect(mockedGetNotifications).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      result.current.mutation.mutate(5);
+    });
+
+    // 멈춘 다음 페이지 요청을 다시 보내요
+    await waitFor(() => expect(mockedGetNotifications).toHaveBeenCalledTimes(3));
+    expect(mockedGetNotifications).toHaveBeenLastCalledWith(4, expect.any(AbortSignal));
+    expect(result.current.pages.isFetchingNextPage).toBe(true);
+
+    await act(async () => {
+      resolveSecond?.(SECOND);
+    });
+
+    await waitFor(() =>
+      expect(readState(queryClient)).toEqual([
+        [5, true],
+        [4, true],
+        [3, false],
+      ]),
+    );
+  });
+
   it('does not lower the count for a notification that was already read', async () => {
     mockedRead.mockReturnValue(new Promise(() => {}));
     const { queryClient, result } = await renderLoaded(useReadNotification);

@@ -74,12 +74,24 @@ function unreadIds(queryClient: QueryClient) {
   );
 }
 
-// 요청 중에 받던 목록과 수가 바뀐 화면을 덮어쓰지 않게 멈춰요
+// 요청 중에 받던 목록과 수가 바뀐 화면을 덮어쓰지 않게 멈춰요.
+// 다음 페이지를 받던 중이었다면, 화면을 바꾼 뒤 부르는 함수로 다시 받아요
 async function cancelNotificationQueries(queryClient: QueryClient) {
+  const pagesQuery = queryClient.getQueryCache().find({ queryKey: notificationKeys.pages() });
+  const wasFetchingNext =
+    pagesQuery?.state.fetchStatus === 'fetching' &&
+    pagesQuery.state.fetchMeta?.fetchMore?.direction === 'forward';
   await Promise.all([
     queryClient.cancelQueries({ queryKey: notificationKeys.pages() }),
     queryClient.cancelQueries({ queryKey: notificationKeys.unreadCount() }),
   ]);
+  return () => {
+    if (wasFetchingNext) {
+      void pagesQuery
+        .fetch(undefined, { meta: { fetchMore: { direction: 'forward' } } })
+        .catch(() => {});
+    }
+  };
 }
 
 // 알림 하나 읽음. 화면에 먼저 읽음으로 보여주고, 실패하면 그 알림만 되돌려요
@@ -89,7 +101,7 @@ export function useReadNotification() {
   return useMutation({
     mutationFn: (notificationId: number) => readNotification(notificationId),
     onMutate: async (notificationId) => {
-      await cancelNotificationQueries(queryClient);
+      const resumeNextPage = await cancelNotificationQueries(queryClient);
       const wasUnread = unreadIds(queryClient).has(notificationId);
       if (wasUnread) {
         const readAt = new Date().toISOString();
@@ -98,6 +110,7 @@ export function useReadNotification() {
         );
         addUnreadCount(queryClient, -1);
       }
+      resumeNextPage();
       return { wasUnread };
     },
     onError: (_error, notificationId, context) => {
@@ -121,7 +134,7 @@ export function useReadAllNotifications() {
   return useMutation({
     mutationFn: readAllNotifications,
     onMutate: async () => {
-      await cancelNotificationQueries(queryClient);
+      const resumeNextPage = await cancelNotificationQueries(queryClient);
       const ids = unreadIds(queryClient);
       const previousCount = queryClient.getQueryData<number>(notificationKeys.unreadCount());
       const readAt = new Date().toISOString();
@@ -131,6 +144,7 @@ export function useReadAllNotifications() {
       if (previousCount !== undefined) {
         queryClient.setQueryData(notificationKeys.unreadCount(), 0);
       }
+      resumeNextPage();
       return { ids, previousCount };
     },
     onError: (_error, _variables, context) => {
