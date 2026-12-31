@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { profileKeys } from '../../profile/profileQueries';
 
 import {
+  acceptInvitation,
   approveApplication,
   cancelApplication,
   closeTeam,
@@ -14,7 +15,9 @@ import {
   getCompetitionTeams,
   getMyTeamScraps,
   getTeamDetail,
+  getMyInvitations,
   leaveTeam,
+  rejectInvitation,
   setTeamScrap,
   updateTeam,
 } from '../teamApi';
@@ -26,8 +29,10 @@ import {
   useCreateTeam,
   useCompetitionTeams,
   useDecideApplication,
+  useDecideInvitation,
   useDeleteTeam,
   useLeaveTeam,
+  useMyInvitations,
   useMyTeamScraps,
   useSetTeamScrap,
   useTeamDetail,
@@ -38,6 +43,9 @@ import {
 import type { TeamDetail, TeamPage, TeamSummary } from '../types';
 
 jest.mock('../teamApi', () => ({
+  acceptInvitation: jest.fn(),
+  getMyInvitations: jest.fn(),
+  rejectInvitation: jest.fn(),
   approveApplication: jest.fn(),
   cancelApplication: jest.fn(),
   closeTeam: jest.fn(),
@@ -407,6 +415,101 @@ describe('useDecideApplication', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.mine() });
+  });
+});
+
+describe('useMyInvitations', () => {
+  const mockedGetInvitations = getMyInvitations as jest.Mock;
+
+  it('gets the invitations sent to me only when enabled', async () => {
+    mockedGetInvitations.mockResolvedValue([{ applicationId: 5, teamId: 7, status: 'PENDING' }]);
+    const { wrapper } = createWrapper();
+
+    const { result, rerender } = await renderHook(
+      ({ enabled }: { enabled: boolean }) => useMyInvitations({ enabled }),
+      { wrapper, initialProps: { enabled: false } },
+    );
+    expect(mockedGetInvitations).not.toHaveBeenCalled();
+
+    await rerender({ enabled: true });
+
+    await waitFor(() =>
+      expect(result.current.data).toEqual([{ applicationId: 5, teamId: 7, status: 'PENDING' }]),
+    );
+  });
+});
+
+describe('useDecideInvitation', () => {
+  const mockedAccept = acceptInvitation as jest.Mock;
+  const mockedReject = rejectInvitation as jest.Mock;
+
+  it('joins the team and refreshes what changes for a new member', async () => {
+    mockedAccept.mockResolvedValue(undefined);
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useDecideInvitation(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ teamId: 7, invitationId: 5, decision: 'accept' });
+    });
+
+    expect(mockedAccept).toHaveBeenCalledWith(7, 5);
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      teamKeys.myInvitations(),
+      teamKeys.mine(),
+      teamKeys.members(7),
+      teamKeys.detail(7),
+      teamKeys.competitionLists(),
+      teamKeys.myApplications(),
+    ]);
+  });
+
+  it('only refreshes my invitations after rejecting', async () => {
+    mockedReject.mockResolvedValue(undefined);
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useDecideInvitation(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ teamId: 7, invitationId: 5, decision: 'reject' });
+    });
+
+    expect(mockedReject).toHaveBeenCalledWith(7, 5);
+    expect(mockedAccept).not.toHaveBeenCalled();
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      teamKeys.myInvitations(),
+    ]);
+  });
+
+  it.each([404, 409])(
+    'refreshes my invitations when the invitation was already handled (%s)',
+    async (status) => {
+      mockedAccept.mockRejectedValue(apiError(status));
+      const { queryClient, wrapper } = createWrapper();
+      const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+      const { result } = await renderHook(() => useDecideInvitation(), { wrapper });
+      await act(async () => {
+        result.current.mutate({ teamId: 7, invitationId: 5, decision: 'accept' });
+      });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.myInvitations() });
+    },
+  );
+
+  it('keeps my invitations on other failures', async () => {
+    mockedAccept.mockRejectedValue(apiError(500));
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useDecideInvitation(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ teamId: 7, invitationId: 5, decision: 'accept' });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).not.toHaveBeenCalled();
   });
 });
 

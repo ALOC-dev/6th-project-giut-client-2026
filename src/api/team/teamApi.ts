@@ -103,6 +103,24 @@ export async function rejectApplication(teamId: number, applicationId: number) {
   await apiClient.post(`${TEAMS_PATH}/${teamId}/applications/${applicationId}/reject`, {});
 }
 
+// 나에게 온 팀 합류 제안 (최신순). 이미 처리한 제안도 상태(status)와 함께 와요
+// 응답 모양은 내 지원 목록과 같고, applicationId가 제안 ID예요
+export async function getMyInvitations(signal?: AbortSignal) {
+  const response = await apiClient.get<{ applications: MyTeamApplication[] }>(
+    `${TEAMS_PATH}/invitations/me`,
+    { signal },
+  );
+  return response.data.applications;
+}
+
+export async function acceptInvitation(teamId: number, invitationId: number) {
+  await apiClient.post(`${TEAMS_PATH}/${teamId}/invitations/${invitationId}/accept`, {});
+}
+
+export async function rejectInvitation(teamId: number, invitationId: number) {
+  await apiClient.post(`${TEAMS_PATH}/${teamId}/invitations/${invitationId}/reject`, {});
+}
+
 // 팀장이 모집을 마감해요 (status가 CLOSED로). 바뀐 팀 상세를 돌려줘요
 export async function closeTeam(teamId: number) {
   const response = await apiClient.patch<TeamDetail>(`${TEAMS_PATH}/${teamId}/close`);

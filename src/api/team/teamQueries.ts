@@ -10,6 +10,7 @@ import { getApiErrorStatus } from '../errors';
 import { profileKeys } from '../profile/profileQueries';
 
 import {
+  acceptInvitation,
   acceptTeamInvite,
   applyTeam,
   approveApplication,
@@ -21,6 +22,7 @@ import {
   deleteTeam,
   getCompetitionTeams,
   getMyApplications,
+  getMyInvitations,
   getMyTeamScraps,
   getMyTeams,
   getTeamApplications,
@@ -29,6 +31,7 @@ import {
   leaveTeam,
   previewTeamInvite,
   rejectApplication,
+  rejectInvitation,
   setTeamScrap,
   updateTeam,
 } from './teamApi';
@@ -55,6 +58,7 @@ export const teamKeys = {
   detail: (teamId: number) => [...teamKeys.all, 'detail', teamId] as const,
   mine: () => [...teamKeys.all, 'mine'] as const,
   myApplications: () => [...teamKeys.all, 'myApplications'] as const,
+  myInvitations: () => [...teamKeys.all, 'myInvitations'] as const,
   applications: (teamId: number) => [...teamKeys.all, 'applications', teamId] as const,
   members: (teamId: number) => [...teamKeys.all, 'members', teamId] as const,
   invitePreview: (teamId: number, token: string) =>
@@ -388,6 +392,50 @@ export function useDecideApplication() {
       // 지원자 목록은 지원자 창을 닫을 때 새로 받아요. 여기서는 새 지원자 수만 맞춰요.
       if (isOutdatedRequest(error))
         void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+    },
+  });
+}
+
+// 나에게 온 팀 합류 제안 (팀 상세에서 대기 중인 제안이 있는지 볼 때 써요)
+export function useMyInvitations({ enabled = true }: QueryOptions = {}) {
+  return useQuery({
+    queryKey: teamKeys.myInvitations(),
+    queryFn: ({ signal }) => getMyInvitations(signal),
+    enabled,
+  });
+}
+
+type DecideInvitationVariables = {
+  teamId: number;
+  invitationId: number;
+  decision: 'accept' | 'reject';
+};
+
+// 팀 합류 제안 수락 / 거절
+export function useDecideInvitation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ teamId, invitationId, decision }: DecideInvitationVariables) =>
+      decision === 'accept'
+        ? acceptInvitation(teamId, invitationId)
+        : rejectInvitation(teamId, invitationId),
+    onSuccess: (_data, { teamId, decision }) => {
+      void queryClient.invalidateQueries({ queryKey: teamKeys.myInvitations() });
+      if (decision === 'accept') {
+        // 초대 링크로 합류할 때와 같아요. 내 팀, 팀원, 팀 상세, 공모전 팀 목록의 인원 수,
+        // 같은 팀에 넣어 둔 지원서의 '지원 중' 표시가 바뀌어요
+        void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
+        void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
+        void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
+        void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
+        void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
+      }
+    },
+    onError: (error) => {
+      // 이미 처리했거나 취소된 제안이에요. 받은 제안 목록이 오래됐으니 다시 받아요
+      if (isOutdatedRequest(error))
+        void queryClient.invalidateQueries({ queryKey: teamKeys.myInvitations() });
     },
   });
 }
