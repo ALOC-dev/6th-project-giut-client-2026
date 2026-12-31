@@ -33,12 +33,14 @@ jest.mock('@/api/notification/notificationApi', () => ({
 }));
 
 const mockGetTeamApplications = jest.fn();
+const mockGetMyInvitations = jest.fn();
 const mockApprove = jest.fn();
 const mockRejectApplication = jest.fn();
 const mockAcceptInvitation = jest.fn();
 const mockRejectInvitation = jest.fn();
 jest.mock('@/api/team/teamApi', () => ({
   getTeamApplications: (teamId: number) => mockGetTeamApplications(teamId),
+  getMyInvitations: () => mockGetMyInvitations(),
   approveApplication: (...args: unknown[]) => mockApprove(...args),
   rejectApplication: (...args: unknown[]) => mockRejectApplication(...args),
   acceptInvitation: (...args: unknown[]) => mockAcceptInvitation(...args),
@@ -148,6 +150,7 @@ beforeEach(() => {
     { applicationId: 3, teamId: 4, roleCode: 'BACKEND_DEVELOPER', status: 'PENDING' },
   ]);
   mockApprove.mockResolvedValue(undefined);
+  mockGetMyInvitations.mockResolvedValue([{ applicationId: 2, teamId: 7, status: 'PENDING' }]);
   mockRejectApplication.mockResolvedValue(undefined);
   mockAcceptInvitation.mockResolvedValue(undefined);
   mockRejectInvitation.mockResolvedValue(undefined);
@@ -237,6 +240,22 @@ describe('NotificationsRoute', () => {
   });
 
   describe('answering from the card', () => {
+    it.each([
+      ['REJECTED', '거절했어요'],
+      ['APPROVED', '수락했어요'],
+      ['CANCELED', '이미 처리된 요청이에요'],
+    ])(
+      'shows an invitation already answered on the server (%s), even after signing in again',
+      async (status, text) => {
+        mockGetMyInvitations.mockResolvedValue([{ applicationId: 2, teamId: 7, status }]);
+        const { findByText, getAllByRole } = await renderRoute();
+
+        expect(await findByText(text)).toBeTruthy();
+        // 지원자 알림의 버튼만 남아요
+        expect(getAllByRole('button', { name: '수락하기' })).toHaveLength(1);
+      },
+    );
+
     it('accepts an invitation and hides its buttons', async () => {
       const { findAllByRole, getAllByRole, findByText } = await renderRoute();
 

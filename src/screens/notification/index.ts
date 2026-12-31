@@ -22,6 +22,7 @@ export { useHasUnreadNotification } from './useHasUnreadNotification';
 export {
   getNotificationAction,
   getNotificationTarget,
+  toInvitationAnswers,
   type NotificationAction,
   type NotificationTarget,
 } from './notificationTarget';

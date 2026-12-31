@@ -15,12 +15,14 @@ import {
   teamKeys,
   useDecideApplication,
   useDecideInvitation,
+  useMyInvitations,
 } from '@/api/team';
 import { useToast } from '@/components/ui';
 import {
   getNotificationAction,
   getNotificationTarget,
   NotificationScreen,
+  toInvitationAnswers,
   useNotificationAnswers,
   type AppNotification,
   type NotificationAction,
@@ -46,7 +48,9 @@ export default function NotificationsRoute() {
   const { mutate: readAll } = useReadAllNotifications();
   const { mutateAsync: decideApplication } = useDecideApplication();
   const { mutateAsync: decideInvitation } = useDecideInvitation();
-  const { answers, setAnswer } = useNotificationAnswers();
+  const { answers: rememberedAnswers, setAnswer } = useNotificationAnswers();
+  // 팀 초대는 받은 제안 목록에 처리 상태가 있어서, 그 상태로 결과를 보여줘요
+  const invitations = useMyInvitations();
   const { show: showToast, props: toastProps } = useToast();
   // 답을 보내는 중인 알림. 다시 눌러도 한 번만 보내요
   const respondingRef = useRef(new Set<number>());
@@ -55,6 +59,16 @@ export default function NotificationsRoute() {
   const notifications = useMemo(
     () => pages.data?.pages.flatMap((page) => page.notifications),
     [pages.data],
+  );
+
+  // 앱이 기억한 답 위에 서버 상태를 덮어써요. 서버가 더 정확해요
+  // (지원자 알림은 아직 서버 상태가 없어서 앱이 기억한 답만 써요)
+  const answers = useMemo(
+    () => ({
+      ...rememberedAnswers,
+      ...toInvitationAnswers(notifications ?? [], invitations.data ?? []),
+    }),
+    [rememberedAnswers, notifications, invitations.data],
   );
 
   // 읽으면 종 버튼과 알림 목록이 함께 바뀌어요. 실패하면 되돌려요
