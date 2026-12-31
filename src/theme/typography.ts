@@ -36,6 +36,11 @@ export const text = {
     fontSize: 15,
     lineHeight: 24,
   },
+  menuItem: {
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 24,
+  },
   titleSheet: {
     fontWeight: '800',
     fontSize: 22,
