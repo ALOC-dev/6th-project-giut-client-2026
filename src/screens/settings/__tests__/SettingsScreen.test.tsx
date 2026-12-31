@@ -1,0 +1,48 @@
+import { fireEvent, render } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { SettingsScreen } from '../SettingsScreen';
+
+jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
+jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
+jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
+
+const SAFE_AREA = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 47, left: 0, right: 0, bottom: 34 },
+};
+
+describe('SettingsScreen', () => {
+  it('메뉴를 순서대로 보여주고, 누른 메뉴의 동작만 불러요', async () => {
+    const handlers = {
+      onPressPushDevices: jest.fn(),
+      onPressBlockedUsers: jest.fn(),
+      onPressInquiry: jest.fn(),
+      onPressLogout: jest.fn(),
+      onPressWithdraw: jest.fn(),
+    };
+    const { getByText, getAllByRole } = await render(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <SettingsScreen {...handlers} toast={{ message: '', visible: false }} />
+      </SafeAreaProvider>,
+    );
+
+    expect(getByText('설정 및 더보기')).toBeTruthy();
+    const [, ...rows] = getAllByRole('button'); // 첫 번째는 뒤로 가기
+    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
+      '푸시 기기 설정',
+      '차단 관리',
+      '문의하기',
+      '로그아웃',
+      '회원 탈퇴',
+    ]);
+
+    const calls = Object.values(handlers);
+    for (const [index, row] of rows.entries()) {
+      await fireEvent.press(row);
+      expect(calls.map((fn) => fn.mock.calls.length)).toEqual(
+        calls.map((_, i) => (i <= index ? 1 : 0)),
+      );
+    }
+  });
+});

@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MyPageRoute from '../my';
@@ -188,5 +189,15 @@ describe('MyPageRoute share', () => {
 
     expect(mockShareProfile).toHaveBeenCalledWith('김기웃');
     expect(await findByText('공유 링크를 만들지 못했어요')).toBeTruthy();
+  });
+});
+
+describe('MyPageRoute menu', () => {
+  it('opens the settings screen', async () => {
+    const { getByRole } = await renderRoute();
+
+    await fireEvent.press(getByRole('button', { name: '메뉴' }));
+
+    expect(router.push).toHaveBeenCalledWith('/settings');
   });
 });

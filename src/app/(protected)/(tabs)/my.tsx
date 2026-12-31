@@ -144,8 +144,7 @@ export default function MyPageRoute() {
         onLoadMore: () => void scrapQueries[scrapKind].fetchNextPage(),
         onToggleSaved: toggleScrap,
       }}
-      // TODO: 메뉴 화면이 생기면 이동
-      onPressMenu={() => {}}
+      onPressMenu={() => router.push('/settings')}
       onPressCreateProfile={() => router.push('/profile-create')}
       onPressEditProfile={() => router.push('/profile-edit')}
       onPressShareProfile={() => {
