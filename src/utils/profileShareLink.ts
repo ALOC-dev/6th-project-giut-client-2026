@@ -22,3 +22,8 @@ export function parseProfileShareUrl(value: string): string | null {
 export function toProfileShareHref(token: string) {
   return { pathname: '/profile-share', params: { token } } as const;
 }
+
+// 앱 안에서 공유 카드 화면으로 가는 경로. +native-intent는 문자열 경로를 돌려줘야 해요
+export function toProfileShareScreenPath(token: string) {
+  return `/profile-share?token=${encodeURIComponent(token)}`;
+}

@@ -1,4 +1,5 @@
 import { setPendingLink } from '@/utils/pendingLink';
+import { parseProfileShareUrl, toProfileShareScreenPath } from '@/utils/profileShareLink';
 import { parseTeamInviteUrl, toTeamInviteScreenPath } from '@/utils/teamInviteLink';
 
 export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
@@ -8,6 +9,13 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   if (invite) {
     setPendingLink({ kind: 'teamInvite', invite });
     return toTeamInviteScreenPath(invite);
+  }
+
+  // 프로필 공유 링크: 웹 안내 페이지의 '기웃 앱에서 열기' 버튼으로 들어와요. 초대 링크와 같은 방식이에요
+  const shareToken = parseProfileShareUrl(path);
+  if (shareToken) {
+    setPendingLink({ kind: 'profileShare', token: shareToken });
+    return toProfileShareScreenPath(shareToken);
   }
 
   try {
