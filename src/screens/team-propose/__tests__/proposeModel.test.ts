@@ -4,7 +4,6 @@ import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
 import {
   getProposeErrorMessage,
   pickDefaultRoleCode,
-  toLeaderCompetitionIds,
   toProposableTeams,
   toProposeRoleOptions,
 } from '../proposeModel';
@@ -22,6 +21,7 @@ const team = (overrides: Partial<MyTeam>): MyTeam => ({
   myRole: 'LEADER',
   myRoleCode: null,
   competitionTitle: '공모전',
+  competitionApplicationEndAt: '2027-01-31T00:00:00',
   pendingApplicationCount: 0,
   ...overrides,
 });
@@ -42,23 +42,12 @@ describe('toProposableTeams', () => {
       team({ teamId: 1 }),
       team({ teamId: 2, myRole: 'MEMBER' }),
       team({ teamId: 3, status: 'CLOSED' }),
-      team({ teamId: 4, competitionId: 20 }),
+      team({ teamId: 4, competitionId: 20, competitionApplicationEndAt: '2026-12-01T00:00:00' }),
+      team({ teamId: 5, competitionId: 30, competitionApplicationEndAt: null }),
     ];
+    const now = new Date('2026-12-30T00:00:00').getTime();
 
-    expect(toProposableTeams(teams, new Set([20])).map((item) => item.teamId)).toEqual([1]);
-  });
-});
-
-describe('toLeaderCompetitionIds', () => {
-  it('lists competitions of leader teams once', () => {
-    const teams = [
-      team({ competitionId: 30 }),
-      team({ competitionId: 10 }),
-      team({ competitionId: 30 }),
-      team({ competitionId: 40, myRole: 'MEMBER' }),
-    ];
-
-    expect(toLeaderCompetitionIds(teams)).toEqual([10, 30]);
+    expect(toProposableTeams(teams, now).map((item) => item.teamId)).toEqual([1, 5]);
   });
 });
 

@@ -1,6 +1,7 @@
 import { getApiErrorMessage, getApiErrorStatus } from '@/api/errors';
 import type { MyTeam, TeamRecruitment } from '@/api/team';
 import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
+import { isApplicationClosed } from '@/screens/myteam/myTeamModel';
 import type { RoleKey } from '@/screens/teams/team';
 
 export const PROPOSE_MESSAGE_MAX_LENGTH = 500;
@@ -13,21 +14,13 @@ export type ProposeRoleOption = {
 };
 
 /** 제안을 보낼 수 있는 팀. 내가 팀장이고, 모집 중이고, 공모전 접수가 끝나지 않은 팀이에요. */
-export function toProposableTeams(teams: MyTeam[], overCompetitionIds: Set<number>) {
+export function toProposableTeams(teams: MyTeam[], now: number) {
   return teams.filter(
     (team) =>
       team.myRole === 'LEADER' &&
       team.status === 'RECRUITING' &&
-      !overCompetitionIds.has(team.competitionId),
+      !isApplicationClosed(team.competitionApplicationEndAt, now),
   );
-}
-
-/** 팀장 팀의 공모전 ID. 접수 마감을 확인하려고 받아요. */
-export function toLeaderCompetitionIds(teams: MyTeam[]) {
-  const ids = new Set(
-    teams.filter((team) => team.myRole === 'LEADER').map((team) => team.competitionId),
-  );
-  return [...ids].sort((a, b) => a - b);
 }
 
 /** 자리가 남은 모집 분야만 골라요. */

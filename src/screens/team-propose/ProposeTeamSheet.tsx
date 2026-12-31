@@ -1,20 +1,17 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { useCompetitionSchedules } from '@/api';
 import { useAllProfileRoles } from '@/api/profile';
 import { useCreateTeamInvitation, useMyTeams, useTeamDetail, type MyTeam } from '@/api/team';
 import { BottomSheet, Button, ErrorView, LoadingView, Press, Text } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { toRoleLookup } from '@/screens/contest-detail/recruitingTeam';
-import { isCompetitionOver } from '@/screens/myteam';
 import { color, radius, role, space, text } from '@/theme';
 
 import {
   getProposeErrorMessage,
   pickDefaultRoleCode,
   PROPOSE_MESSAGE_MAX_LENGTH,
-  toLeaderCompetitionIds,
   toProposableTeams,
   toProposeRoleOptions,
 } from './proposeModel';
@@ -45,19 +42,11 @@ export function ProposeTeamSheet({
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const now = useNow().getTime();
 
-  // 접수가 끝난 공모전의 팀에는 제안할 수 없어서 공모전마다 마감일을 받아요
-  const competitionIds = useMemo(
-    () => (myTeams.data ? toLeaderCompetitionIds(myTeams.data) : []),
-    [myTeams.data],
+  // 접수가 끝난 공모전의 팀에는 제안할 수 없어서 빼요
+  const teams = useMemo(
+    () => (myTeams.data ? toProposableTeams(myTeams.data, now) : null),
+    [myTeams.data, now],
   );
-  const { schedules, settled } = useCompetitionSchedules(competitionIds);
-  const teams = useMemo(() => {
-    if (!myTeams.data || !settled) return null;
-    const overIds = new Set(
-      competitionIds.filter((id) => isCompetitionOver(schedules.get(id), now)),
-    );
-    return toProposableTeams(myTeams.data, overIds);
-  }, [myTeams.data, settled, competitionIds, schedules, now]);
 
   const [pickedTeamId, setPickedTeamId] = useState<number | null>(null);
   const team = teams?.find((item) => item.teamId === pickedTeamId) ?? teams?.[0] ?? null;
