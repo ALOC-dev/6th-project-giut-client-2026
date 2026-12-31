@@ -44,11 +44,6 @@ export const ROLE_CATALOG: Record<RoleKey, CodeName[]> = {
 
 const ROLE_KEYS = Object.keys(ROLE_CATALOG) as RoleKey[];
 
-// 세부 역할 코드 → 큰 역할
-export function getRoleKey(code: string) {
-  return ROLE_KEYS.find((key) => ROLE_CATALOG[key].some((it) => it.code === code));
-}
-
 const PRIMARY_ROLE_KEY: Record<string, RoleKey | undefined> = {
   DEVELOPMENT: 'dev',
   DESIGN: 'design',
@@ -56,8 +51,16 @@ const PRIMARY_ROLE_KEY: Record<string, RoleKey | undefined> = {
   MARKETING: 'mkt',
 };
 
+// 역할 코드(세부 역할, 큰 역할) → 큰 역할
+export function getRoleKey(code: string) {
+  return (
+    PRIMARY_ROLE_KEY[code] ??
+    ROLE_KEYS.find((key) => ROLE_CATALOG[key].some((it) => it.code === code))
+  );
+}
+
 // 프로필 색을 정하는 큰 역할. 첫 번째 세부 역할 기준, 없으면 대표 역할
-export function getPrimaryRoleKey(profile: Profile) {
+export function getPrimaryRoleKey(profile: Pick<Profile, 'roles' | 'primaryRoles'>) {
   const first = profile.roles[0];
   if (first) return getRoleKey(first.code);
   const code = profile.primaryRoles[0]?.code;
