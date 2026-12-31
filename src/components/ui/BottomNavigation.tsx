@@ -3,7 +3,7 @@ import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import bold from 'expo-symbols/androidWeights/bold';
 import semiBold from 'expo-symbols/androidWeights/semiBold';
 import { CirclesThreeIcon } from 'phosphor-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import {
   Image,
   Platform,
@@ -62,15 +62,18 @@ export type BottomNavigationProps = {
   value: string;
   onChange: (key: string) => void;
   style?: StyleProp<ViewStyle>;
+  // 탭 위치를 재야 할 때 탭 키별로 붙이는 ref (홈 첫 방문 안내가 탭을 짚을 때)
+  tabRefs?: Partial<Record<string, Ref<ComponentRef<typeof View>>>>;
 };
 
 type BottomNavigationTabProps = {
   item: BottomNavigationItem;
   selected: boolean;
   onPress: () => void;
+  tabRef?: Ref<ComponentRef<typeof View>>;
 };
 
-function BottomNavigationTab({ item, selected, onPress }: BottomNavigationTabProps) {
+function BottomNavigationTab({ item, selected, onPress, tabRef }: BottomNavigationTabProps) {
   const reduceMotion = useReducedMotion();
   const translateY = useSharedValue(0);
   const scale = useSharedValue(1);
@@ -105,65 +108,74 @@ function BottomNavigationTab({ item, selected, onPress }: BottomNavigationTabPro
   };
 
   return (
-    <Press
-      onPress={handlePress}
-      accessibilityRole="tab"
-      accessibilityLabel={`${item.label} 탭`}
-      accessibilityState={{ selected }}
-      scaleOnPress={false}
-      style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 3,
-      }}
-    >
-      <Animated.View
-        style={[
-          {
-            height: 28,
-            alignItems: 'center',
-            justifyContent: 'center',
-          },
-          animatedIconStyle,
-        ]}
-      >
-        {'phosphor' in icon ? (
-          <CirclesThreeIcon size={28} color={iconColor} weight="bold" />
-        ) : 'image' in icon ? (
-          <Image
-            source={icon.image}
-            accessible={false}
-            resizeMode="contain"
-            style={{ width: 29, height: 24, tintColor: iconColor }}
-          />
-        ) : (
-          <SymbolView
-            name={icon}
-            size={25}
-            tintColor={iconColor}
-            weight={{
-              ios: selected ? 'bold' : 'semibold',
-              android: selected ? bold : semiBold,
-            }}
-          />
-        )}
-      </Animated.View>
-      <Text
-        variant="badge"
-        color={selected ? 'brand' : 'textMuted'}
-        maxFontSizeMultiplier={1.5}
+    // 탭 위치를 잴 수 있게 감싸요 (Press는 ref를 받지 않아요)
+    <View ref={tabRef} collapsable={false} style={{ flex: 1 }}>
+      <Press
+        onPress={handlePress}
+        accessibilityRole="tab"
+        accessibilityLabel={`${item.label} 탭`}
+        accessibilityState={{ selected }}
+        scaleOnPress={false}
         style={{
-          fontWeight: selected ? typography.badge.fontWeight : typography.meta.fontWeight,
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 3,
         }}
       >
-        {item.label}
-      </Text>
-    </Press>
+        <Animated.View
+          style={[
+            {
+              height: 28,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            animatedIconStyle,
+          ]}
+        >
+          {'phosphor' in icon ? (
+            <CirclesThreeIcon size={28} color={iconColor} weight="bold" />
+          ) : 'image' in icon ? (
+            <Image
+              source={icon.image}
+              accessible={false}
+              resizeMode="contain"
+              style={{ width: 29, height: 24, tintColor: iconColor }}
+            />
+          ) : (
+            <SymbolView
+              name={icon}
+              size={25}
+              tintColor={iconColor}
+              weight={{
+                ios: selected ? 'bold' : 'semibold',
+                android: selected ? bold : semiBold,
+              }}
+            />
+          )}
+        </Animated.View>
+        <Text
+          variant="badge"
+          color={selected ? 'brand' : 'textMuted'}
+          maxFontSizeMultiplier={1.5}
+          style={{
+            fontWeight: selected ? typography.badge.fontWeight : typography.meta.fontWeight,
+          }}
+        >
+          {item.label}
+        </Text>
+      </Press>
+    </View>
   );
 }
 
-export function BottomNavigation({ items, value, onChange, style }: BottomNavigationProps) {
+export function BottomNavigation({
+  items,
+  value,
+  onChange,
+  style,
+  tabRefs,
+}: BottomNavigationProps) {
   const supportsLiquidGlass = Platform.OS === 'ios' && isGlassEffectAPIAvailable();
   const reduceMotion = useReducedMotion();
   const [tabsWidth, setTabsWidth] = useState(0);
@@ -369,6 +381,7 @@ export function BottomNavigation({ items, value, onChange, style }: BottomNaviga
               item={item}
               selected={item.key === value}
               onPress={() => handleTabPress(item, index)}
+              tabRef={tabRefs?.[item.key]}
             />
           ))}
         </View>

@@ -1,9 +1,20 @@
-import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader, Toast, type ToastProps } from '@/components/ui';
 import type { ActivityType, Contest } from '@/screens/contests/contest';
+// 저장소를 쓰는 훅까지 딸려 오지 않게 파일을 직접 불러요
+import { guideTargetRef } from '@/screens/home-guide/guideTargets';
+import { HomeGuide } from '@/screens/home-guide/HomeGuide';
 import { color, radius, space, text } from '@/theme';
 
 import { CategorySection } from './CategorySection';
@@ -47,6 +58,10 @@ type HomeScreenProps = {
   onOpenContestList: (activityType?: ActivityType) => void;
   onOpenOnboarding?: () => void;
   interestBanner?: InterestBannerState; // 없으면 배너를 숨겨요 (관심 분야가 있거나 아직 못 받았을 때)
+  // 첫 방문 안내. 이 기기에서 홈을 처음 볼 때 띄워요
+  guideVisible?: boolean;
+  onFinishGuide?: () => void;
+  onOpenGuide?: () => void; // 개발 중 안내를 다시 보는 버튼
 };
 
 export function HomeScreen({
@@ -70,8 +85,12 @@ export function HomeScreen({
   onOpenContestList,
   onOpenOnboarding,
   interestBanner,
+  guideVisible = false,
+  onFinishGuide,
+  onOpenGuide,
 }: HomeScreenProps) {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
   // 닫기를 누르면 앱을 다시 켤 때까지 숨겨요
   const [bannerClosed, setBannerClosed] = useState(false);
   const showBanner = interestBanner !== undefined && !bannerClosed;
@@ -87,19 +106,33 @@ export function HomeScreen({
           hasUnreadNotification={hasUnreadNotification}
         />
       </View>
-      {__DEV__ && onOpenOnboarding && (
+      {/* 개발 중에만 보이는 버튼: 온보딩, 첫 방문 안내 다시 보기 */}
+      {__DEV__ && (onOpenOnboarding || onOpenGuide) && (
         <View style={S.onboardingButtonRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="온보딩 화면 보기"
-            onPress={onOpenOnboarding}
-            style={({ pressed }) => [S.onboardingButton, pressed && S.onboardingButtonPressed]}
-          >
-            <Text style={S.onboardingButtonText}>온보딩 보기</Text>
-          </Pressable>
+          {onOpenGuide && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="첫 방문 안내 보기"
+              onPress={onOpenGuide}
+              style={({ pressed }) => [S.onboardingButton, pressed && S.onboardingButtonPressed]}
+            >
+              <Text style={S.onboardingButtonText}>안내 보기</Text>
+            </Pressable>
+          )}
+          {onOpenOnboarding && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="온보딩 화면 보기"
+              onPress={onOpenOnboarding}
+              style={({ pressed }) => [S.onboardingButton, pressed && S.onboardingButtonPressed]}
+            >
+              <Text style={S.onboardingButtonText}>온보딩 보기</Text>
+            </Pressable>
+          )}
         </View>
       )}
       <ScrollView
+        ref={scrollRef}
         testID="home-scroll"
         refreshControl={
           // 공모전 목록과 같은 파란 로딩 표시
@@ -112,16 +145,21 @@ export function HomeScreen({
         }
       >
         {/* 일주일 내 마감 공모전. 없으면 안내 카드를 보여줘요 */}
-        <DeadlineSection
-          contests={deadlineContests}
-          isError={deadlineError}
-          onRetry={onRetryDeadline}
-          onPressMore={onOpenClosingSoon}
-        />
-        <CategorySection
-          onPressAll={() => onOpenContestList()}
-          onPressCategory={onOpenContestList}
-        />
+        {/* 첫 방문 안내가 짚는 곳이라 위치를 잴 수 있게 감싸요 */}
+        <View ref={guideTargetRef('home.deadline')} collapsable={false}>
+          <DeadlineSection
+            contests={deadlineContests}
+            isError={deadlineError}
+            onRetry={onRetryDeadline}
+            onPressMore={onOpenClosingSoon}
+          />
+        </View>
+        <View ref={guideTargetRef('home.category')} collapsable={false}>
+          <CategorySection
+            onPressAll={() => onOpenContestList()}
+            onPressCategory={onOpenContestList}
+          />
+        </View>
         {interestBanner && !bannerClosed && (
           <InterestBanner
             options={interestBanner.options}
@@ -145,6 +183,13 @@ export function HomeScreen({
         />
       </ScrollView>
       {toast && <Toast {...toast} />}
+      {onFinishGuide && (
+        <HomeGuide
+          visible={guideVisible}
+          onFinish={onFinishGuide}
+          onStartTour={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}
+        />
+      )}
     </View>
   );
 }
@@ -152,7 +197,9 @@ export function HomeScreen({
 const S = StyleSheet.create({
   container: { flex: 1, backgroundColor: color.surface },
   onboardingButtonRow: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: space[2],
     paddingHorizontal: space[4],
   },
   onboardingButton: {
