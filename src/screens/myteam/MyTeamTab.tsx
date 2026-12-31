@@ -16,6 +16,8 @@ import { SelectedTeamDetail } from './SelectedTeamDetail';
 const EMPTY_ROLES = { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] };
 // 고른 팀 상세가 쓰는 쿼리 (받은 지원서, 팀원, 팀 정보)
 const SELECTED_TEAM_KEYS = new Set(['applications', 'members', 'detail']);
+// 탭을 자주 오가도 요청이 몰리지 않게, 받은 지 이 시간이 안 지났으면 다시 들어와도 받지 않아요
+export const FOCUS_REFRESH_INTERVAL_MS = 30 * 1000;
 
 export type MyTeamTabProps = {
   onBrowseContests: () => void;
@@ -58,8 +60,9 @@ export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
     return { isError: results.some((result) => result.isError) };
   }, [queryClient, refetchMyApplications, refetchMyTeams]);
 
-  // 탭은 다른 탭으로 가도 꺼지지 않아서, 다시 들어올 때마다 새로 받아요
+  // 탭은 다른 탭으로 가도 꺼지지 않아서, 다시 들어올 때 새로 받아요
   // 처음 열릴 때는 쿼리가 이미 받고 있어서 건너뛰어요
+  // 내 팀과 내 지원을 둘 다 받은 지 30초가 안 됐으면 건너뛰어요. 당겨서 새로고침은 언제나 받아요
   const focusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
@@ -67,8 +70,13 @@ export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
         focusedOnce.current = true;
         return;
       }
+      const lastUpdatedAt = Math.min(
+        queryClient.getQueryState(teamKeys.mine())?.dataUpdatedAt ?? 0,
+        queryClient.getQueryState(teamKeys.myApplications())?.dataUpdatedAt ?? 0,
+      );
+      if (Date.now() - lastUpdatedAt < FOCUS_REFRESH_INTERVAL_MS) return;
       void refresh();
-    }, [refresh]),
+    }, [queryClient, refresh]),
   );
 
   // 탭은 다른 탭으로 가도 꺼지지 않아서, 1분마다와 앱으로 돌아올 때 마감 여부를 다시 봐요

@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { MyTeamScreen } from '../MyTeamScreen';
@@ -70,6 +70,15 @@ describe('MyTeamScreen', () => {
 
     expect(view.getByText('지원 중인 팀이 없어요')).toBeTruthy();
     expect(view.queryByText('상세: 팀장팀')).toBeNull();
+  });
+
+  it('keeps the status bar space outside the scroll so the iOS spinner is not hidden', async () => {
+    const view = await render(screen([memberTeam]));
+    const scroll = view.getByTestId('my-team-scroll');
+
+    expect(StyleSheet.flatten(scroll.parent?.props.style)).toMatchObject({ paddingTop: 47 });
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingTop).toBeUndefined();
+    expect(scroll.props.refreshControl.props.progressViewOffset).toBeUndefined();
   });
 
   it('refreshes when pulled and tells when it fails', async () => {

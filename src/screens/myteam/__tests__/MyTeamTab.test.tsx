@@ -6,12 +6,16 @@ import { useCompetitionSchedules, type CompetitionSchedule } from '@/api';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import { useMyApplications, useMyTeams, type MyTeam } from '@/api/team';
 
-import { MyTeamTab } from '../MyTeamTab';
+import { FOCUS_REFRESH_INTERVAL_MS, MyTeamTab } from '../MyTeamTab';
 
 jest.mock('@/api', () => ({ useCompetitionSchedules: jest.fn() }));
 jest.mock('@/api/profile', () => ({ useAllProfileRoles: jest.fn(), useMyProfile: jest.fn() }));
 jest.mock('@/api/team', () => ({
-  teamKeys: { all: ['team'] },
+  teamKeys: {
+    all: ['team'],
+    mine: () => ['team', 'mine'],
+    myApplications: () => ['team', 'myApplications'],
+  },
   useMyApplications: jest.fn(),
   useMyTeams: jest.fn(),
 }));
@@ -144,6 +148,33 @@ describe('MyTeamTab', () => {
       focusCallback?.();
     });
 
+    expect(refetchMyTeams).toHaveBeenCalledTimes(1);
+    expect(refetchMyApplications).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips refetching on focus when both lists were fetched less than 30 seconds ago', async () => {
+    setLists([team(1, 10, '진행팀')]);
+    setSchedules([[10, OPEN]], true);
+    await render(screen());
+
+    // 내 팀은 방금, 내 지원은 30초 전보다 조금 덜 됐을 때 받았어요
+    const now = Date.now();
+    queryClient.setQueryData(['team', 'mine'], [], { updatedAt: now });
+    queryClient.setQueryData(['team', 'myApplications'], [], {
+      updatedAt: now - FOCUS_REFRESH_INTERVAL_MS + 5000,
+    });
+    await act(async () => {
+      focusCallback?.();
+    });
+    expect(refetchMyTeams).not.toHaveBeenCalled();
+
+    // 둘 중 하나라도 30초가 지났으면 다시 받아요
+    queryClient.setQueryData(['team', 'myApplications'], [], {
+      updatedAt: now - FOCUS_REFRESH_INTERVAL_MS - 1,
+    });
+    await act(async () => {
+      focusCallback?.();
+    });
     expect(refetchMyTeams).toHaveBeenCalledTimes(1);
     expect(refetchMyApplications).toHaveBeenCalledTimes(1);
   });

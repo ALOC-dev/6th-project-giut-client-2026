@@ -85,11 +85,13 @@ export function MyTeamScreen({
   }
 
   return (
-    <View style={styles.screen}>
+    // 상태바 여백은 스크롤 바깥에 둬요. 스크롤 안에 두면 iOS의 새로고침 표시가 상태바 뒤에서 나와 가려져요
+    // (홈 탭과 같은 구조예요. progressViewOffset은 Android에만 적용돼요)
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScrollView
         testID="my-team-scroll"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
+        contentContainerStyle={styles.content}
         refreshControl={
           // 다른 탭과 같은 파란 로딩 표시
           <RefreshControl
@@ -97,7 +99,6 @@ export function MyTeamScreen({
             onRefresh={handleRefresh}
             tintColor={color.brand}
             colors={[color.brand]}
-            progressViewOffset={insets.top}
           />
         }
       >
