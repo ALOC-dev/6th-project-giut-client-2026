@@ -1,14 +1,15 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { getApiErrorMessage, getApiErrorStatus } from '@/api/errors';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
-import { useApplyTeam, useTeamDetail } from '@/api/team';
+import { useApplyTeam, useMyApplications, useMyTeams, useTeamDetail } from '@/api/team';
 import { ErrorView, LoadingView, Press, Text } from '@/components/ui';
 import { toRoleLookup } from '@/screens/contest-detail';
 import {
   canApplyTeam,
+  hasPendingApplication,
   TeamApplyScreen,
   toApplyQuestions,
   toApplyTeam,
@@ -40,6 +41,26 @@ export default function TeamApplyRoute() {
   const myProfile = useMyProfile();
   const myUserId = myProfile.data?.profile?.userId ?? null;
   const { mutateAsync: applyTeam } = useApplyTeam();
+  const myTeams = useMyTeams();
+  const myApplications = useMyApplications();
+
+  // 이미 지원했거나 참여 중인 팀이면 지원서를 다 쓰기 전에 알려줘요 (서버는 제출할 때 409로 막아요)
+  // 들어올 때 한 번만 봐요. 제출하면 내 지원 목록을 다시 받아 대기 중 지원이 생기는데,
+  // 그때 완료 화면이 '이미 지원한 팀' 안내로 바뀌면 안 돼요
+  // 목록을 못 받으면 막지 않고, 제출할 때 서버 안내를 보여줘요
+  const [entry, setEntry] = useState<'joined' | 'applied' | 'open'>();
+  const entryKnown =
+    (myTeams.data !== undefined || myTeams.isError) &&
+    (myApplications.data !== undefined || myApplications.isError);
+  if (entry === undefined && validId && entryKnown) {
+    setEntry(
+      myTeams.data?.some((myTeam) => myTeam.teamId === teamId)
+        ? 'joined'
+        : hasPendingApplication(myApplications.data ?? [], teamId)
+          ? 'applied'
+          : 'open',
+    );
+  }
 
   const prepared = useMemo(() => {
     if (!detail.data || !roles.data) return null;
@@ -60,7 +81,7 @@ export default function TeamApplyRoute() {
     );
   }
 
-  if (!prepared || myProfile.isPending) {
+  if (!prepared || myProfile.isPending || entry === undefined) {
     if (!detail.isError && !roles.isError) {
       return <LoadingView accessibilityLabel="팀 지원 준비 중" />;
     }
@@ -79,6 +100,24 @@ export default function TeamApplyRoute() {
   if (myUserId !== null && detail.data?.leaderUserId === myUserId) {
     return (
       <ApplyUnavailable title="내가 만든 팀이에요." body="내가 팀장인 팀에는 지원할 수 없어요." />
+    );
+  }
+
+  if (entry === 'joined') {
+    return (
+      <ApplyUnavailable
+        title="이미 참여 중인 팀이에요."
+        body="내 팀에서 팀 소식을 확인해 주세요."
+      />
+    );
+  }
+
+  if (entry === 'applied') {
+    return (
+      <ApplyUnavailable
+        title="이미 지원한 팀이에요."
+        body="지원 결과는 내 팀에서 확인할 수 있어요."
+      />
     );
   }
 
@@ -105,7 +144,8 @@ export default function TeamApplyRoute() {
           await applyTeam({ teamId, request: toApplyTeamRequest(draft, team, questions) });
         }}
         getSubmitErrorMessage={getApplyTeamErrorMessage}
-        onDone={() => router.replace('/team')}
+        // 지원 화면과 팀 상세를 닫고 아래에 깔린 탭으로 돌아가요 (replace는 탭 화면을 하나 더 쌓아요)
+        onDone={() => router.dismissTo('/team')}
       />
     </>
   );

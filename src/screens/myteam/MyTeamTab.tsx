@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useCompetitionSchedules } from '@/api';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
-import { useMyApplications, useMyTeams } from '@/api/team';
+import { teamKeys, useMyApplications, useMyTeams } from '@/api/team';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { toRoleLookup } from '@/screens/contest-detail/recruitingTeam';
@@ -12,6 +14,8 @@ import { isCompetitionOver, toMyTeamCompetitionIds, toMyTeamList } from './myTea
 import { SelectedTeamDetail } from './SelectedTeamDetail';
 
 const EMPTY_ROLES = { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] };
+// 고른 팀 상세가 쓰는 쿼리 (받은 지원서, 팀원, 팀 정보)
+const SELECTED_TEAM_KEYS = new Set(['applications', 'members', 'detail']);
 
 export type MyTeamTabProps = {
   onBrowseContests: () => void;
@@ -26,6 +30,42 @@ export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
   const myProfile = useMyProfile();
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
+  const queryClient = useQueryClient();
+  const { refetch: refetchMyTeams } = myTeams;
+  const { refetch: refetchMyApplications } = myApplications;
+
+  // 새 지원자나 내 지원 결과처럼 다른 사람이 바꾼 내용은 이 기기에서 알 수 없어서, 다시 받아야 보여요
+  // 띄워 둔 화면의 내 팀, 내 지원, 고른 팀 상세(지원서, 팀원)를 함께 다시 받아요
+  const refresh = useCallback(async () => {
+    const results = await Promise.all([
+      refetchMyTeams(),
+      refetchMyApplications(),
+      queryClient
+        .refetchQueries({
+          type: 'active',
+          predicate: ({ queryKey }) =>
+            queryKey[0] === teamKeys.all[0] && SELECTED_TEAM_KEYS.has(String(queryKey[1])),
+        })
+        .then(
+          () => ({ isError: false }),
+          () => ({ isError: true }),
+        ),
+    ]);
+    return { isError: results.some((result) => result.isError) };
+  }, [queryClient, refetchMyApplications, refetchMyTeams]);
+
+  // 탭은 다른 탭으로 가도 꺼지지 않아서, 다시 들어올 때마다 새로 받아요
+  // 처음 열릴 때는 쿼리가 이미 받고 있어서 건너뛰어요
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!focusedOnce.current) {
+        focusedOnce.current = true;
+        return;
+      }
+      void refresh();
+    }, [refresh]),
+  );
 
   // 탭은 다른 탭으로 가도 꺼지지 않아서, 1분마다와 앱으로 돌아올 때 마감 여부를 다시 봐요
   const now = useNow().getTime();
@@ -76,6 +116,7 @@ export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
     <MyTeamScreen
       teams={teams}
       onBrowseContests={onBrowseContests}
+      onRefresh={refresh}
       renderDetail={(team, showToast) => (
         <SelectedTeamDetail
           key={team.id}

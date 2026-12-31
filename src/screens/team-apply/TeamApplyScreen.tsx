@@ -183,7 +183,7 @@ export function TeamApplyScreen({
   }, []);
 
   const ctaLabel = completed
-    ? '돌아가기'
+    ? '내 팀 페이지로 가기'
     : step === 1
       ? api.slot
         ? `${api.slot.label}로 지원하기`

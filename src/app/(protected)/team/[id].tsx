@@ -9,12 +9,14 @@ import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import {
   useCloseTeam,
   useLeaveTeam,
+  useMyApplications,
   useSetTeamScrap,
   useTeamDetail,
   useTeamMembers,
 } from '@/api/team';
 import { useToast } from '@/components/ui';
 import { toRecruitingTeam, toRoleLookup } from '@/screens/contest-detail';
+import { hasPendingApplication } from '@/screens/team-apply';
 import {
   TeamBottomBar,
   TeamDetailErrorScreen,
@@ -41,6 +43,8 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
   const queryClient = useQueryClient();
   const detail = useTeamDetail(teamId);
   const members = useTeamMembers(teamId);
+  // 이미 지원한 팀이면 지원하기 버튼을 막아요. 목록을 받기 전이나 못 받으면 막지 않아요
+  const myApplications = useMyApplications();
   // 역할 이름을 못 받아도 팀은 보여줘요 (역할 코드가 그대로 보여요)
   const roles = useAllProfileRoles();
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
@@ -175,6 +179,7 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
       <TeamBottomBar
         viewer="other"
         closed={team.closed}
+        applied={hasPendingApplication(myApplications.data ?? [], teamId)}
         onPressInquiry={showComingSoon}
         onPressApply={() =>
           router.push({ pathname: '/team/[id]/apply', params: { id: String(teamId) } })

@@ -3,6 +3,7 @@ import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
 
 import {
   canApplyTeam,
+  hasPendingApplication,
   toApplyQuestions,
   toApplyTeam,
   toApplyTeamRequest,
@@ -119,6 +120,19 @@ describe('canApplyTeam', () => {
     expect(canApplyTeam(detail, team)).toBe(true);
     expect(canApplyTeam({ ...detail, status: 'CLOSED' }, team)).toBe(false);
     expect(canApplyTeam(detail, full)).toBe(false);
+  });
+});
+
+describe('hasPendingApplication', () => {
+  it('finds only a waiting application to the same team', () => {
+    const applications = [
+      { teamId: 7, status: 'REJECTED' as const },
+      { teamId: 8, status: 'PENDING' as const },
+    ];
+
+    expect(hasPendingApplication(applications, 7)).toBe(false);
+    expect(hasPendingApplication(applications, 8)).toBe(true);
+    expect(hasPendingApplication([], 8)).toBe(false);
   });
 });
 

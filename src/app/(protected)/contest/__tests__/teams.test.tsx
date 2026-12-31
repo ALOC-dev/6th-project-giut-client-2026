@@ -66,9 +66,11 @@ const pagesOf = (overrides: Partial<PagesState> = {}): PagesState => ({
 let mockPages = pagesOf();
 const mockUsePages = jest.fn((_competitionId: number) => mockPages);
 const mockSetScrap = jest.fn<Promise<boolean>, [unknown]>();
+let mockMyApplications: { teamId: number; status: string }[] | undefined = [];
 jest.mock('@/api/team', () => ({
   useCompetitionTeamPages: (competitionId: number) => mockUsePages(competitionId),
   useSetTeamScrap: () => ({ mutateAsync: mockSetScrap }),
+  useMyApplications: () => ({ data: mockMyApplications }),
 }));
 jest.mock('@/api/profile', () => ({
   useAllProfileRoles: () => ({ data: undefined, isError: true }),
@@ -92,6 +94,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockPages = pagesOf();
   mockParams = { id: '3', title: '기웃 해커톤' };
+  mockMyApplications = [];
 });
 
 describe('RecruitingTeamsRoute', () => {
@@ -130,6 +133,26 @@ describe('RecruitingTeamsRoute', () => {
       pathname: '/team/create',
       params: { contestId: '3' },
     });
+  });
+
+  it('marks a team I applied to and does not open the application again', async () => {
+    mockMyApplications = [
+      { teamId: 1, status: 'PENDING' },
+      { teamId: 3, status: 'REJECTED' },
+    ];
+    const { getByLabelText, queryByLabelText } = await screen();
+
+    expect(queryByLabelText('팀 1 지원하기')).toBeNull();
+    const applied = getByLabelText('팀 1 지원 완료');
+    expect(applied.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(applied);
+    expect(mockPush).not.toHaveBeenCalledWith({
+      pathname: '/team/[id]/apply',
+      params: { id: '1' },
+    });
+
+    // 거절된 지원은 다시 지원할 수 있어요
+    expect(getByLabelText('팀 3 지원하기')).toBeTruthy();
   });
 
   it('does not let a leader apply to their own team', async () => {

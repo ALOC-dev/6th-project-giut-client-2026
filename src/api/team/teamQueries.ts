@@ -229,10 +229,11 @@ export function useMyTeams() {
   });
 }
 
-export function useMyApplications() {
+export function useMyApplications({ enabled = true }: QueryOptions = {}) {
   return useQuery({
     queryKey: teamKeys.myApplications(),
     queryFn: ({ signal }) => getMyApplications(signal),
+    enabled,
   });
 }
 
@@ -382,6 +383,8 @@ export function useDecideApplication() {
       if (decision === 'approve') {
         void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
         void queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) });
+        // 공모전 상세와 모집 중인 팀 목록의 인원 수도 바뀌어요
+        void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
       }
     },
     onError: (error) => {
@@ -449,6 +452,8 @@ export function useAcceptTeamInvite() {
       // 공모전 팀 목록의 인원 수와, 같은 팀에 넣어 둔 지원서의 '지원 중' 표시도 바뀌어요
       void queryClient.invalidateQueries({ queryKey: teamKeys.competitionLists() });
       void queryClient.invalidateQueries({ queryKey: teamKeys.myApplications() });
+      // 마이페이지의 협업 횟수도 하나 늘어요 (팀 만들기와 같아요)
+      void queryClient.invalidateQueries({ queryKey: profileKeys.me() });
     },
   });
 }

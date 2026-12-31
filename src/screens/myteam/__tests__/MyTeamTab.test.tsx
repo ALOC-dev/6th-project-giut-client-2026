@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -9,7 +10,20 @@ import { MyTeamTab } from '../MyTeamTab';
 
 jest.mock('@/api', () => ({ useCompetitionSchedules: jest.fn() }));
 jest.mock('@/api/profile', () => ({ useAllProfileRoles: jest.fn(), useMyProfile: jest.fn() }));
-jest.mock('@/api/team', () => ({ useMyApplications: jest.fn(), useMyTeams: jest.fn() }));
+jest.mock('@/api/team', () => ({
+  teamKeys: { all: ['team'] },
+  useMyApplications: jest.fn(),
+  useMyTeams: jest.fn(),
+}));
+// 탭에 다시 들어온 것처럼 포커스 콜백을 직접 불러요
+let focusCallback: (() => void) | undefined;
+jest.mock('expo-router', () => ({
+  useFocusEffect: (callback: () => void) => {
+    focusCallback = callback;
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    useEffect(() => callback(), [callback]);
+  },
+}));
 jest.mock('../SelectedTeamDetail', () => ({
   SelectedTeamDetail: ({ team }: { team: { name: string } }) => {
     const { Text: MockText } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -43,8 +57,13 @@ const team = (teamId: number, competitionId: number, name: string): MyTeam => ({
 const OPEN = { found: true as const, applicationEndAt: '2999-01-01T00:00:00Z' };
 const OVER = { found: true as const, applicationEndAt: '2000-01-01T00:00:00Z' };
 
+const refetchMyTeams = jest.fn(async () => ({ isError: false }));
+const refetchMyApplications = jest.fn(async () => ({ isError: false }));
+
 function setLists(teams: MyTeam[]) {
-  jest.mocked(useMyTeams).mockReturnValue({ data: teams, isError: false } as never);
+  jest
+    .mocked(useMyTeams)
+    .mockReturnValue({ data: teams, isError: false, refetch: refetchMyTeams } as never);
 }
 
 type ScheduleWithoutId = { found: true; applicationEndAt: string | null } | { found: false };
@@ -61,14 +80,22 @@ function setSchedules(entries: [number, ScheduleWithoutId][], settled: boolean) 
   jest.mocked(useCompetitionSchedules).mockReturnValue({ schedules, settled });
 }
 
+const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+
 const screen = () => (
-  <SafeAreaProvider initialMetrics={SAFE_AREA}>
-    <MyTeamTab onBrowseContests={jest.fn()} onOpenTeam={jest.fn()} />
-  </SafeAreaProvider>
+  <QueryClientProvider client={queryClient}>
+    <SafeAreaProvider initialMetrics={SAFE_AREA}>
+      <MyTeamTab onBrowseContests={jest.fn()} onOpenTeam={jest.fn()} />
+    </SafeAreaProvider>
+  </QueryClientProvider>
 );
 
 beforeEach(() => {
-  jest.mocked(useMyApplications).mockReturnValue({ data: [], isError: false } as never);
+  jest.clearAllMocks();
+  focusCallback = undefined;
+  jest
+    .mocked(useMyApplications)
+    .mockReturnValue({ data: [], isError: false, refetch: refetchMyApplications } as never);
   jest.mocked(useAllProfileRoles).mockReturnValue({
     data: { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] },
     isError: false,
@@ -78,6 +105,23 @@ beforeEach(() => {
 });
 
 describe('MyTeamTab', () => {
+  it('refetches my teams and applications when the tab is focused again', async () => {
+    setLists([team(1, 10, '진행팀')]);
+    setSchedules([[10, OPEN]], true);
+    await render(screen());
+
+    // 처음 열릴 때는 쿼리가 이미 받고 있어서 다시 받지 않아요
+    expect(refetchMyTeams).not.toHaveBeenCalled();
+    expect(refetchMyApplications).not.toHaveBeenCalled();
+
+    await act(async () => {
+      focusCallback?.();
+    });
+
+    expect(refetchMyTeams).toHaveBeenCalledTimes(1);
+    expect(refetchMyApplications).toHaveBeenCalledTimes(1);
+  });
+
   it('waits for the deadlines on the first load, then hides finished competitions', async () => {
     setLists([team(1, 10, '진행팀'), team(2, 20, '지난팀')]);
     setSchedules([], false);

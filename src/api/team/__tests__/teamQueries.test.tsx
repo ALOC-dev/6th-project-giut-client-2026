@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { profileKeys } from '../../profile/profileQueries';
 
 import {
+  acceptTeamInvite,
   approveApplication,
   cancelApplication,
   closeTeam,
@@ -20,6 +21,7 @@ import {
 } from '../teamApi';
 import {
   teamKeys,
+  useAcceptTeamInvite,
   useCancelApplication,
   useCloseTeam,
   useCompetitionTeamPages,
@@ -38,6 +40,7 @@ import {
 import type { TeamDetail, TeamPage, TeamSummary } from '../types';
 
 jest.mock('../teamApi', () => ({
+  acceptTeamInvite: jest.fn(),
   approveApplication: jest.fn(),
   cancelApplication: jest.fn(),
   closeTeam: jest.fn(),
@@ -406,6 +409,43 @@ describe('useDecideApplication', () => {
     });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.mine() });
+  });
+
+  it('refreshes the member count on contest team lists after approving', async () => {
+    mockedApproveApplication.mockResolvedValue(undefined);
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useDecideApplication(), { wrapper });
+    await act(async () => {
+      result.current.mutate({
+        teamId: 7,
+        applicationId: 3,
+        roleCode: 'BACKEND_DEVELOPER',
+        decision: 'approve',
+      });
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.competitionLists() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.members(7) });
+  });
+});
+
+describe('useAcceptTeamInvite', () => {
+  it('refreshes my profile so the collaboration count goes up', async () => {
+    (acceptTeamInvite as jest.Mock).mockResolvedValue({ teamId: 7 });
+    const { queryClient, wrapper } = createWrapper();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = await renderHook(() => useAcceptTeamInvite(), { wrapper });
+    await act(async () => {
+      result.current.mutate({ teamId: 7, token: 'token' });
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: profileKeys.me() });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: teamKeys.mine() });
   });
 });

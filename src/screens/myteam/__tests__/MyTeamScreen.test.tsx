@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -30,12 +30,16 @@ const memberTeam = team({ id: '2', teamId: 2, name: '팀원팀' });
 const leaderTeam = (newCount?: number) =>
   team({ id: '1', teamId: 1, kind: 'leader', role: '팀장', name: '팀장팀', newCount });
 
-const screen = (teams: Team[]) => (
+const screen = (
+  teams: Team[],
+  onRefresh: () => Promise<{ isError: boolean }> = async () => ({ isError: false }),
+) => (
   <SafeAreaProvider initialMetrics={SAFE_AREA}>
     <MyTeamScreen
       teams={teams}
       onBrowseContests={jest.fn()}
       renderDetail={(selected) => <Text>{`상세: ${selected.name}`}</Text>}
+      onRefresh={onRefresh}
     />
   </SafeAreaProvider>
 );
@@ -66,5 +70,19 @@ describe('MyTeamScreen', () => {
 
     expect(view.getByText('지원 중인 팀이 없어요')).toBeTruthy();
     expect(view.queryByText('상세: 팀장팀')).toBeNull();
+  });
+
+  it('refreshes when pulled and tells when it fails', async () => {
+    const onRefresh = jest.fn(async () => ({ isError: true }));
+    const view = await render(screen([memberTeam], onRefresh));
+
+    // 테스트 환경의 RefreshControl은 속성을 그리지 않아서, 스크롤에 넘긴 요소의 속성을 봐요
+    const refreshControl = view.getByTestId('my-team-scroll').props.refreshControl;
+    await act(async () => {
+      refreshControl.props.onRefresh();
+    });
+
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(view.getByText('새로고침하지 못했어요.')).toBeTruthy();
   });
 });
