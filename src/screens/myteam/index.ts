@@ -7,8 +7,7 @@ export {
   toApplicants,
   toApplicationCard,
   toMembers,
-  isCompetitionOver,
-  toMyTeamCompetitionIds,
+  isApplicationClosed,
   toMyTeamList,
 } from './myTeamModel';
 export type {

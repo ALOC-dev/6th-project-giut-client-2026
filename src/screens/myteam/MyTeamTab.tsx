@@ -1,8 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
-import { useCompetitionSchedules } from '@/api';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import { teamKeys, useMyApplications, useMyTeams } from '@/api/team';
 import { ErrorView, LoadingView } from '@/components/ui';
@@ -10,7 +9,7 @@ import { useNow } from '@/hooks/useNow';
 import { toRoleLookup } from '@/screens/contest-detail/recruitingTeam';
 
 import { MyTeamScreen } from './MyTeamScreen';
-import { isCompetitionOver, toMyTeamCompetitionIds, toMyTeamList } from './myTeamModel';
+import { toMyTeamList } from './myTeamModel';
 import { SelectedTeamDetail } from './SelectedTeamDetail';
 
 const EMPTY_ROLES = { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] };
@@ -81,30 +80,11 @@ export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
 
   // 탭은 다른 탭으로 가도 꺼지지 않아서, 1분마다와 앱으로 돌아올 때 마감 여부를 다시 봐요
   const now = useNow().getTime();
-  // 접수가 끝난 공모전의 팀은 숨겨요. 내 팀 목록에는 마감일이 없어서 공모전마다 따로 받아요.
-  const competitionIds = useMemo(
-    () =>
-      myTeams.data && myApplications.data
-        ? toMyTeamCompetitionIds(myTeams.data, myApplications.data)
-        : [],
-    [myTeams.data, myApplications.data],
-  );
-  const competitionSchedules = useCompetitionSchedules(competitionIds);
-  const { schedules, settled: schedulesSettled } = competitionSchedules;
-  // 마감일은 처음 한 번만 기다려요. 그 뒤에 공모전이 새로 생겨도 화면을 로딩으로 바꾸지 않고,
-  // 마감일을 받는 대로 지난 팀만 빼요. (보던 팀 상세나 열린 창이 닫히지 않게)
-  const [schedulesReady, setSchedulesReady] = useState(false);
-  // 내 팀 목록을 받기 전에는 공모전이 0개라 '다 받음'으로 보이므로, 목록을 받은 뒤에만 표시해요
-  const listsLoaded = Boolean(myTeams.data && myApplications.data);
-  if (listsLoaded && schedulesSettled && !schedulesReady) setSchedulesReady(true);
-
+  // 접수가 끝난 공모전의 팀은 숨겨요. 마감 시각은 내 팀·내 지원 목록에 같이 와요
   const teams = useMemo(() => {
-    if (!myTeams.data || !myApplications.data || !schedulesReady) return null;
-    const overIds = new Set(
-      competitionIds.filter((id) => isCompetitionOver(schedules.get(id), now)),
-    );
-    return toMyTeamList(myTeams.data, myApplications.data, overIds);
-  }, [myTeams.data, myApplications.data, schedulesReady, competitionIds, schedules, now]);
+    if (!myTeams.data || !myApplications.data) return null;
+    return toMyTeamList(myTeams.data, myApplications.data, now);
+  }, [myTeams.data, myApplications.data, now]);
 
   if (!teams || waitingRoles) {
     if (!myTeams.isError && !myApplications.isError) {

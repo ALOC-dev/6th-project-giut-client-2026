@@ -24,15 +24,6 @@ jest.mock('@/components/ui/BottomSheet', () => ({
 }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 jest.mock('@/hooks/useNow', () => ({ useNow: () => new Date('2026-12-30T00:00:00+09:00') }));
-jest.mock('@/api', () => ({
-  useCompetitionSchedules: () => ({
-    schedules: new Map([
-      [10, { competitionId: 10, found: true, applicationEndAt: '2027-01-31T00:00:00' }],
-      [20, { competitionId: 20, found: true, applicationEndAt: '2026-12-01T00:00:00' }],
-    ]),
-    settled: true,
-  }),
-}));
 jest.mock('@/api/profile', () => ({
   useAllProfileRoles: () => ({
     data: {
@@ -57,6 +48,7 @@ const team = (overrides: Partial<MyTeam>): MyTeam => ({
   myRole: 'LEADER',
   myRoleCode: null,
   competitionTitle: '공모전',
+  competitionApplicationEndAt: '2027-01-31T00:00:00',
   pendingApplicationCount: 0,
   ...overrides,
 });
@@ -96,7 +88,12 @@ beforeEach(() => {
   mockSend.mockReset();
   mockTeams = [
     team({ teamId: 1, name: '기웃 팀' }),
-    team({ teamId: 2, name: '마감 팀', competitionId: 20 }),
+    team({
+      teamId: 2,
+      name: '마감 팀',
+      competitionId: 20,
+      competitionApplicationEndAt: '2026-12-01T00:00:00',
+    }),
     team({ teamId: 3, name: '참여 팀', myRole: 'MEMBER' }),
   ];
 });
