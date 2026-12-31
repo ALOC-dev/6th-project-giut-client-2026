@@ -19,17 +19,26 @@ import {
 
 export type MyTeamScreenProps = {
   teams: Team[];
+  focusTeamId?: string; // 이 팀을 열어요 (알림에서 들어올 때)
+  focusKey?: string; // 바뀔 때마다 focusTeamId를 다시 열어요
   onBrowseContests: () => void;
   renderDetail: (team: Team, showToast: (message: string) => void) => ReactNode;
 };
 
-export function MyTeamScreen({ teams, onBrowseContests, renderDetail }: MyTeamScreenProps) {
+export function MyTeamScreen({
+  teams,
+  focusTeamId,
+  focusKey,
+  onBrowseContests,
+  renderDetail,
+}: MyTeamScreenProps) {
   const insets = useSafeAreaInsets();
   const { enter } = useMotion();
   const toast = useToast();
   const [filter, setFilter] = useState<TeamFilter>('all');
   const [showAll, setShowAll] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [appliedFocusKey, setAppliedFocusKey] = useState<string | undefined>(undefined);
 
   const activeTeams = useMemo(() => teams.filter((team) => team.kind !== 'ended'), [teams]);
   const filteredTeams = useMemo(
@@ -40,12 +49,24 @@ export function MyTeamScreen({ teams, onBrowseContests, renderDetail }: MyTeamSc
     [activeTeams, filter],
   );
 
+  // 알림에서 들어오면 그 팀을 골라요. 필터에 가려져 있으면 전체로 바꿔요 (없는 팀이면 그대로 둬요)
+  const focusing = focusKey !== undefined && focusKey !== appliedFocusKey;
+  if (focusing) {
+    setAppliedFocusKey(focusKey);
+    const focused = activeTeams.find((team) => team.id === focusTeamId && team.kind !== 'pending');
+    if (focused) {
+      setSelectedId(focused.id);
+      if (!matchesTeamFilter(focused, filter)) setFilter('all');
+    }
+  }
+
   const visibleTeams = showAll ? filteredTeams : filteredTeams.slice(0, VISIBLE_TEAM_LIMIT);
   const resolvedSelectedId = filteredTeams.some((team) => team.id === selectedId)
     ? selectedId
     : filteredTeams[0]?.id;
   // 자동으로 고른 팀도 기억해 둬요. 지원자를 처리해 순서가 바뀌어도 보던 팀이 그대로 남아요.
-  if (resolvedSelectedId !== undefined && resolvedSelectedId !== selectedId) {
+  // 알림의 팀을 고르는 중이면 그 값이 다음 그리기에 들어오니 덮어쓰지 않아요
+  if (!focusing && resolvedSelectedId !== undefined && resolvedSelectedId !== selectedId) {
     setSelectedId(resolvedSelectedId);
   }
   const selectedTeam = activeTeams.find((team) => team.id === resolvedSelectedId);

@@ -30,10 +30,12 @@ const memberTeam = team({ id: '2', teamId: 2, name: '팀원팀' });
 const leaderTeam = (newCount?: number) =>
   team({ id: '1', teamId: 1, kind: 'leader', role: '팀장', name: '팀장팀', newCount });
 
-const screen = (teams: Team[]) => (
+const screen = (teams: Team[], focus?: { teamId?: string; key?: string }) => (
   <SafeAreaProvider initialMetrics={SAFE_AREA}>
     <MyTeamScreen
       teams={teams}
+      focusTeamId={focus?.teamId}
+      focusKey={focus?.key}
       onBrowseContests={jest.fn()}
       renderDetail={(selected) => <Text>{`상세: ${selected.name}`}</Text>}
     />
@@ -66,5 +68,43 @@ describe('MyTeamScreen', () => {
 
     expect(view.getByText('지원 중인 팀이 없어요')).toBeTruthy();
     expect(view.queryByText('상세: 팀장팀')).toBeNull();
+  });
+
+  describe('opening a team from a notification', () => {
+    it('opens that team instead of the first one', async () => {
+      const view = await render(screen([memberTeam, leaderTeam(1)], { teamId: '2', key: 'a' }));
+
+      expect(view.getByText('상세: 팀원팀')).toBeTruthy();
+    });
+
+    it('opens it again each time the notification is pressed', async () => {
+      const view = await render(screen([memberTeam, leaderTeam(1)], { teamId: '1', key: 'a' }));
+      await fireEvent.press(view.getByText('팀원팀'));
+      expect(view.getByText('상세: 팀원팀')).toBeTruthy();
+
+      // 같은 키면 다시 바꾸지 않아요 (사용자가 고른 팀을 지켜요)
+      await view.rerender(screen([memberTeam, leaderTeam(1)], { teamId: '1', key: 'a' }));
+      expect(view.getByText('상세: 팀원팀')).toBeTruthy();
+
+      await view.rerender(screen([memberTeam, leaderTeam(1)], { teamId: '1', key: 'b' }));
+      expect(view.getByText('상세: 팀장팀')).toBeTruthy();
+    });
+
+    it('clears a filter that hides the team', async () => {
+      const view = await render(screen([memberTeam, leaderTeam(1)]));
+      await fireEvent.press(view.getByLabelText('팀 필터, 현재 전체'));
+      await fireEvent.press(view.getByText('지원 중인 팀'));
+      expect(view.queryByText('상세: 팀장팀')).toBeNull();
+
+      await view.rerender(screen([memberTeam, leaderTeam(1)], { teamId: '1', key: 'a' }));
+
+      expect(view.getByText('상세: 팀장팀')).toBeTruthy();
+    });
+
+    it('keeps the usual team for a team that is not in my list', async () => {
+      const view = await render(screen([memberTeam, leaderTeam(1)], { teamId: '99', key: 'a' }));
+
+      expect(view.getByText('상세: 팀장팀')).toBeTruthy();
+    });
   });
 });

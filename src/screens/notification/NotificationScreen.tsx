@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, SectionList, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
-import { ErrorView, LoadingView, Press, Text } from '@/components/ui';
+import { ErrorView, LoadingView, Press, Text, Toast, type ToastProps } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { color } from '@/theme';
 
@@ -14,11 +14,16 @@ import {
   type AppNotification,
   type NotificationTab,
 } from './notification';
-import { NotificationItem, type NotificationAnswer } from './NotificationItem';
+import {
+  NotificationItem,
+  type NotificationAnswer,
+  type NotificationResult,
+} from './NotificationItem';
 import { S } from './NotificationScreen.styles';
 import { NotificationTabs } from './NotificationTabs';
 
-export type NotificationAnswers = Readonly<Record<number, NotificationAnswer>>;
+// 답을 마친 알림. UNAVAILABLE은 이미 처리됐거나 처리할 수 없어서 버튼을 숨긴 알림이에요
+export type NotificationAnswers = Readonly<Record<number, NotificationResult>>;
 
 type NotificationScreenProps = {
   notifications: AppNotification[] | undefined; // 받은 페이지를 이어 붙인 최신순 목록. 아직 못 받았으면 undefined
@@ -34,6 +39,7 @@ type NotificationScreenProps = {
   answers?: NotificationAnswers; // 수락/거절을 마친 알림
   onPressNotification?: (notification: AppNotification) => void;
   onRespond?: (notification: AppNotification, answer: NotificationAnswer) => void;
+  toast?: ToastProps;
 };
 
 const NO_ANSWERS: NotificationAnswers = {};
@@ -58,6 +64,7 @@ export function NotificationScreen({
   answers = NO_ANSWERS,
   onPressNotification,
   onRespond,
+  toast,
 }: NotificationScreenProps) {
   const [tab, setTab] = useState<NotificationTab>('ALL');
   // '5분 전' 같은 시간과 오늘/어제 묶음을 1분마다 새로 그려요
@@ -135,6 +142,7 @@ export function NotificationScreen({
               notification={item}
               now={now}
               responded={item.id in answers}
+              result={answers[item.id]}
               onPress={onPressNotification}
               onRespond={onRespond}
             />
@@ -168,6 +176,7 @@ export function NotificationScreen({
           onEndReachedThreshold={0.5}
         />
       )}
+      {toast && <Toast {...toast} />}
     </View>
   );
 }
