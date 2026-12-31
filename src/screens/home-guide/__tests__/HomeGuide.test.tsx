@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { measureGuideTarget, type GuideTargetKey } from '../guideTargets';
@@ -93,5 +93,44 @@ describe('HomeGuide', () => {
     await fireEvent.press(screen.getByLabelText('둘러보기'));
 
     await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1));
+  });
+
+  it('finishes once even when the last button is pressed twice', async () => {
+    const onFinish = jest.fn();
+    await renderGuide(onFinish);
+    await fireEvent.press(screen.getByLabelText('둘러보기'));
+    for (const count of ['1 / 4', '2 / 4', '3 / 4']) {
+      await screen.findByText(count);
+      await fireEvent.press(screen.getByLabelText('다음'));
+    }
+    await screen.findByText('4 / 4');
+
+    await fireEvent.press(screen.getByLabelText('시작하기'));
+    await fireEvent.press(screen.getByLabelText('시작하기'));
+
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a late measurement after the guide was closed', async () => {
+    let resolveMeasure: (rect: (typeof RECTS)['home.deadline']) => void = () => undefined;
+    jest
+      .mocked(measureGuideTarget)
+      .mockImplementation(() => new Promise((resolve) => (resolveMeasure = resolve)));
+    const view = await renderGuide();
+    await fireEvent.press(screen.getByLabelText('둘러보기'));
+    await waitFor(() => expect(measureGuideTarget).toHaveBeenCalled());
+
+    // 재는 사이 다른 화면으로 가서 안내가 닫혔다가 다시 열려요
+    const guide = (visible: boolean) => (
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <HomeGuide visible={visible} onFinish={jest.fn()} />
+      </SafeAreaProvider>
+    );
+    await view.rerender(guide(false));
+    await view.rerender(guide(true));
+    await act(async () => resolveMeasure(RECTS['home.deadline']));
+
+    expect(screen.getByText('기웃에 오신 걸 환영해요!')).toBeTruthy();
+    expect(screen.queryByText('1 / 4')).toBeNull();
   });
 });

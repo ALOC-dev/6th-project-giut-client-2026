@@ -5,10 +5,11 @@ import Animated, {
   FadeIn,
   FadeInDown,
   SlideInDown,
-  useAnimatedStyle,
+  useAnimatedProps,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LogoMark } from '@/components/icons';
@@ -67,28 +68,62 @@ export function HomeGuide({ visible, onFinish, onStartTour }: HomeGuideProps) {
     }
   }
 
+  // 위치를 재는 중인 요청 번호와 끝냈는지. 재는 사이 버튼을 또 누르거나 안내가 닫히면
+  // 늦게 온 결과로 단계를 바꾸거나 두 번 끝내지 않게 막아요
+  const request = useRef(0);
+  const measuring = useRef(false);
+  const finished = useRef(false);
+  const frame = useRef<number | null>(null);
+  useEffect(() => {
+    // 열릴 때마다 처음부터, 닫히면 재던 결과는 버려요
+    request.current += 1;
+    measuring.current = false;
+    finished.current = false;
+    return () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+    };
+  }, [visible]);
+
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    request.current += 1;
+    onFinish();
+  };
+
   // 짚을 곳을 재서 구멍을 옮겨요. 화면에 없는 곳은 건너뛰고, 더 짚을 곳이 없으면 끝내요
   const goTo = async (next: number) => {
+    if (measuring.current || finished.current) return;
+    measuring.current = true;
+    const id = request.current;
     for (let index = next; index <= HOME_GUIDE_STEPS.length; index += 1) {
       const { target, shiftY = 0 } = HOME_GUIDE_STEPS[index - 1];
       const rect = await measureGuideTarget(target);
+      if (id !== request.current) return;
       if (rect) {
+        measuring.current = false;
         setHole({ ...rect, y: rect.y + shiftY });
         setStep(index);
         return;
       }
     }
-    onFinish();
+    measuring.current = false;
+    finish();
   };
 
   const startTour = () => {
+    if (frame.current !== null || measuring.current) return;
     onStartTour?.();
     // 맨 위로 올라간 뒤의 위치를 재려고 한 프레임 기다려요
-    requestAnimationFrame(() => void goTo(1));
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      void goTo(1);
+    });
   };
 
   const next = () => {
-    if (step >= HOME_GUIDE_STEPS.length) onFinish();
+    if (step >= HOME_GUIDE_STEPS.length) finish();
     else void goTo(step + 1);
   };
 
@@ -100,10 +135,10 @@ export function HomeGuide({ visible, onFinish, onStartTour }: HomeGuideProps) {
       statusBarTranslucent
       navigationBarTranslucent
       // 안드로이드 뒤로 가기는 건너뛰기와 같아요
-      onRequestClose={onFinish}
+      onRequestClose={finish}
     >
       {step === 0 || !hole ? (
-        <WelcomeSheet onStart={startTour} onSkip={onFinish} />
+        <WelcomeSheet onStart={startTour} onSkip={finish} />
       ) : (
         <Spotlight
           hole={hole}
@@ -152,6 +187,22 @@ function WelcomeSheet({ onStart, onSkip }: { onStart: () => void; onSkip: () => 
 
 type SpotlightProps = { hole: GuideRect; step: number; message: string; onNext: () => void };
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+// 둥근 사각형 윤곽. 구멍 크기보다 모서리가 크면 줄여요
+function roundedRectPath(x: number, y: number, width: number, height: number, radius: number) {
+  'worklet';
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  const right = x + width;
+  const bottom = y + height;
+  return (
+    `M${x + r} ${y}H${right - r}A${r} ${r} 0 0 1 ${right} ${y + r}` +
+    `V${bottom - r}A${r} ${r} 0 0 1 ${right - r} ${bottom}` +
+    `H${x + r}A${r} ${r} 0 0 1 ${x} ${bottom - r}` +
+    `V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
+  );
+}
+
 function Spotlight({ hole, step, message, onNext }: SpotlightProps) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const x = Math.max(hole.x, SCREEN_INSET);
@@ -173,11 +224,11 @@ function Spotlight({ hole, step, message, onNext }: SpotlightProps) {
     holeWidth.set(withTiming(width, HOLE_MOVE));
     holeHeight.set(withTiming(hole.height, HOLE_MOVE));
   }, [hole.height, hole.y, holeHeight, holeWidth, holeX, holeY, width, x]);
-  const holeStyle = useAnimatedStyle(() => ({
-    left: holeX.value,
-    top: holeY.value,
-    width: holeWidth.value,
-    height: holeHeight.value,
+  // 화면 전체를 덮는 사각형에서 둥근 구멍을 빼서 그려요 (어느 안드로이드 버전에서나 그려져요)
+  const dimProps = useAnimatedProps(() => ({
+    d:
+      `M0 0H${screenWidth}V${screenHeight}H0Z` +
+      roundedRectPath(holeX.value, holeY.value, holeWidth.value, holeHeight.value, HOLE_RADIUS),
   }));
 
   // 짚는 곳 아래에 자리가 있으면 아래, 없으면 위에 설명을 놓아요
@@ -191,7 +242,15 @@ function Spotlight({ hole, step, message, onNext }: SpotlightProps) {
     <View style={S.fill}>
       {/* 안내 중에는 뒤 화면을 누를 수 없어요 */}
       <View style={S.fill} />
-      <Animated.View pointerEvents="none" style={[S.hole, holeStyle]} />
+      <Svg
+        pointerEvents="none"
+        width={screenWidth}
+        height={screenHeight}
+        style={S.fill}
+        accessible={false}
+      >
+        <AnimatedPath animatedProps={dimProps} fill={color.overlaySpotlight} fillRule="evenodd" />
+      </Svg>
       <View accessibilityViewIsModal accessibilityLabel="기웃 안내" style={[S.card, cardPosition]}>
         <Animated.View key={step} entering={FadeInDown.delay(150).duration(350).easing(EASE_OUT)}>
           <Text variant="body" color="ink" style={S.cardMessage}>
@@ -246,12 +305,6 @@ const S = StyleSheet.create({
     marginTop: space[1.5],
     paddingHorizontal: space[5],
     justifyContent: 'center',
-  },
-  hole: {
-    position: 'absolute',
-    borderRadius: HOLE_RADIUS,
-    // 구멍 밖을 큰 그림자로 덮어서 짚는 곳만 밝게 남겨요
-    boxShadow: `0 0 0 2000px ${color.overlaySpotlight}`,
   },
   card: {
     position: 'absolute',
