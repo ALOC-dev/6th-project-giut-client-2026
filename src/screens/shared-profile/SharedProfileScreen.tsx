@@ -1,10 +1,19 @@
 import { XIcon } from 'phosphor-react-native';
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SharedProfile } from '@/api/profile';
 import { ProfileCard } from '@/components/profile/ProfileCard';
-import { Button, ErrorView, LoadingView, Press, Toast, type ToastProps } from '@/components/ui';
+import {
+  Button,
+  ErrorView,
+  LoadingView,
+  Press,
+  Text,
+  Toast,
+  type ToastProps,
+} from '@/components/ui';
 import { color, radius, shadow, space } from '@/theme';
 
 import { FloatingCard } from './FloatingCard';
@@ -12,6 +21,7 @@ import { toSharedProfileCard } from './sharedProfile';
 
 export type SharedProfileState =
   | { status: 'loading' }
+  | { status: 'login'; onPressLogin: () => void } // 로그인해야 볼 수 있어요
   | { status: 'gone' } // 잘못됐거나 만료된 링크
   | { status: 'error'; onRetry: () => void }
   | { status: 'ready'; profile: SharedProfile };
@@ -22,6 +32,7 @@ type SharedProfileScreenProps = {
   onPressProfile: () => void;
   onClose: () => void;
   toast: ToastProps;
+  children?: ReactNode; // 로그인 시트처럼 화면 위에 덮는 것
 };
 
 // 공유 링크로 열리는 프로필 카드 화면
@@ -31,6 +42,7 @@ export function SharedProfileScreen({
   onPressProfile,
   onClose,
   toast,
+  children,
 }: SharedProfileScreenProps) {
   const insets = useSafeAreaInsets();
 
@@ -55,6 +67,7 @@ export function SharedProfileScreen({
         </Press>
       </View>
       <Toast {...toast} />
+      {children}
     </View>
   );
 }
@@ -72,6 +85,18 @@ function SharedProfileContent({
   switch (state.status) {
     case 'loading':
       return <LoadingView accessibilityLabel="공유 프로필 불러오는 중" />;
+    case 'login':
+      return (
+        <View style={S.login}>
+          <Text variant="titleSm" accessibilityRole="header" style={S.loginText}>
+            공유받은 프로필이 있어요
+          </Text>
+          <Text variant="body" color="textMuted" style={S.loginText}>
+            로그인하면 프로필 카드를 볼 수 있어요.
+          </Text>
+          <Button label="로그인하기" onPress={state.onPressLogin} style={S.loginButton} />
+        </View>
+      );
     case 'gone':
       return (
         <ErrorView
@@ -143,6 +168,18 @@ const S = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: space[4],
+  },
+  login: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: space[1],
+    paddingHorizontal: space[6],
+  },
+  loginText: {
+    textAlign: 'center',
+  },
+  loginButton: {
+    marginTop: space[5],
   },
   // 다른 사람 프로필 카드의 버튼과 같은 모양
   action: {

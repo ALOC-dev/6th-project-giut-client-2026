@@ -60,6 +60,14 @@ describe('SharedProfileScreen', () => {
     expect(onPressProfile).toHaveBeenCalledTimes(1);
   });
 
+  it('로그인 전에는 로그인하기를 보여줘요', async () => {
+    const onPressLogin = jest.fn();
+    const { getByRole } = await renderScreen({ status: 'login', onPressLogin });
+
+    await fireEvent.press(getByRole('button', { name: '로그인하기' }));
+    expect(onPressLogin).toHaveBeenCalledTimes(1);
+  });
+
   it('만료된 링크는 다시 시도 없이 안내해요', async () => {
     const { getByText, getByRole, queryByText } = await renderScreen({ status: 'gone' });
 
