@@ -54,7 +54,7 @@ function SettingsRow({ label, danger = false, onPress }: SettingsRowProps) {
       accessibilityLabel={label}
       style={({ pressed }) => [S.row, pressed && S.rowPressed]}
     >
-      <Text variant="body" color={danger ? 'danger' : 'ink'}>
+      <Text variant="menuItem" color={danger ? 'danger' : 'ink'}>
         {label}
       </Text>
     </Pressable>
@@ -70,8 +70,6 @@ const S = StyleSheet.create({
     minHeight: 56,
     justifyContent: 'center',
     paddingHorizontal: space[5],
-    borderBottomWidth: 1,
-    borderBottomColor: color.lineSoft,
   },
   rowPressed: {
     backgroundColor: color.surfaceMuted,
