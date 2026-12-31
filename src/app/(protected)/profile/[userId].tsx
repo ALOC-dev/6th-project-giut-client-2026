@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 
 import { createPersonalChatRoom } from '@/api/chatApi';
 import { getApiErrorStatus } from '@/api/errors';
@@ -22,6 +22,8 @@ function UserProfile({ userId }: { userId: number }) {
   const { data: detail, error, isError, refetch } = usePublicProfile(userId);
   const { mutateAsync: recommend } = useRecommendProfile(userId);
   const { mutateAsync: block } = useBlockUser(userId);
+  // 차단이나 메시지 방 만들기를 기다리는 사이 화면을 떠났으면, 다른 화면에서 갑자기 이동하지 않게 멈춰요
+  const navigation = useNavigation();
 
   // 아직 데이터가 없을 때만 로딩 / 실패 화면
   if (!detail) {
@@ -49,13 +51,14 @@ function UserProfile({ userId }: { userId: number }) {
       // 차단하면 더 이상 볼 수 없는 프로필이라 이전 화면으로 돌아가요
       onPressBlock={async () => {
         await block();
-        router.back();
+        if (navigation.isFocused()) router.back();
       }}
       onPressReport={() =>
         router.push({ pathname: '/profile/report/[userId]', params: { userId: String(userId) } })
       }
       onPressMessage={async () => {
         const room = await createPersonalChatRoom(userId);
+        if (!navigation.isFocused()) return;
         router.push({
           pathname: '/chat/[id]',
           params: {
