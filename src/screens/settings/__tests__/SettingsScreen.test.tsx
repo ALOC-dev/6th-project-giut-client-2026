@@ -23,7 +23,7 @@ describe('SettingsScreen', () => {
     };
     const { getByText, getAllByRole } = await render(
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
-        <SettingsScreen {...handlers} toast={{ message: '', visible: false }} />
+        <SettingsScreen busy={null} {...handlers} toast={{ message: '', visible: false }} />
       </SafeAreaProvider>,
     );
 
