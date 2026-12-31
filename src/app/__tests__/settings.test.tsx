@@ -7,14 +7,19 @@ import { logout, withdraw } from '@/api/accountApi';
 
 import SettingsRoute from '../(protected)/settings';
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 jest.mock('@/api/accountApi', () => ({ logout: jest.fn(), withdraw: jest.fn() }));
 const mockRemoveHandler = jest.fn();
 jest.mock('@/api/client', () => ({ addAuthExpiredHandler: () => mockRemoveHandler }));
 const mockShowToast = jest.fn();
 jest.mock('@/components/ui', () => ({ useToast: () => ({ show: mockShowToast, props: {} }) }));
 const mockEndSession = jest.fn();
-type ScreenProps = { busy: string | null; onPressLogout: () => void; onPressWithdraw: () => void };
+type ScreenProps = {
+  onPressBlockedUsers: () => void;
+  busy: string | null;
+  onPressLogout: () => void;
+  onPressWithdraw: () => void;
+};
 let mockScreen: ScreenProps;
 jest.mock('@/screens/settings', () => ({
   ...jest.requireActual('@/screens/settings/confirmLogout'),
@@ -170,5 +175,13 @@ describe('SettingsRoute 회원 탈퇴', () => {
     await pressWithdraw('탈퇴');
     expect(mockedWithdraw).toHaveBeenCalledTimes(1);
     await act(async () => finish());
+  });
+});
+
+describe('SettingsRoute 메뉴', () => {
+  it('차단 관리를 누르면 차단 관리 화면을 열어요', async () => {
+    await render(<SettingsRoute />);
+    mockScreen.onPressBlockedUsers();
+    expect(router.push).toHaveBeenCalledWith('/blocked-users');
   });
 });

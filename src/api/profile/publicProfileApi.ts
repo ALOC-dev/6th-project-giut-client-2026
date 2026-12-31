@@ -1,6 +1,7 @@
 import { apiClient } from '../client';
 
 import type {
+  BlockedUserPage,
   BlockStatus,
   CreateProfileReportRequest,
   ProfileReport,
@@ -53,6 +54,20 @@ export async function cancelProfileRecommendation(userId: number) {
 export async function blockUser(userId: number) {
   const response = await apiClient.post<BlockStatus>(`/api/users/${userId}/block`);
   return response.data;
+}
+
+// 차단 해제. 상대도 나를 차단했으면 서로의 프로필은 계속 볼 수 없어요
+export async function unblockUser(userId: number) {
+  const response = await apiClient.delete<BlockStatus>(`/api/users/${userId}/block`);
+  return response.data;
+}
+
+// 내가 차단한 사용자 목록. page는 0부터, 한 번에 20명씩 와요
+export async function getBlockedUsers(page: number, signal?: AbortSignal) {
+  const response = await apiClient.get<
+    Omit<BlockedUserPage, 'users'> & { users?: BlockedUserPage['users'] | null }
+  >('/api/users/me/blocks', { params: { page }, signal });
+  return { ...response.data, users: response.data.users ?? [] };
 }
 
 // 신고. 이미 검토 중인 신고가 있으면 사유와 상관없이 409예요

@@ -24,6 +24,7 @@ export const profileKeys = {
   interests: () => [...profileKeys.all, 'interests'] as const,
   public: (userId: number) => [...profileKeys.all, 'public', userId] as const,
   shared: (token: string) => [...profileKeys.all, 'shared', token] as const, // 공유 링크로 연 카드
+  blockedUsers: () => [...profileKeys.all, 'blockedUsers'] as const, // 내가 차단한 사용자
   publicLists: () => [...profileKeys.all, 'publicList'] as const, // 필터와 상관없이 모든 목록
   publicList: (filters: Omit<PublicProfileListParams, 'page'>) =>
     [...profileKeys.publicLists(), filters] as const,
