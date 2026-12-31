@@ -128,17 +128,28 @@ describe('SettingsRoute 회원 탈퇴', () => {
   });
 
   it.each([
-    ['팀을 넘겨받을 팀원이 없으면', httpError(409), /팀을 삭제한 뒤/],
-    ['탈퇴할 수 없는 계정이면', httpError(403), /이미 탈퇴했거나/],
-    ['서버 오류면', httpError(500), /잠시 후 다시/],
-    ['인터넷이 끊기면', new AxiosError('network'), /인터넷 연결/],
-  ])('%s 로그인을 유지하고 이유를 알려요', async (_name, error, message) => {
+    ['팀을 넘겨받을 팀원이 없으면', httpError(409), '탈퇴하지 못했어요', /팀을 삭제한 뒤/],
+    ['탈퇴할 수 없는 계정이면', httpError(403), '탈퇴할 수 없는 계정이에요', /로그아웃해 주세요/],
+    ['서버 오류면', httpError(500), '탈퇴하지 못했어요', /잠시 후 다시/],
+    [
+      '인터넷이 끊기면',
+      new AxiosError('network', 'ERR_NETWORK'),
+      '탈퇴됐는지 확인하지 못했어요',
+      /이미 탈퇴됐을 수도/,
+    ],
+    [
+      '시간이 초과되면',
+      new AxiosError('timeout', 'ECONNABORTED'),
+      '탈퇴됐는지 확인하지 못했어요',
+      /이미 탈퇴됐을 수도/,
+    ],
+  ])('%s 로그인을 유지하고 이유를 알려요', async (_name, error, title, message) => {
     mockedWithdraw.mockRejectedValue(error);
     await render(<SettingsRoute />);
     await pressWithdraw('탈퇴');
     expect(mockEndSession).not.toHaveBeenCalled();
     expect(router.replace).not.toHaveBeenCalled();
-    expect(alertSpy).toHaveBeenLastCalledWith('탈퇴하지 못했어요', expect.stringMatching(message));
+    expect(alertSpy).toHaveBeenLastCalledWith(title, expect.stringMatching(message));
     expect(mockScreen.busy).toBeNull();
   });
 
