@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { measureGuideTarget, type GuideTargetKey } from '../guideTargets';
@@ -132,5 +133,23 @@ describe('HomeGuide', () => {
 
     expect(screen.getByText('기웃에 오신 걸 환영해요!')).toBeTruthy();
     expect(screen.queryByText('1 / 4')).toBeNull();
+  });
+
+  it('keeps a tall card inside the screen once it is drawn', async () => {
+    await renderGuide();
+    await fireEvent.press(screen.getByLabelText('둘러보기'));
+    await screen.findByText('1 / 4');
+    await fireEvent.press(screen.getByLabelText('다음'));
+    await screen.findByText('2 / 4');
+    const { height } = Dimensions.get('window');
+    const top = () => StyleSheet.flatten(screen.getByTestId('home-guide-card').props.style).top;
+    // 분야 섹션(407 + 8에서 220) 바로 아래
+    expect(top()).toBe(407 + 8 + 220 + 12);
+
+    // 글자를 키워 카드가 아래에도 위에도 들어가지 않으면, 화면 아래 끝에 맞춰 당겨요
+    await fireEvent(screen.getByTestId('home-guide-card'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 350, height: height - 100 } },
+    });
+    expect(top()).toBe(100 - 4);
   });
 });

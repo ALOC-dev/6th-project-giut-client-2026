@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Modal, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -41,7 +41,7 @@ const HOLE_MOVE = { duration: 400, easing: EASE_OUT };
 const SCREEN_INSET = space[1];
 const HOLE_RADIUS = 18;
 const CARD_GAP = space[3];
-// 설명 카드 대략 높이. 짚는 곳 아래에 이만큼 자리가 없으면 위에 놓아요
+// 설명 카드 대략 높이. 그려서 실제 높이를 재기 전까지 이 값으로 자리를 정해요
 const CARD_SPACE = 132;
 
 export type HomeGuideProps = {
@@ -203,8 +203,29 @@ function roundedRectPath(x: number, y: number, width: number, height: number, ra
   );
 }
 
-function Spotlight({ hole, step, message, onNext }: SpotlightProps) {
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+function Spotlight({ hole: measured, step, message, onNext }: SpotlightProps) {
+  const windowSize = useWindowDimensions();
+  // 안내 막(Modal)이 화면에서 놓인 자리. 짚을 곳은 앱 화면 기준으로 재서, 기기마다 둘이 다르면
+  // (상태바 처리 등) 그 차이만큼 빼야 구멍이 정확한 곳에 뚫려요
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const [frame, setFrame] = useState({
+    x: 0,
+    y: 0,
+    width: windowSize.width,
+    height: windowSize.height,
+  });
+  const handleRootLayout = () => {
+    rootRef.current?.measureInWindow((x, y, width, height) => {
+      if (width <= 0 || height <= 0) return;
+      setFrame((current) =>
+        current.x === x && current.y === y && current.width === width && current.height === height
+          ? current
+          : { x, y, width, height },
+      );
+    });
+  };
+  const { width: screenWidth, height: screenHeight } = frame;
+  const hole = { ...measured, x: measured.x - frame.x, y: measured.y - frame.y };
   const x = Math.max(hole.x, SCREEN_INSET);
   const width = Math.min(hole.x + hole.width, screenWidth - SCREEN_INSET) - x;
 
@@ -231,15 +252,24 @@ function Spotlight({ hole, step, message, onNext }: SpotlightProps) {
       roundedRectPath(holeX.value, holeY.value, holeWidth.value, holeHeight.value, HOLE_RADIUS),
   }));
 
-  // 짚는 곳 아래에 자리가 있으면 아래, 없으면 위에 설명을 놓아요
-  const below = hole.y + hole.height + CARD_GAP + CARD_SPACE <= screenHeight;
-  const cardPosition = below
-    ? { top: hole.y + hole.height + CARD_GAP }
-    : { bottom: screenHeight - hole.y + CARD_GAP };
+  // 설명 카드는 짚는 곳 아래에 자리가 있으면 아래, 없으면 위에 놓아요
+  // 글자를 키운 기기에서는 카드가 커져서, 그린 뒤 실제 높이로 다시 정하고 화면 안으로 당겨요
+  const [cardHeight, setCardHeight] = useState(CARD_SPACE);
+  const handleCardLayout = (event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout;
+    if (height > 0 && height !== cardHeight) setCardHeight(height);
+  };
+  const belowTop = hole.y + hole.height + CARD_GAP;
+  const aboveTop = hole.y - CARD_GAP - cardHeight;
+  const preferred = belowTop + cardHeight <= screenHeight || aboveTop < 0 ? belowTop : aboveTop;
+  const cardTop = Math.max(
+    SCREEN_INSET,
+    Math.min(preferred, screenHeight - cardHeight - SCREEN_INSET),
+  );
   const last = step === HOME_GUIDE_STEPS.length;
 
   return (
-    <View style={S.fill}>
+    <View ref={rootRef} onLayout={handleRootLayout} collapsable={false} style={S.fill}>
       {/* 안내 중에는 뒤 화면을 누를 수 없어요 */}
       <View style={S.fill} />
       <Svg
@@ -251,7 +281,13 @@ function Spotlight({ hole, step, message, onNext }: SpotlightProps) {
       >
         <AnimatedPath animatedProps={dimProps} fill={color.overlaySpotlight} fillRule="evenodd" />
       </Svg>
-      <View accessibilityViewIsModal accessibilityLabel="기웃 안내" style={[S.card, cardPosition]}>
+      <View
+        testID="home-guide-card"
+        onLayout={handleCardLayout}
+        accessibilityViewIsModal
+        accessibilityLabel="기웃 안내"
+        style={[S.card, { top: cardTop }]}
+      >
         <Animated.View key={step} entering={FadeInDown.delay(150).duration(350).easing(EASE_OUT)}>
           <Text variant="body" color="ink" style={S.cardMessage}>
             {message}
