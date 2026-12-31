@@ -49,12 +49,15 @@ export default function TeamApplyRoute() {
   // 그때 완료 화면이 '이미 지원한 팀' 안내로 바뀌면 안 돼요
   // 목록을 못 받으면 막지 않고, 제출할 때 서버 안내를 보여줘요
   // 받아 둔 목록은 그 사이 바뀌었을 수 있어서(거절, 다른 기기에서 지원), 새로 받기가 끝난 뒤에 정해요
+  // 오프라인이면 요청이 멈춘 채(paused) 데이터도 오류도 없어서, 이때도 못 받은 것으로 보고 막지 않아요
   const [entry, setEntry] = useState<'joined' | 'applied' | 'open'>();
-  const entryKnown =
-    !myTeams.isFetching &&
-    !myApplications.isFetching &&
-    (myTeams.data !== undefined || myTeams.isError) &&
-    (myApplications.data !== undefined || myApplications.isError);
+  const settled = (list: {
+    data: unknown;
+    isError: boolean;
+    isFetching: boolean;
+    isPaused: boolean;
+  }) => !list.isFetching && (list.data !== undefined || list.isError || list.isPaused);
+  const entryKnown = settled(myTeams) && settled(myApplications);
   if (entry === undefined && validId && entryKnown) {
     setEntry(
       myTeams.data?.some((myTeam) => myTeam.teamId === teamId)

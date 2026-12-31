@@ -41,7 +41,12 @@ const detail: TeamDetail = {
   collaborationTools: [],
 } as unknown as TeamDetail;
 
-type ListQuery<T> = { data: T[] | undefined; isError: boolean; isFetching?: boolean };
+type ListQuery<T> = {
+  data: T[] | undefined;
+  isError: boolean;
+  isFetching?: boolean;
+  isPaused?: boolean;
+};
 let mockMyTeams: ListQuery<{ teamId: number }> = { data: [], isError: false };
 let mockMyApplications: ListQuery<{ teamId: number; status: string }> = {
   data: [],
@@ -121,6 +126,15 @@ describe('TeamApplyRoute', () => {
     await view.rerender(<TeamApplyRoute />);
 
     expect(view.queryByText('이미 지원한 팀이에요.')).toBeNull();
+    expect(view.getByLabelText('제출')).toBeTruthy();
+  });
+
+  it('opens the form when the lists are paused offline instead of loading forever', async () => {
+    // 오프라인이라 요청이 멈췄어요. 받은 적이 없어서 데이터도 오류도 없어요
+    mockMyApplications = { data: undefined, isError: false, isPaused: true };
+    const view = await render(<TeamApplyRoute />);
+
+    expect(view.queryByLabelText('팀 지원 준비 중')).toBeNull();
     expect(view.getByLabelText('제출')).toBeTruthy();
   });
 
