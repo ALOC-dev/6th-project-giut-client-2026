@@ -185,6 +185,8 @@ export type MyTeam = {
   myRole: TeamMemberRole;
   myRoleCode: string | null;
   competitionTitle: string;
+  /** 공모전 접수 마감 시각. 상시 모집이면 null이에요. */
+  competitionApplicationEndAt: string | null;
   pendingApplicationCount: number;
 };
 
@@ -195,6 +197,8 @@ export type AppliedTeam = {
   maxMemberCount: number;
   competitionId: number;
   competitionTitle: string;
+  /** 공모전 접수 마감 시각. 상시 모집이면 null이에요. */
+  competitionApplicationEndAt: string | null;
 };
 
 export type MyTeamApplication = TeamApplication & {

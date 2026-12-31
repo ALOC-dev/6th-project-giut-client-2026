@@ -13,6 +13,7 @@ import { Text } from '@/components/ui';
 import { color, radius, shadow, space } from '@/theme';
 
 import { AdminPageHeader } from '../AdminPageHeader';
+import { confirmLeaveUnsaved, useUnsavedChangesGuard } from '../unsavedChanges';
 import { RequiredMark } from '../ui/AdminField';
 import { ContestFormFields } from './ContestFormFields';
 import { ContestLinksEditor } from './ContestLinksEditor';
@@ -61,6 +62,8 @@ export function AdminContestFormScreen({ competition }: { competition?: AdminCom
   const saveError = create.error ?? update.error;
 
   const changed = isContestFormChanged(initial, form);
+  // 입력한 내용이 있으면 메뉴·링크 이동, 새로고침, 탭 닫기 전에 물어봐요
+  useUnsavedChangesGuard(changed);
   const ready = isContestFormFilled(form) && (mode === 'create' || changed) && !saving;
 
   const change = (patch: Partial<ContestForm>) => {
@@ -98,7 +101,11 @@ export function AdminContestFormScreen({ competition }: { competition?: AdminCom
   return (
     <>
       <View style={styles.headerBlock}>
-        <BackLink onPress={() => backToList()} />
+        <BackLink
+          onPress={() => {
+            if (confirmLeaveUnsaved()) backToList();
+          }}
+        />
         <AdminPageHeader
           title={mode === 'edit' ? '공모전 수정하기' : '공모전 등록하기'}
           description={

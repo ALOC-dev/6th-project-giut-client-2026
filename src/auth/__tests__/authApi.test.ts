@@ -99,6 +99,23 @@ describe('auth token response parsing', () => {
   });
 });
 
+const httpError = (status?: number) =>
+  new AxiosError(
+    'Request failed',
+    status ? String(status) : 'ERR_NETWORK',
+    undefined,
+    undefined,
+    status
+      ? {
+          status,
+          statusText: '',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {},
+        }
+      : undefined,
+  );
+
 describe('Kakao sign-in errors', () => {
   it('classifies a cancelled Kakao SDK login', async () => {
     jest.mocked(login).mockRejectedValue(new Error('ClientFailed(Cancelled)'));
@@ -119,6 +136,19 @@ describe('Kakao sign-in errors', () => {
     authPost.mockRejectedValue(new Error('Network Error'));
 
     await expect(signInWithKakao()).rejects.toMatchObject({ kind: 'server' });
+    expect(saveAuthTokens).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [401, 'unauthorized'],
+    [409, 'conflict'],
+    [500, 'server'],
+    [undefined, 'network'],
+  ])('classifies a Giut server %s response after Kakao login as %s', async (status, kind) => {
+    jest.mocked(login).mockResolvedValue({ accessToken: 'kakao-access-token' } as never);
+    authPost.mockRejectedValue(httpError(status));
+
+    await expect(signInWithKakao()).rejects.toMatchObject({ kind });
     expect(saveAuthTokens).not.toHaveBeenCalled();
   });
 
@@ -157,23 +187,6 @@ describe('Apple sign-in', () => {
     jest.mocked(saveAuthTokens).mockResolvedValue(undefined);
     jest.mocked(getPendingAppleName).mockResolvedValue(null);
   });
-
-  const httpError = (status?: number) =>
-    new AxiosError(
-      'Request failed',
-      status ? String(status) : 'ERR_NETWORK',
-      undefined,
-      undefined,
-      status
-        ? {
-            status,
-            statusText: '',
-            headers: {},
-            config: { headers: new AxiosHeaders() },
-            data: {},
-          }
-        : undefined,
-    );
 
   it('sends the hashed nonce to Apple and the raw nonce to the Giut server', async () => {
     jest.mocked(signInAsync).mockResolvedValue(appleCredential as never);

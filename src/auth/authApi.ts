@@ -30,10 +30,12 @@ export type AuthSessionRestoreResult =
   | 'network-unavailable'
   | 'server-unavailable'
   | 'storage-unavailable';
-export type KakaoSignInErrorKind = 'cancelled' | 'sdk' | 'server' | 'response' | 'storage';
-export type AppleSignInErrorKind =
+/** 소셜 로그인이 실패한 이유. 카카오와 Apple이 같이 써요. */
+export type SignInErrorKind =
   'cancelled' | 'sdk' | 'network' | 'unauthorized' | 'conflict' | 'server' | 'response' | 'storage';
-type TokenExchangeErrorKind = Extract<KakaoSignInErrorKind, 'server' | 'response' | 'storage'>;
+export type KakaoSignInErrorKind = SignInErrorKind;
+export type AppleSignInErrorKind = SignInErrorKind;
+type TokenExchangeErrorKind = Extract<SignInErrorKind, 'server' | 'response' | 'storage'>;
 
 class AuthResponseError extends Error {
   constructor(message: string) {
@@ -150,7 +152,7 @@ export async function signInWithKakao() {
   return exchangeForAuthTokens(
     '/api/oauth/kakao/mobile',
     { kakaoAccessToken },
-    (kind) => new KakaoSignInError(kind),
+    (kind, cause) => new KakaoSignInError(toSignInErrorKind(kind, cause)),
   );
 }
 
@@ -168,14 +170,15 @@ export async function isAppleSignInAvailable() {
   }
 }
 
-function toAppleSignInError(kind: TokenExchangeErrorKind, cause?: unknown) {
-  if (kind !== 'server' || !isAxiosError(cause)) return new AppleSignInError(kind);
+/** 기웃 서버와 토큰을 바꾸다 실패한 이유를 응답 상태로 나눠요 (응답이 없으면 네트워크, 401, 409). */
+function toSignInErrorKind(kind: TokenExchangeErrorKind, cause?: unknown): SignInErrorKind {
+  if (kind !== 'server' || !isAxiosError(cause)) return kind;
 
   const status = cause.response?.status;
-  if (status === undefined) return new AppleSignInError('network');
-  if (status === 401) return new AppleSignInError('unauthorized');
-  if (status === 409) return new AppleSignInError('conflict');
-  return new AppleSignInError('server');
+  if (status === undefined) return 'network';
+  if (status === 401) return 'unauthorized';
+  if (status === 409) return 'conflict';
+  return 'server';
 }
 
 async function resolveAppleName(credential: AppleAuthentication.AppleAuthenticationCredential) {
@@ -220,7 +223,7 @@ export async function signInWithApple() {
   const tokens = await exchangeForAuthTokens(
     '/api/oauth/apple/mobile',
     { identityToken, authorizationCode, nonce, ...name },
-    toAppleSignInError,
+    (kind, cause) => new AppleSignInError(toSignInErrorKind(kind, cause)),
   );
 
   await clearPendingAppleName();

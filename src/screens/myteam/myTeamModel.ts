@@ -1,4 +1,3 @@
-import type { CompetitionSchedule } from '@/api';
 import type {
   MyTeam,
   MyTeamApplication,
@@ -37,37 +36,24 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** 내 팀 목록에 나오는 팀들의 공모전 ID. 지원 대기 중인 팀의 공모전도 들어가요. */
-export function toMyTeamCompetitionIds(teams: MyTeam[], applications: MyTeamApplication[]) {
-  const ids = new Set(teams.map((team) => team.competitionId));
-  applications.forEach((application) => {
-    if (application.status === 'PENDING' && application.team) {
-      ids.add(application.team.competitionId);
-    }
-  });
-  return [...ids].sort((a, b) => a - b);
-}
-
 /**
  * 공모전 접수가 끝났는지 봐요.
- * 서버에서 지워진 공모전(404)은 끝난 것으로 봐요.
- * 아직 못 받았거나 받지 못한 공모전, 마감일이 없는 공모전은 끝나지 않은 것으로 봐요.
+ * 마감 시각이 없거나(상시 모집) 읽을 수 없으면 끝나지 않은 것으로 봐요.
  */
-export function isCompetitionOver(schedule: CompetitionSchedule | undefined, now: number) {
-  if (!schedule) return false;
-  if (!schedule.found) return true;
-  if (!schedule.applicationEndAt) return false;
-  const endAt = new Date(schedule.applicationEndAt).getTime();
+export function isApplicationClosed(applicationEndAt: string | null | undefined, now: number) {
+  if (!applicationEndAt) return false;
+  const endAt = new Date(applicationEndAt).getTime();
   return !Number.isNaN(endAt) && endAt <= now;
 }
 
+/** 내 팀 목록. 지원 대기 중인 팀을 먼저 두고, 접수가 끝난 공모전의 팀은 빼요. */
 export function toMyTeamList(
   teams: MyTeam[],
   applications: MyTeamApplication[],
-  overCompetitionIds: ReadonlySet<number> = new Set(),
+  now: number,
 ): Team[] {
   const joined: Team[] = teams
-    .filter((team) => !overCompetitionIds.has(team.competitionId))
+    .filter((team) => !isApplicationClosed(team.competitionApplicationEndAt, now))
     .map((team) => {
       const leader = team.myRole === 'LEADER';
       return {
@@ -89,7 +75,7 @@ export function toMyTeamList(
   const pending: Team[] = applications.flatMap((application) => {
     const { team } = application;
     if (application.status !== 'PENDING' || !team || joinedIds.has(application.teamId)) return [];
-    if (overCompetitionIds.has(team.competitionId)) return [];
+    if (isApplicationClosed(team.competitionApplicationEndAt, now)) return [];
     return [
       {
         id: String(application.teamId),

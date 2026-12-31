@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getCompetitionDetail, setCompetitionScrap } from '@/api';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
-import { useCompetitionTeams, useSetTeamScrap } from '@/api/team';
+import { useCompetitionTeams, useMyApplications, useSetTeamScrap } from '@/api/team';
 import { useToast } from '@/components/ui';
 import {
   ContestDetailErrorScreen,
@@ -15,6 +15,7 @@ import {
   toRoleLookup,
 } from '@/screens/contest-detail';
 import type { ContestDetailView } from '@/screens/contests/contestDetail';
+import { hasPendingApplication } from '@/screens/team-apply';
 import type { Team } from '@/screens/teams';
 
 type DetailState =
@@ -50,15 +51,20 @@ function ContestDetailContent({ id }: { id: string }) {
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
   const myUserId = useMyProfile().data?.profile?.userId ?? null;
+  // 이미 지원한 팀의 카드는 '지원 완료'로 보여줘요. 목록을 받기 전이나 못 받으면 그냥 지원하기예요
+  const myApplications = useMyApplications({ enabled: isTeamable }).data;
   const { mutateAsync: setTeamScrap } = useSetTeamScrap();
   const teamScrapPendingRef = useRef(new Set<string>());
 
   const teams = useMemo(
     () =>
       contest && teamsQuery.data && !waitingRoles
-        ? teamsQuery.data.teams.map((team) => toRecruitingTeam(team, contest, roleLookup, myUserId))
+        ? teamsQuery.data.teams.map((team) => ({
+            ...toRecruitingTeam(team, contest, roleLookup, myUserId),
+            applied: hasPendingApplication(myApplications ?? [], team.summary.teamId),
+          }))
         : [],
-    [contest, teamsQuery.data, waitingRoles, roleLookup, myUserId],
+    [contest, teamsQuery.data, waitingRoles, roleLookup, myUserId, myApplications],
   );
   const teamsStatus = teamsQuery.data
     ? waitingRoles

@@ -23,7 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { SearchIcon } from '@/components/icons';
-import { Press, Text, Toast, type ToastProps } from '@/components/ui';
+import { ErrorView, Press, Text, Toast, type ToastProps } from '@/components/ui';
 import { color, shadow, space } from '@/theme';
 
 import { HubFilterButton } from './filter/HubFilterButton';
@@ -40,6 +40,8 @@ type HubScreenProps = {
   departments: string[];
   loading?: boolean;
   loadingMore?: boolean;
+  // 다음 페이지 받기에 실패했는지. 실패하면 끝에 닿아도 자동으로 다시 받지 않고 다시 시도 버튼을 보여줘요
+  loadMoreError?: boolean;
   searching?: boolean;
   error?: boolean;
   onPressPerson?: (person: Person) => void;
@@ -63,6 +65,7 @@ export function HubScreen({
   departments,
   loading = false,
   loadingMore = false,
+  loadMoreError = false,
   searching = false,
   error = false,
   onPressPerson,
@@ -217,11 +220,19 @@ export function HubScreen({
                 </>
               }
               renderItem={renderPerson}
-              onEndReached={onLoadMore}
+              // 실패한 뒤에는 끝에 머물러 있어도 실패 요청을 되풀이하지 않게, 다시 시도 버튼으로만 받아요
+              onEndReached={loadMoreError ? undefined : onLoadMore}
               onEndReachedThreshold={0.5}
               ListFooterComponent={
                 loadingMore ? (
                   <ActivityIndicator color={color.brand} style={styles.footer} />
+                ) : loadMoreError && people.length > 0 ? (
+                  <ErrorView
+                    variant="section"
+                    title="더 불러오지 못했어요"
+                    onRetry={onLoadMore}
+                    retryAccessibilityLabel="프로필 더 불러오기"
+                  />
                 ) : undefined
               }
               ListEmptyComponent={

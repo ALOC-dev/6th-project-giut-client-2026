@@ -16,14 +16,19 @@ export const ROLE_COLOR: Record<Role, { main: string; tint: string; text: string
   마케팅: { main: color.roleMkt, tint: color.roleMktTint, text: color.roleMktText },
 };
 
+// 역할을 정하지 않은 프로필은 어느 분야 색도 아닌 회색으로 그려요
+export const NO_ROLE_COLOR = {
+  main: color.textFaint,
+  tint: color.surfaceSunken,
+  text: color.textMuted,
+};
+
 const ROLE_CODE: Record<Role, PrimaryRoleCode> = {
   개발: 'DEVELOPMENT',
   디자인: 'DESIGN',
   기획: 'PLANNING',
   마케팅: 'MARKETING',
 };
-
-const DEFAULT_ROLE: Role = '기획';
 
 export const GRADES = ['1학년', '2학년', '3학년', '4학년', '5학년+', '졸업생'] as const;
 export type Grade = (typeof GRADES)[number];
@@ -53,7 +58,8 @@ export type Person = {
   imageUrl: string | null;
   bio: string;
   tags: string[];
-  role: Role;
+  // 대표 역할. 정하지 않은 프로필이면 null이에요
+  role: Role | null;
   positions: string[];
   grade: Grade | null;
   status: Status | null;
@@ -104,7 +110,7 @@ export function toPerson(profile: PublicProfileSummary): Person {
     imageUrl: profile.profileImageUrl || null,
     bio: profile.bio ?? '',
     tags: (profile.skills ?? []).map((skill) => skill.name),
-    role: (roleCode && findKey(ROLE_CODE, roleCode)) || DEFAULT_ROLE,
+    role: (roleCode && findKey(ROLE_CODE, roleCode)) || null,
     positions: [],
     grade: findKey(GRADE_CODE, profile.grade) ?? null,
     status: findKey(STATUS_CODE, profile.activityStatus) ?? null,

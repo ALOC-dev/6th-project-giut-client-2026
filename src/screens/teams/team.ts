@@ -28,6 +28,8 @@ export type Team = {
   id: string;
   bookmarked?: boolean;
   isMine?: boolean;
+  // 결과를 기다리는 내 지원서가 있는 팀이에요. 카드의 지원 버튼을 '지원 완료'로 막아요
+  applied?: boolean;
   contestId: string;
   name: string;
   capacity: number;

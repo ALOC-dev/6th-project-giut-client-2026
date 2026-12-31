@@ -128,6 +128,9 @@ type DecideOptions = {
   onSettled?: () => void;
 };
 const mockDecide = jest.fn<void, [unknown, DecideOptions]>();
+let mockMyApplications: { data: { teamId: number; status: string }[] | undefined } = {
+  data: [],
+};
 jest.mock('@/api/team', () => ({
   useMyInvitations: ({ enabled }: { enabled: boolean }) => {
     mockInvitationsEnabled(enabled);
@@ -139,6 +142,7 @@ jest.mock('@/api/team', () => ({
   useCloseTeam: () => mockClose,
   useLeaveTeam: () => mockLeave,
   useSetTeamScrap: () => ({ mutateAsync: mockSetScrap }),
+  useMyApplications: () => mockMyApplications,
 }));
 type Roles = { data: unknown; isError: boolean };
 let mockRoles: Roles = { data: undefined, isError: true };
@@ -178,6 +182,7 @@ beforeEach(() => {
   mockSchedules = { schedules: new Map([[3, FOUND]]), settled: true };
   mockInvitations = { data: [], isPending: false };
   mockRoles = { data: undefined, isError: true };
+  mockMyApplications = { data: [] };
 });
 
 describe('TeamDetailRoute', () => {
@@ -282,6 +287,35 @@ describe('TeamDetailRoute', () => {
       );
       expect(getByLabelText('모집 마감').props.accessibilityState).toMatchObject({
         disabled: true,
+      });
+    });
+
+    it('stops applying again while my application to this team is waiting', async () => {
+      mockMyApplications = {
+        data: [
+          { teamId: 7, status: 'PENDING' },
+          { teamId: 8, status: 'PENDING' },
+        ],
+      };
+      const { getByLabelText, queryByLabelText } = await screen();
+
+      expect(queryByLabelText('지원하기')).toBeNull();
+      expect(getByLabelText('지원 완료').props.accessibilityState).toMatchObject({
+        disabled: true,
+      });
+    });
+
+    it('lets me apply again after my application was rejected or canceled', async () => {
+      mockMyApplications = {
+        data: [
+          { teamId: 7, status: 'REJECTED' },
+          { teamId: 7, status: 'CANCELED' },
+        ],
+      };
+      const { getByLabelText } = await screen();
+
+      expect(getByLabelText('지원하기').props.accessibilityState).toMatchObject({
+        disabled: false,
       });
     });
 

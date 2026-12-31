@@ -37,6 +37,10 @@ export function RecruitingTeamCard({
   onPressApply,
 }: RecruitingTeamCardProps) {
   const closed = isTeamClosed(team);
+  // 마감이 먼저예요. 마감된 팀은 지원했어도 '마감'으로 보여요
+  const applied = !closed && Boolean(team.applied);
+  const blocked = closed || applied;
+  const applyText = closed ? '마감' : applied ? '지원 완료' : '지원하기';
 
   return (
     <Press onPress={onPress} scaleOnPress={false} style={S.card}>
@@ -97,18 +101,18 @@ export function RecruitingTeamCard({
       <View style={S.right}>
         <TeamMemberRing members={team.members} capacity={team.capacity} />
         <Press
-          // disabled면 터치가 뒤 카드로 넘어가 팀 상세로 이동해서, 마감일 땐 onPress만 비워요
-          onPress={closed ? undefined : onPressApply}
-          scaleOnPress={!closed}
+          // disabled면 터치가 뒤 카드로 넘어가 팀 상세로 이동해서, 마감이나 지원 완료일 땐 onPress만 비워요
+          onPress={blocked ? undefined : onPressApply}
+          scaleOnPress={!blocked}
           // 버튼 높이 약 32 → 터치 영역 44로 확장
           touchSize={APPLY_BUTTON_HEIGHT}
           accessibilityRole="button"
-          accessibilityLabel={closed ? `${team.name} 모집 마감` : `${team.name} 지원하기`}
-          accessibilityState={{ disabled: closed }}
-          style={[S.applyButton, closed && S.applyButtonClosed]}
+          accessibilityLabel={closed ? `${team.name} 모집 마감` : `${team.name} ${applyText}`}
+          accessibilityState={{ disabled: blocked }}
+          style={[S.applyButton, blocked && S.applyButtonClosed]}
         >
-          <Text variant="caption" color={closed ? 'textFaint' : color.surface} style={S.applyText}>
-            {closed ? '마감' : '지원하기'}
+          <Text variant="caption" color={blocked ? 'textFaint' : color.surface} style={S.applyText}>
+            {applyText}
           </Text>
         </Press>
       </View>

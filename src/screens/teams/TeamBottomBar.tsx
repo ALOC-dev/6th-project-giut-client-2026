@@ -27,6 +27,8 @@ export type TeamBottomBarProps =
   | {
       viewer: 'other';
       closed: boolean;
+      // 결과를 기다리는 내 지원서가 있으면 다시 지원하지 못하게 막아요
+      applied?: boolean;
       onPressInquiry: () => void;
       onPressApply: () => void;
     }
@@ -120,8 +122,8 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
             style={[S.button, S.left]}
           />
           <Button
-            label={props.closed ? '모집 마감' : '지원하기'}
-            disabled={props.closed}
+            label={props.closed ? '모집 마감' : props.applied ? '지원 완료' : '지원하기'}
+            disabled={props.closed || props.applied}
             full={false}
             onPress={props.onPressApply}
             style={[S.button, S.right]}

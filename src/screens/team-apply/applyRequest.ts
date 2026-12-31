@@ -1,5 +1,6 @@
 import type {
   ApplyTeamRequest,
+  TeamApplication,
   TeamDayOfWeek,
   TeamDetail,
   TeamMeetingAvailability,
@@ -73,6 +74,16 @@ export function toApplyQuestions(detail: TeamDetail): ApplyQuestion[] {
 
 export function canApplyTeam(detail: TeamDetail, team: ApplyTeam) {
   return detail.status === 'RECRUITING' && team.slots.some((slot) => !slot.filled);
+}
+
+/** 이 팀에 결과를 기다리는 내 지원서가 있는지. 있으면 다시 지원할 수 없어요 (서버가 409로 막아요) */
+export function hasPendingApplication(
+  applications: readonly Pick<TeamApplication, 'teamId' | 'status'>[],
+  teamId: number,
+) {
+  return applications.some(
+    (application) => application.teamId === teamId && application.status === 'PENDING',
+  );
 }
 
 export function toMeetingTimeSlots(availableSlots: number[]): TeamMeetingTimeSlot[] {

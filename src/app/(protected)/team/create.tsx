@@ -62,7 +62,8 @@ export default function TeamCreateRoute() {
           await createTeam(toCreateTeamRequest(draft, competitionId, roleOptions));
         }}
         getSubmitErrorMessage={getCreateTeamErrorMessage}
-        onDone={() => router.replace('/team')}
+        // 팀 만들기 화면을 닫고 아래에 깔린 탭으로 돌아가요 (replace는 탭 화면을 하나 더 쌓아요)
+        onDone={() => router.dismissTo('/team')}
       />
     </>
   );

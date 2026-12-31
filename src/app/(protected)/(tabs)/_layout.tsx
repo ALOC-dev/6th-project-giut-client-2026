@@ -5,6 +5,7 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomNavigation, type BottomNavigationItem } from '@/components/ui';
+import { guideTargetRef } from '@/screens/home-guide/guideTargets';
 import { color, layout, space } from '@/theme';
 
 type TabKey = 'home' | 'team' | 'giuthub' | 'chat' | 'my';
@@ -39,6 +40,12 @@ const TAB_ITEMS = [
     activeIcon: { ios: 'person.fill', android: 'person', web: 'person' },
   },
 ] satisfies BottomNavigationItem[];
+
+// 홈 첫 방문 안내가 짚는 탭
+const GUIDE_TAB_REFS = {
+  giuthub: guideTargetRef('tab.giuthub'),
+  team: guideTargetRef('tab.team'),
+};
 
 const TAB_PATHS: Record<TabKey, Href> = {
   home: '/',
@@ -99,6 +106,7 @@ export default function TabsLayout() {
           items={TAB_ITEMS}
           value={currentTab}
           style={{ marginHorizontal: space[6] }}
+          tabRefs={GUIDE_TAB_REFS}
           onChange={(key) => router.navigate(TAB_PATHS[key as TabKey])}
         />
       </View>

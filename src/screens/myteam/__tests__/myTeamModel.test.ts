@@ -3,12 +3,11 @@ import type { RoleLookup } from '@/screens/contest-detail/recruitingTeam';
 
 import {
   formatAppliedAt,
-  isCompetitionOver,
+  isApplicationClosed,
   toApplicants,
   toApplicationCard,
   toAvailableCells,
   toMembers,
-  toMyTeamCompetitionIds,
   toMyTeamList,
 } from '../myTeamModel';
 
@@ -32,6 +31,7 @@ const myTeam: MyTeam = {
   myRole: 'LEADER',
   myRoleCode: 'BACKEND_DEVELOPER',
   competitionTitle: '서울시 데이터 공모전',
+  competitionApplicationEndAt: '2027-01-31T14:59:59Z',
   pendingApplicationCount: 3,
 };
 
@@ -63,6 +63,7 @@ const application: MyTeamApplication = {
     maxMemberCount: 3,
     competitionId: 11,
     competitionTitle: 'ESG 공모전',
+    competitionApplicationEndAt: null,
   },
 };
 
@@ -71,6 +72,7 @@ describe('toMyTeamList', () => {
     const teams = toMyTeamList(
       [myTeam, { ...myTeam, teamId: 3, myRole: 'MEMBER', status: 'ARCHIVED' }],
       [application, { ...application, applicationId: 10, status: 'REJECTED' }],
+      NOW,
     );
 
     expect(teams).toEqual([
@@ -106,6 +108,7 @@ describe('toMyTeamList', () => {
     const teams = toMyTeamList(
       [{ ...myTeam, teamId: 2 }],
       [application, { ...application, applicationId: 11, teamId: 5, team: null }],
+      NOW,
     );
 
     expect(teams.map((team) => team.kind)).toEqual(['leader']);
@@ -113,55 +116,24 @@ describe('toMyTeamList', () => {
 });
 
 describe('hiding teams of finished competitions', () => {
-  const otherTeam: MyTeam = { ...myTeam, teamId: 4, competitionId: 12, myRole: 'MEMBER' };
-
-  it('collects the competitions of my teams and pending applications once', () => {
-    expect(
-      toMyTeamCompetitionIds(
-        [myTeam, { ...myTeam, teamId: 3 }, otherTeam],
-        [application, { ...application, applicationId: 10, status: 'REJECTED', team: null }],
-      ),
-    ).toEqual([10, 11, 12]);
-  });
-
-  it('treats a competition as over only after its deadline or when it is gone', () => {
-    expect(
-      isCompetitionOver(
-        {
-          competitionId: 10,
-          found: true,
-          applicationEndAt: '2026-12-27T11:59:59Z',
-          deadline: null,
-          title: '',
-        },
-        NOW,
-      ),
-    ).toBe(true);
-    expect(
-      isCompetitionOver(
-        {
-          competitionId: 10,
-          found: true,
-          applicationEndAt: '2026-12-27T12:00:01Z',
-          deadline: null,
-          title: '',
-        },
-        NOW,
-      ),
-    ).toBe(false);
-    expect(isCompetitionOver({ competitionId: 10, found: false }, NOW)).toBe(true);
-    // 마감일이 없거나, 아직 못 받았거나 받지 못한 공모전은 보여줘요
-    expect(
-      isCompetitionOver(
-        { competitionId: 10, found: true, applicationEndAt: null, deadline: null, title: '' },
-        NOW,
-      ),
-    ).toBe(false);
-    expect(isCompetitionOver(undefined, NOW)).toBe(false);
+  it('treats a competition as over only after its deadline', () => {
+    expect(isApplicationClosed('2026-12-27T11:59:59Z', NOW)).toBe(true);
+    expect(isApplicationClosed('2026-12-27T12:00:00Z', NOW)).toBe(true);
+    expect(isApplicationClosed('2026-12-27T12:00:01Z', NOW)).toBe(false);
+    // 상시 모집이거나 읽을 수 없는 마감 시각은 끝나지 않은 것으로 봐요
+    expect(isApplicationClosed(null, NOW)).toBe(false);
+    expect(isApplicationClosed(undefined, NOW)).toBe(false);
+    expect(isApplicationClosed('not a date', NOW)).toBe(false);
   });
 
   it('drops my teams and pending applications of finished competitions', () => {
-    const teams = toMyTeamList([myTeam, otherTeam], [application], new Set([10, 11]));
+    const over = '2026-12-27T11:00:00Z';
+    const otherTeam: MyTeam = { ...myTeam, teamId: 4, competitionId: 12, myRole: 'MEMBER' };
+    const teams = toMyTeamList(
+      [{ ...myTeam, competitionApplicationEndAt: over }, otherTeam],
+      [{ ...application, team: { ...application.team!, competitionApplicationEndAt: over } }],
+      NOW,
+    );
 
     expect(teams.map((team) => team.id)).toEqual(['4']);
   });

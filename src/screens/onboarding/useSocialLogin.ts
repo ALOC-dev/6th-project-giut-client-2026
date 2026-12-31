@@ -3,54 +3,43 @@ import { Alert, Platform } from 'react-native';
 
 import {
   AppleSignInError,
-  type AppleSignInErrorKind,
   isAppleSignInAvailable,
   KakaoSignInError,
+  type SignInErrorKind,
   signInWithApple,
   signInWithKakao,
 } from '@/auth';
 
-const APPLE_SIGN_IN_ERROR_COPY: Record<
-  Exclude<AppleSignInErrorKind, 'cancelled'>,
-  [title: string, message: string]
-> = {
-  sdk: ['Apple 로그인을 시작하지 못했어요', '잠시 후 다시 시도해 주세요.'],
-  network: ['로그인 정보를 확인하지 못했어요', '네트워크 연결을 확인하고 다시 시도해 주세요.'],
-  unauthorized: ['Apple 로그인에 실패했어요', '다시 로그인해 주세요.'],
-  conflict: ['이미 다른 방법으로 가입한 이메일이에요', '처음 가입한 방법으로 로그인해 주세요.'],
-  server: ['Apple 로그인에 실패했어요', '잠시 후 다시 시도해 주세요.'],
-  response: ['로그인 정보를 확인하지 못했어요', '잠시 후 다시 시도해 주세요.'],
-  storage: ['로그인 정보를 저장하지 못했어요', '기기 상태를 확인한 뒤 다시 시도해 주세요.'],
-};
+type Provider = '카카오' | 'Apple';
 
-function alertKakaoError(error: unknown) {
-  if (!(error instanceof KakaoSignInError)) {
-    Alert.alert('카카오 로그인에 실패했어요', '잠시 후 다시 시도해 주세요.');
-    return;
+// 실패한 이유마다 알림창 제목과 내용 (취소는 알리지 않아요)
+function getSignInErrorCopy(
+  provider: Provider,
+  kind: Exclude<SignInErrorKind, 'cancelled'>,
+): [title: string, message: string] {
+  switch (kind) {
+    case 'sdk':
+      return [`${provider} 로그인을 시작하지 못했어요`, '잠시 후 다시 시도해 주세요.'];
+    case 'network':
+      return ['로그인 정보를 확인하지 못했어요', '네트워크 연결을 확인하고 다시 시도해 주세요.'];
+    case 'unauthorized':
+      return [`${provider} 로그인에 실패했어요`, '다시 로그인해 주세요.'];
+    case 'conflict':
+      return ['이미 다른 방법으로 가입한 이메일이에요', '처음 가입한 방법으로 로그인해 주세요.'];
+    case 'server':
+      return [`${provider} 로그인에 실패했어요`, '잠시 후 다시 시도해 주세요.'];
+    case 'response':
+      return ['로그인 정보를 확인하지 못했어요', '잠시 후 다시 시도해 주세요.'];
+    case 'storage':
+      return ['로그인 정보를 저장하지 못했어요', '기기 상태를 확인한 뒤 다시 시도해 주세요.'];
   }
-  if (error.kind === 'cancelled') return;
-  if (error.kind === 'sdk') {
-    Alert.alert('카카오 로그인을 시작하지 못했어요', '잠시 후 다시 시도해 주세요.');
-    return;
-  }
-  if (error.kind === 'response') {
-    Alert.alert('로그인 정보를 확인하지 못했어요', '잠시 후 다시 시도해 주세요.');
-    return;
-  }
-  if (error.kind === 'storage') {
-    Alert.alert('로그인 정보를 저장하지 못했어요', '기기 상태를 확인한 뒤 다시 시도해 주세요.');
-    return;
-  }
-  Alert.alert('로그인 정보를 확인하지 못했어요', '네트워크 연결을 확인하고 다시 시도해 주세요.');
 }
 
-function alertAppleError(error: unknown) {
-  if (!(error instanceof AppleSignInError)) {
-    Alert.alert('Apple 로그인에 실패했어요', '잠시 후 다시 시도해 주세요.');
-    return;
-  }
-  if (error.kind === 'cancelled') return;
-  const [title, message] = APPLE_SIGN_IN_ERROR_COPY[error.kind];
+function alertSignInError(provider: Provider, error: unknown) {
+  const kind =
+    error instanceof KakaoSignInError || error instanceof AppleSignInError ? error.kind : 'server';
+  if (kind === 'cancelled') return;
+  const [title, message] = getSignInErrorCopy(provider, kind);
   Alert.alert(title, message);
 }
 
@@ -85,7 +74,7 @@ export function useSocialLogin(onSuccess: () => Promise<void> | void) {
       await signInWithKakao();
       await onSuccess();
     } catch (error) {
-      alertKakaoError(error);
+      alertSignInError('카카오', error);
     } finally {
       loginLockRef.current = false;
       setIsKakaoLoading(false);
@@ -101,7 +90,7 @@ export function useSocialLogin(onSuccess: () => Promise<void> | void) {
       await signInWithApple();
       await onSuccess();
     } catch (error) {
-      alertAppleError(error);
+      alertSignInError('Apple', error);
     } finally {
       loginLockRef.current = false;
       setIsAppleLoading(false);
