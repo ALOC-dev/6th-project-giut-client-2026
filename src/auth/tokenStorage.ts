@@ -5,6 +5,15 @@ const REFRESH_TOKEN_KEY = 'giut.auth.refresh-token';
 let memoryAccessToken: string | null = null;
 let removedLegacyAccessToken = false;
 let authSessionVersion = 0;
+// 저장, 읽기, 삭제를 부른 순서대로 하나씩 해요. 갱신한 토큰을 저장하는 중에 로그아웃하거나
+// 다시 로그인해도, 늦게 끝난 저장이 나중 결과를 덮어쓰지 않아요
+let storageQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueStorage<T>(task: () => Promise<T>): Promise<T> {
+  const result = storageQueue.then(task);
+  storageQueue = result.catch(() => {});
+  return result;
+}
 
 export type AuthTokens = {
   accessToken: string;
@@ -31,25 +40,36 @@ export async function getRefreshToken() {
     removedLegacyAccessToken = true;
     await SecureStore.deleteItemAsync(LEGACY_ACCESS_TOKEN_KEY).catch(() => {});
   }
-  return SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+  return enqueueStorage(() => SecureStore.getItemAsync(REFRESH_TOKEN_KEY));
 }
 
 export async function saveAuthTokens(tokens: AuthTokens) {
   try {
-    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken);
-    authSessionVersion += 1;
-    memoryAccessToken = tokens.accessToken;
+    await enqueueStorage(async () => {
+      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken);
+      authSessionVersion += 1;
+      memoryAccessToken = tokens.accessToken;
+    });
   } catch (error) {
     await clearAuthTokens();
     throw error;
   }
 }
 
-export async function saveAccessToken(accessToken: string, expectedSessionVersion: number) {
-  if (authSessionVersion !== expectedSessionVersion) {
-    throw new AuthSessionChangedError();
-  }
-  memoryAccessToken = accessToken;
+// 갱신한 토큰 저장. 서버가 갱신할 때마다 리프레시 토큰도 새로 주고 전에 쓴 것은 5분 뒤부터 거절해서,
+// 둘 다 바꿔야 앱을 다시 켜도 로그인이 유지돼요
+export async function saveRefreshedTokens(tokens: AuthTokens, expectedSessionVersion: number) {
+  const assertSameSession = () => {
+    if (authSessionVersion !== expectedSessionVersion) throw new AuthSessionChangedError();
+  };
+
+  await enqueueStorage(async () => {
+    assertSameSession();
+    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken);
+    // 저장하는 사이에 로그아웃했으면 액세스 토큰을 되살리지 않아요 (저장한 것은 뒤이어 지워져요)
+    assertSameSession();
+    memoryAccessToken = tokens.accessToken;
+  });
 }
 
 export async function clearAuthTokens() {
@@ -57,7 +77,7 @@ export async function clearAuthTokens() {
   memoryAccessToken = null;
   const [, refreshTokenDeletion] = await Promise.allSettled([
     SecureStore.deleteItemAsync(LEGACY_ACCESS_TOKEN_KEY),
-    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
+    enqueueStorage(() => SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)),
   ]);
 
   if (refreshTokenDeletion.status === 'rejected') {

@@ -5,8 +5,8 @@ import {
   getAccessToken,
   getAuthSessionVersion,
   getRefreshToken,
-  saveAccessToken,
   saveAuthTokens,
+  saveRefreshedTokens,
 } from '../tokenStorage';
 
 jest.mock('expo-secure-store', () => ({
@@ -18,6 +18,7 @@ jest.mock('expo-secure-store', () => ({
 beforeEach(async () => {
   jest.clearAllMocks();
   jest.mocked(SecureStore.deleteItemAsync).mockResolvedValue();
+  jest.mocked(SecureStore.setItemAsync).mockResolvedValue();
   await clearAuthTokens();
   jest.clearAllMocks();
 });
@@ -46,11 +47,17 @@ describe('auth token storage', () => {
     expect(SecureStore.getItemAsync).toHaveBeenCalledWith('giut.auth.refresh-token');
   });
 
-  it('replaces the in-memory access token after refresh', async () => {
-    await saveAccessToken('refreshed-access-token', getAuthSessionVersion());
+  it('replaces both tokens after refresh', async () => {
+    await saveRefreshedTokens(
+      { accessToken: 'refreshed-access-token', refreshToken: 'new-refresh-token' },
+      getAuthSessionVersion(),
+    );
 
     await expect(getAccessToken()).resolves.toBe('refreshed-access-token');
-    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+      'giut.auth.refresh-token',
+      'new-refresh-token',
+    );
   });
 
   it('does not keep an access token when refresh token storage fails', async () => {
@@ -64,7 +71,10 @@ describe('auth token storage', () => {
   });
 
   it('clears memory and the stored refresh token', async () => {
-    await saveAccessToken('access-token', getAuthSessionVersion());
+    await saveRefreshedTokens(
+      { accessToken: 'access-token', refreshToken: 'new-refresh-token' },
+      getAuthSessionVersion(),
+    );
     await clearAuthTokens();
 
     await expect(getAccessToken()).resolves.toBeNull();
@@ -76,7 +86,10 @@ describe('auth token storage', () => {
     jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key) => {
       if (key === 'giut.auth.refresh-token') throw new Error('SecureStore deletion failed');
     });
-    await saveAccessToken('access-token', getAuthSessionVersion());
+    await saveRefreshedTokens(
+      { accessToken: 'access-token', refreshToken: 'new-refresh-token' },
+      getAuthSessionVersion(),
+    );
 
     await expect(clearAuthTokens()).rejects.toThrow('SecureStore deletion failed');
     await expect(getAccessToken()).resolves.toBeNull();
@@ -87,9 +100,58 @@ describe('auth token storage', () => {
 
     await clearAuthTokens();
 
-    await expect(saveAccessToken('late-access-token', refreshSessionVersion)).rejects.toThrow(
-      'The authentication session changed while refreshing the access token.',
-    );
+    await expect(
+      saveRefreshedTokens(
+        { accessToken: 'late-access-token', refreshToken: 'new-refresh-token' },
+        refreshSessionVersion,
+      ),
+    ).rejects.toThrow('The authentication session changed while refreshing the access token.');
     await expect(getAccessToken()).resolves.toBeNull();
+  });
+
+  it('does not write a refreshed token over a session that was cleared first', async () => {
+    const version = getAuthSessionVersion();
+    await clearAuthTokens();
+
+    await expect(
+      saveRefreshedTokens({ accessToken: 'late', refreshToken: 'late' }, version),
+    ).rejects.toThrow();
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+  });
+
+  it('deletes the refreshed token when logout happens while it is being stored', async () => {
+    const stored = new Map<string, string>();
+    let finishWrite!: () => void;
+    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(async (key, value) => {
+      await new Promise<void>((resolve) => (finishWrite = resolve));
+      stored.set(key, value);
+    });
+    jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key) => {
+      stored.delete(key);
+    });
+
+    const saving = saveRefreshedTokens(
+      { accessToken: 'late', refreshToken: 'late' },
+      getAuthSessionVersion(),
+    );
+    const rejected = expect(saving).rejects.toThrow('The authentication session changed');
+    await Promise.resolve();
+    const clearing = clearAuthTokens();
+    finishWrite();
+    await Promise.all([rejected, clearing]);
+
+    await expect(getAccessToken()).resolves.toBeNull();
+    expect(stored.size).toBe(0);
+  });
+
+  it('keeps a newer login when an old refresh finishes at the same time', async () => {
+    const version = getAuthSessionVersion();
+    const login = saveAuthTokens({ accessToken: 'login', refreshToken: 'login-refresh' });
+    const refresh = saveRefreshedTokens({ accessToken: 'late', refreshToken: 'late' }, version);
+
+    await expect(refresh).rejects.toThrow('The authentication session changed');
+    await login;
+    await expect(getAccessToken()).resolves.toBe('login');
+    expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(1);
   });
 });

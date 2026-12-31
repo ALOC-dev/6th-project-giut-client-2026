@@ -5,9 +5,8 @@ import { digestStringAsync } from 'expo-crypto';
 import { Platform } from 'react-native';
 
 import {
-  parseAccessToken,
   parseAuthTokens,
-  requestAccessTokenRefreshOnce,
+  requestTokenRefreshOnce,
   isAppleSignInAvailable,
   restoreAuthSession,
   signInWithApple,
@@ -24,7 +23,7 @@ import {
   getAccessToken,
   getAuthSessionVersion,
   getRefreshToken,
-  saveAccessToken,
+  saveRefreshedTokens,
   saveAuthTokens,
 } from '../tokenStorage';
 
@@ -57,7 +56,7 @@ jest.mock('../tokenStorage', () => ({
   getAccessToken: jest.fn(),
   getAuthSessionVersion: jest.fn(),
   getRefreshToken: jest.fn(),
-  saveAccessToken: jest.fn(),
+  saveRefreshedTokens: jest.fn(),
   saveAuthTokens: jest.fn(),
 }));
 
@@ -84,12 +83,6 @@ describe('auth token response parsing', () => {
         data: { accessToken: 'access-token', refreshToken: 'refresh-token' },
       }),
     ).toEqual({ accessToken: 'access-token', refreshToken: 'refresh-token' });
-  });
-
-  it('keeps only the new access token from a refresh response', () => {
-    expect(parseAccessToken({ data: { accessToken: 'new-access-token' } })).toBe(
-      'new-access-token',
-    );
   });
 
   it('rejects an invalid login response', () => {
@@ -348,13 +341,18 @@ describe('auth session restoration', () => {
   it('restores the session with a refresh token', async () => {
     jest.mocked(getAccessToken).mockResolvedValue(null);
     jest.mocked(getRefreshToken).mockResolvedValue('stored-refresh-token');
-    authPost.mockResolvedValue({ data: { accessToken: 'refreshed-access-token' } });
+    authPost.mockResolvedValue({
+      data: { accessToken: 'refreshed-access-token', refreshToken: 'refreshed-refresh-token' },
+    });
 
     await expect(restoreAuthSession()).resolves.toBe('authenticated');
     expect(authPost).toHaveBeenCalledWith('/api/auth/refresh', {
       refreshToken: 'stored-refresh-token',
     });
-    expect(saveAccessToken).toHaveBeenCalledWith('refreshed-access-token', 5);
+    expect(saveRefreshedTokens).toHaveBeenCalledWith(
+      { accessToken: 'refreshed-access-token', refreshToken: 'refreshed-refresh-token' },
+      5,
+    );
   });
 
   it('clears stored tokens when refresh authentication is rejected', async () => {
@@ -402,8 +400,10 @@ describe('auth session restoration', () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce('new-session-access-token');
     jest.mocked(getRefreshToken).mockResolvedValue('old-refresh-token');
-    authPost.mockResolvedValue({ data: { accessToken: 'old-session-access-token' } });
-    jest.mocked(saveAccessToken).mockRejectedValue(new AuthSessionChangedError());
+    authPost.mockResolvedValue({
+      data: { accessToken: 'old-session-access-token', refreshToken: 'old-session-refresh-token' },
+    });
+    jest.mocked(saveRefreshedTokens).mockRejectedValue(new AuthSessionChangedError());
 
     await expect(restoreAuthSession()).resolves.toBe('authenticated');
   });
@@ -416,16 +416,18 @@ describe('auth session restoration', () => {
   });
 
   it('shares one refresh request between concurrent callers', async () => {
-    let resolveRefresh!: (value: { data: { accessToken: string } }) => void;
+    let resolveRefresh!: (value: { data: { accessToken: string; refreshToken: string } }) => void;
     authPost.mockReturnValue(new Promise((resolve) => (resolveRefresh = resolve)));
 
-    const first = requestAccessTokenRefreshOnce('stored-refresh-token');
-    const second = requestAccessTokenRefreshOnce('stored-refresh-token');
-    resolveRefresh({ data: { accessToken: 'refreshed-access-token' } });
+    const first = requestTokenRefreshOnce('stored-refresh-token');
+    const second = requestTokenRefreshOnce('stored-refresh-token');
+    resolveRefresh({
+      data: { accessToken: 'refreshed-access-token', refreshToken: 'refreshed-refresh-token' },
+    });
 
     await expect(Promise.all([first, second])).resolves.toEqual([
-      'refreshed-access-token',
-      'refreshed-access-token',
+      { accessToken: 'refreshed-access-token', refreshToken: 'refreshed-refresh-token' },
+      { accessToken: 'refreshed-access-token', refreshToken: 'refreshed-refresh-token' },
     ]);
     expect(authPost).toHaveBeenCalledTimes(1);
   });

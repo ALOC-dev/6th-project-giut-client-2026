@@ -18,8 +18,8 @@ import {
   getAccessToken,
   getAuthSessionVersion,
   getRefreshToken,
-  saveAccessToken,
   saveAuthTokens,
+  saveRefreshedTokens,
   type AuthTokens,
 } from './tokenStorage';
 
@@ -58,7 +58,7 @@ export class AppleSignInError extends Error {
   }
 }
 
-let refreshRequest: Promise<string> | null = null;
+let refreshRequest: Promise<AuthTokens> | null = null;
 
 const authClient = create({
   baseURL: API_BASE_URL,
@@ -98,17 +98,6 @@ export function parseAuthTokens(payload: unknown): AuthTokens {
   }
 
   return { accessToken, refreshToken };
-}
-
-export function parseAccessToken(payload: unknown) {
-  const container = findTokenContainer(payload);
-  const accessToken = container?.accessToken;
-
-  if (typeof accessToken !== 'string') {
-    throw new AuthResponseError('토큰 갱신 응답에 액세스 토큰이 없습니다.');
-  }
-
-  return accessToken;
 }
 
 async function exchangeForAuthTokens(
@@ -230,14 +219,14 @@ export async function signInWithApple() {
   return tokens;
 }
 
-export async function requestAccessTokenRefresh(refreshToken: string) {
+export async function requestTokenRefresh(refreshToken: string) {
   const response = await authClient.post('/api/auth/refresh', { refreshToken });
-  return parseAccessToken(response.data);
+  return parseAuthTokens(response.data);
 }
 
-export function requestAccessTokenRefreshOnce(refreshToken: string) {
+export function requestTokenRefreshOnce(refreshToken: string) {
   if (!refreshRequest) {
-    refreshRequest = requestAccessTokenRefresh(refreshToken).finally(() => {
+    refreshRequest = requestTokenRefresh(refreshToken).finally(() => {
       refreshRequest = null;
     });
   }
@@ -254,8 +243,8 @@ export async function restoreAuthSession(): Promise<AuthSessionRestoreResult> {
     const refreshToken = await getRefreshToken();
     if (!refreshToken) return 'unauthenticated';
 
-    const refreshedAccessToken = await requestAccessTokenRefreshOnce(refreshToken);
-    await saveAccessToken(refreshedAccessToken, sessionVersion);
+    const tokens = await requestTokenRefreshOnce(refreshToken);
+    await saveRefreshedTokens(tokens, sessionVersion);
     return 'authenticated';
   } catch (error) {
     if (error instanceof AuthSessionChangedError) {
