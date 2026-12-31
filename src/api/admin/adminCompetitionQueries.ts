@@ -17,7 +17,11 @@ import {
   type ReviewDecision,
   type UpsertAdminCompetitionRequest,
 } from './adminCompetitionApi';
-import type { AdminCompetitionList, AdminCompetitionListParams } from './adminCompetitionTypes';
+import type {
+  AdminCompetition,
+  AdminCompetitionList,
+  AdminCompetitionListParams,
+} from './adminCompetitionTypes';
 import { ADMIN_QUERY_ROOT } from './adminQueryKeys';
 
 export type AdminCompetitionCountFilter = Pick<
@@ -140,6 +144,7 @@ export function findCachedAdminCompetitionListParams(
 export function useFreshAdminCompetition(competitionId: number | null) {
   const queryClient = useQueryClient();
   const [openedAt] = useState(() => Date.now());
+  const [opened, setOpened] = useState<AdminCompetition>();
   const [params] = useState(() =>
     competitionId === null
       ? null
@@ -164,7 +169,12 @@ export function useFreshAdminCompetition(competitionId: number | null) {
     return { status: 'loading' } as const;
   }
   const competition = query.data?.competitions.find((item) => item.id === competitionId);
-  return competition
-    ? ({ status: 'ready', competition } as const)
+  // 한 번 열었으면 목록에서 빠져도 그 값으로 계속 열어요
+  // 저장한 내용 때문에 목록 조건에서 빠지면(지난 마감일, 검색어와 다른 제목) 폼이 사라져서
+  // 저장 뒤 목록으로 돌아가지 못하고 '찾지 못했어요'에 갇혀요. 그 사이 지워졌으면 저장할 때 404로 알려요
+  if (competition && competition !== opened) setOpened(competition);
+  const shown = competition ?? opened;
+  return shown
+    ? ({ status: 'ready', competition: shown } as const)
     : ({ status: 'missing' } as const);
 }

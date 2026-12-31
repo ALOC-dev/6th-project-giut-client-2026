@@ -9,6 +9,7 @@ import { color, radius, space } from '@/theme';
 
 import { AdminAvatarIcon, AdminNavIcon } from './AdminIcons';
 import { ADMIN_NAV, isAdminNavActive } from './adminNav';
+import { confirmLeaveUnsaved } from './unsavedChanges';
 
 const SIDEBAR_WIDTH = 240;
 
@@ -43,7 +44,9 @@ export function AdminShell({ session, children }: { session: AdminSession; child
                   <Pressable
                     key={item.path}
                     role="link"
-                    onPress={() => router.navigate(item.href)}
+                    onPress={() => {
+                      if (confirmLeaveUnsaved()) router.navigate(item.href);
+                    }}
                     aria-current={active ? 'page' : undefined}
                     style={({ hovered }) => [
                       styles.navItem,
@@ -79,7 +82,9 @@ export function AdminShell({ session, children }: { session: AdminSession; child
           </View>
           <Press
             scaleOnPress={false}
-            onPress={() => void logoutAdmin()}
+            onPress={() => {
+              if (confirmLeaveUnsaved()) void logoutAdmin();
+            }}
             accessibilityRole="button"
             style={styles.logout}
           >
