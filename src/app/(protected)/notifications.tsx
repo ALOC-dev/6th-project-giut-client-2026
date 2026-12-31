@@ -71,6 +71,20 @@ export default function NotificationsRoute() {
     [rememberedAnswers, notifications, invitations.data],
   );
 
+  // 받은 제안 목록을 받는 동안에는 초대 알림의 처리 상태를 몰라서 버튼을 숨겨요
+  // (이미 처리한 초대에 버튼이 잠깐 보이지 않게). 목록을 못 받으면 버튼을 보여주고, 누르면 409로 안내해요
+  const hiddenActionIds = useMemo(
+    () =>
+      invitations.isPending && notifications
+        ? new Set(
+            notifications
+              .filter((item) => getNotificationAction(item)?.kind === 'invitation')
+              .map((item) => item.id),
+          )
+        : undefined,
+    [invitations.isPending, notifications],
+  );
+
   // 읽으면 종 버튼과 알림 목록이 함께 바뀌어요. 실패하면 되돌려요
   const read = (notification: AppNotification) => {
     if (!notification.read) readNotification(notification.id);
@@ -168,6 +182,7 @@ export default function NotificationsRoute() {
       // 이미 받는 중이면 같은 요청을 다시 보내지 않아요
       onLoadMore={() => void pages.fetchNextPage({ cancelRefetch: false })}
       answers={answers}
+      hiddenActionIds={hiddenActionIds}
       onReadAll={() => readAll()}
       onPressNotification={open}
       onRespond={(notification, answer) => void respond(notification, answer)}

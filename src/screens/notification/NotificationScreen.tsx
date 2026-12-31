@@ -37,12 +37,15 @@ type NotificationScreenProps = {
   onLoadMore?: () => void;
   onReadAll: () => void;
   answers?: NotificationAnswers; // 수락/거절을 마친 알림
+  // 처리 상태를 아직 모르는 알림. 결과 없이 버튼만 숨겨요
+  hiddenActionIds?: ReadonlySet<number>;
   onPressNotification?: (notification: AppNotification) => void;
   onRespond?: (notification: AppNotification, answer: NotificationAnswer) => void;
   toast?: ToastProps;
 };
 
 const NO_ANSWERS: NotificationAnswers = {};
+const NO_HIDDEN: ReadonlySet<number> = new Set();
 
 const EMPTY_TEXT: Record<NotificationTab, string> = {
   ALL: '아직 받은 알림이 없어요',
@@ -62,6 +65,7 @@ export function NotificationScreen({
   onLoadMore,
   onReadAll,
   answers = NO_ANSWERS,
+  hiddenActionIds = NO_HIDDEN,
   onPressNotification,
   onRespond,
   toast,
@@ -141,7 +145,7 @@ export function NotificationScreen({
             <NotificationItem
               notification={item}
               now={now}
-              responded={item.id in answers}
+              responded={item.id in answers || hiddenActionIds.has(item.id)}
               result={answers[item.id]}
               onPress={onPressNotification}
               onRespond={onRespond}

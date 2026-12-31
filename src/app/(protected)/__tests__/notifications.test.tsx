@@ -240,6 +240,28 @@ describe('NotificationsRoute', () => {
   });
 
   describe('answering from the card', () => {
+    it('hides the invitation buttons until my invitations arrive', async () => {
+      let resolve!: (value: unknown) => void;
+      mockGetMyInvitations.mockReturnValue(new Promise((done) => (resolve = done)));
+      const { findByText, getAllByRole } = await renderRoute();
+      await findByText('UX러버 팀이 나를 초대했어요');
+
+      // 지원자 알림의 버튼만 보여요
+      expect(getAllByRole('button', { name: '수락하기' })).toHaveLength(1);
+
+      resolve([{ applicationId: 2, teamId: 7, status: 'PENDING' }]);
+
+      await waitFor(() => expect(getAllByRole('button', { name: '수락하기' })).toHaveLength(2));
+    });
+
+    it('shows the invitation buttons when my invitations fail to load', async () => {
+      mockGetMyInvitations.mockRejectedValue(new Error('network'));
+      const { findByText, getAllByRole } = await renderRoute();
+      await findByText('UX러버 팀이 나를 초대했어요');
+
+      await waitFor(() => expect(getAllByRole('button', { name: '수락하기' })).toHaveLength(2));
+    });
+
     it.each([
       ['REJECTED', '거절했어요'],
       ['APPROVED', '수락했어요'],
