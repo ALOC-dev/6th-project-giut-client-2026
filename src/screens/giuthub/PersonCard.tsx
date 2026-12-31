@@ -6,7 +6,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Press, Text } from '@/components/ui';
 import { color, radius, space, useMotion } from '@/theme';
 
-import { ROLE_COLOR, type Person } from './types';
+import { NO_ROLE_COLOR, ROLE_COLOR, type Person } from './types';
 
 const ENTER_DURATION = 460;
 const ROW_STAGGER_INTERVAL = 110;
@@ -75,7 +75,7 @@ type PersonCardProps = {
 };
 
 function PersonCardBase({ person, onPress }: PersonCardProps) {
-  const roleColor = ROLE_COLOR[person.role];
+  const roleColor = person.role ? ROLE_COLOR[person.role] : NO_ROLE_COLOR;
   // 사진을 불러오지 못하면 기본 그림으로 바꿔요. 다른 사진 주소가 오면 다시 시도해요
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const imageUrl = person.imageUrl && person.imageUrl !== failedUrl ? person.imageUrl : null;
@@ -85,7 +85,7 @@ function PersonCardBase({ person, onPress }: PersonCardProps) {
       disabled={!onPress}
       onPress={() => onPress?.(person)}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${person.name}, ${person.dept}, ${person.role}`}
+      accessibilityLabel={[person.name, person.dept, person.role].filter(Boolean).join(', ')}
       style={styles.card}
     >
       <View style={[styles.avatar, { backgroundColor: roleColor.tint }]}>

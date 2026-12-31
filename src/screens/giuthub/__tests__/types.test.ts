@@ -44,7 +44,7 @@ describe('giuthub model', () => {
   it('falls back when optional profile values are missing', () => {
     expect(
       toPerson({ ...profile, primaryRoles: null, bio: null, skills: null, grade: 6 }),
-    ).toMatchObject({ role: '기획', bio: '', tags: [], grade: '졸업생' });
+    ).toMatchObject({ role: null, bio: '', tags: [], grade: '졸업생' });
     expect(toPerson({ ...profile, activityStatus: 'RESTING', grade: 9 })).toMatchObject({
       status: null,
       grade: null,

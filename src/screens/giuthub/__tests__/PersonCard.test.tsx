@@ -43,4 +43,12 @@ describe('PersonCard', () => {
 
     expect(screen.queryByTestId('person-card-photo')).toBeNull();
   });
+
+  it('reads the role, and leaves it out when the profile has none', async () => {
+    const view = await render(<PersonCard person={person} onPress={jest.fn()} />);
+    expect(screen.getByLabelText('김민재, 컴퓨터과학부, 디자인')).toBeTruthy();
+
+    await view.rerender(<PersonCard person={{ ...person, role: null }} onPress={jest.fn()} />);
+    expect(screen.getByLabelText('김민재, 컴퓨터과학부')).toBeTruthy();
+  });
 });
