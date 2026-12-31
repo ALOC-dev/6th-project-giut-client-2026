@@ -36,4 +36,7 @@ export const S = StyleSheet.create({
     paddingVertical: space[8],
     alignItems: 'center',
   },
+  footer: {
+    paddingVertical: space[4],
+  },
 });

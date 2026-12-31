@@ -102,4 +102,23 @@ describe('NotificationItem', () => {
     );
     expect(queryByRole('button', { name: '수락하기' })).toBeNull();
   });
+
+  it.each([
+    ['ACCEPT', '수락했어요'],
+    ['REJECT', '거절했어요'],
+    ['UNAVAILABLE', '이미 처리된 요청이에요'],
+  ] as const)('shows what I answered (%s) where the buttons were', async (result, text) => {
+    const { getByText, queryByRole } = await render(
+      <NotificationItem
+        notification={notification()}
+        now={NOW}
+        responded
+        result={result}
+        onRespond={jest.fn()}
+      />,
+    );
+
+    expect(getByText(text)).toBeTruthy();
+    expect(queryByRole('button', { name: '수락하기' })).toBeNull();
+  });
 });

@@ -2,13 +2,14 @@ import { ChatCircleIcon } from 'phosphor-react-native';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui';
+import { Button, Press } from '@/components/ui';
 import { color, radius, space } from '@/theme';
 
 // 보는 사람에 따라 버튼이 달라져요
 // leader: 모집 마감하기 / 팀 정보 수정하기
 // member: 팀장에게 문의 / 팀 탈퇴하기
-// viewer: 문의하기 / 지원하기
+// other: 문의하기 / 지원하기
+// invited: (팀장에게 문의 아이콘) / 거절하기 / 수락하기. 이 팀이 나에게 합류 제안을 보냈을 때예요
 export type TeamBottomBarProps =
   | {
       viewer: 'leader';
@@ -30,6 +31,13 @@ export type TeamBottomBarProps =
       applied?: boolean;
       onPressInquiry: () => void;
       onPressApply: () => void;
+    }
+  | {
+      viewer: 'invited';
+      deciding: 'accept' | 'reject' | null; // 보내는 중인 답
+      onPressInquiry: () => void;
+      onPressReject: () => void;
+      onPressAccept: () => void;
     };
 
 export function TeamBottomBar(props: TeamBottomBarProps) {
@@ -75,6 +83,34 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
             style={[S.button, S.right]}
           />
         </>
+      ) : props.viewer === 'invited' ? (
+        <>
+          <Press
+            onPress={props.onPressInquiry}
+            accessibilityRole="button"
+            accessibilityLabel="팀장에게 문의"
+            style={S.iconButton}
+          >
+            <ChatCircleIcon size={22} color={color.ink} />
+          </Press>
+          <Button
+            variant="secondary"
+            label="거절하기"
+            loading={props.deciding === 'reject'}
+            disabled={props.deciding === 'accept'}
+            full={false}
+            onPress={props.onPressReject}
+            style={[S.button, S.half]}
+          />
+          <Button
+            label="수락하기"
+            loading={props.deciding === 'accept'}
+            disabled={props.deciding === 'reject'}
+            full={false}
+            onPress={props.onPressAccept}
+            style={[S.button, S.half]}
+          />
+        </>
       ) : (
         <>
           <Button
@@ -118,5 +154,17 @@ const S = StyleSheet.create({
   },
   right: {
     flex: 3,
+  },
+  half: {
+    flex: 1,
+  },
+  iconButton: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    backgroundColor: color.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

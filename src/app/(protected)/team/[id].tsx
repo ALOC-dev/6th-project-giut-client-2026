@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { competitionKeys, useCompetitionSchedules } from '@/api';
@@ -8,8 +8,10 @@ import { getApiErrorStatus } from '@/api/errors';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import {
   useCloseTeam,
+  useDecideInvitation,
   useLeaveTeam,
   useMyApplications,
+  useMyInvitations,
   useSetTeamScrap,
   useTeamDetail,
   useTeamMembers,
@@ -28,6 +30,8 @@ import {
 
 // 없는 팀, 잘못된 ID, 삭제된 공모전의 팀에 팀원이 아닌 사람이 들어온 경우예요
 const NOT_FOUND_STATUSES = new Set([400, 404]);
+// 이미 처리됐거나 팀 상태가 바뀌어서 서버가 제안 답을 받지 않은 경우예요
+const OUTDATED_STATUSES = new Set([404, 409]);
 const EMPTY_ROLES = { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] };
 
 export default function TeamDetailRoute() {
@@ -57,6 +61,22 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
   const leaveTeam = useLeaveTeam();
   const { mutateAsync: setTeamScrap } = useSetTeamScrap();
   const scrapPendingRef = useRef(false);
+
+  // 팀장도 팀원도 아니면, 이 팀이 나에게 보낸 대기 중인 합류 제안이 있는지 봐요
+  const isLeader = myUserId !== null && detail.data?.leaderUserId === myUserId;
+  const isMember =
+    members.data?.some(({ userId, status }) => userId === myUserId && status === 'ACTIVE') ?? false;
+  const checkInvitation =
+    !!detail.data && !!members.data && !myProfile.isPending && !isLeader && !isMember;
+  const invitations = useMyInvitations({ enabled: checkInvitation });
+  const decideInvitation = useDecideInvitation();
+  const [deciding, setDeciding] = useState<'accept' | 'reject' | null>(null);
+  // 답한 뒤 목록과 팀원을 다시 받는 동안에도 결과대로 보이게 해요
+  const [answered, setAnswered] = useState<'accept' | 'reject' | null>(null);
+  const invitation =
+    checkInvitation && answered === null
+      ? invitations.data?.find((item) => item.teamId === teamId && item.status === 'PENDING')
+      : undefined;
 
   // 공모전 제목과 접수 마감일. 공모전 상세 API라서 부를 때마다 조회수가 올라가니 5분 동안은 다시 받지 않아요
   const competitionId = detail.data?.competitionId;
@@ -98,7 +118,11 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
     return <TeamDetailErrorScreen onRetry={retry} />;
   }
 
-  if (!team || !schedule || myProfile.isPending) return <TeamDetailLoadingScreen />;
+  // 받은 제안 목록을 못 받으면 제안이 없는 것으로 보고 팀을 보여줘요
+  const waitingInvitations = checkInvitation && invitations.isPending;
+  if (!team || !schedule || myProfile.isPending || waitingInvitations) {
+    return <TeamDetailLoadingScreen />;
+  }
 
   // 누르자마자 저장 모양이 바뀌고 (공모전 상세의 팀 카드도 함께), 실패하면 되돌려요
   // 요청이 끝나기 전에 다시 누르면 무시해요
@@ -149,13 +173,43 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
     ]);
   };
 
+  // 제안에 답해요. 확인 창 없이 바로 보내요
+  // 수락하면 팀원 버튼으로, 거절하면 일반 버튼으로 바로 바뀌어요
+  const handleDecide = (decision: 'accept' | 'reject') => {
+    if (!invitation || deciding) return;
+    setDeciding(decision);
+    decideInvitation.mutate(
+      { teamId, invitationId: invitation.applicationId, decision },
+      {
+        onSuccess: () => {
+          setAnswered(decision);
+          showToast(decision === 'accept' ? '팀에 합류했어요.' : '제안을 거절했어요.');
+        },
+        onError: (error) => {
+          if (OUTDATED_STATUSES.has(getApiErrorStatus(error) ?? 0)) {
+            // 받은 제안 목록은 useDecideInvitation이 다시 받아요. 팀원이 바뀌었을 수 있어서 팀도 다시 받아요
+            showToast('더 이상 처리할 수 없는 제안이에요.');
+            void detail.refetch();
+            void members.refetch();
+            return;
+          }
+          showToast(
+            decision === 'accept' ? '제안을 수락하지 못했어요.' : '제안을 거절하지 못했어요.',
+          );
+        },
+        onSettled: () => setDeciding(null),
+      },
+    );
+  };
+
   // TODO: 문의(채팅)는 다른 이슈에서 연결해요. 그전까지는 눌렀을 때 준비 중이라고 알려요
   const showComingSoon = () => showToast('준비 중인 기능이에요.');
-  const viewer: TeamBottomBarProps['viewer'] =
-    myUserId !== null && detail.data?.leaderUserId === myUserId
-      ? 'leader'
-      : members.data?.some(({ userId, status }) => userId === myUserId && status === 'ACTIVE')
-        ? 'member'
+  const viewer: TeamBottomBarProps['viewer'] = isLeader
+    ? 'leader'
+    : isMember || answered === 'accept'
+      ? 'member'
+      : invitation
+        ? 'invited'
         : 'other';
   const bottomBar =
     viewer === 'leader' ? (
@@ -167,6 +221,14 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
         onPressEdit={() =>
           router.push({ pathname: '/team/[id]/edit', params: { id: String(teamId) } })
         }
+      />
+    ) : viewer === 'invited' ? (
+      <TeamBottomBar
+        viewer="invited"
+        deciding={deciding}
+        onPressInquiry={showComingSoon}
+        onPressReject={() => handleDecide('reject')}
+        onPressAccept={() => handleDecide('accept')}
       />
     ) : viewer === 'member' ? (
       <TeamBottomBar
@@ -198,6 +260,14 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
       onPressBookmark={handleBookmark}
       toast={toastProps}
       bottomBar={bottomBar}
+      invitation={
+        invitation && viewer === 'invited'
+          ? {
+              roleName: roleLookup.get(invitation.roleCode)?.name ?? invitation.roleCode,
+              message: invitation.message,
+            }
+          : undefined
+      }
     />
   );
 }

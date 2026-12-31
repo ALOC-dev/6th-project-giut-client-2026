@@ -4,7 +4,7 @@ import { Alert, type AlertButton } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { CompetitionSchedule } from '@/api';
-import type { TeamDetail, TeamMember } from '@/api/team';
+import type { MyTeamApplication, TeamDetail, TeamMember } from '@/api/team';
 
 import TeamDetailRoute from '../[id]';
 
@@ -117,10 +117,26 @@ const mutation = () => ({ mutate: jest.fn<void, [number, MutateOptions]>(), isPe
 let mockClose = mutation();
 let mockLeave = mutation();
 const mockSetScrap = jest.fn<Promise<boolean>, [unknown]>();
+let mockInvitations: { data: MyTeamApplication[] | undefined; isPending: boolean } = {
+  data: [],
+  isPending: false,
+};
+const mockInvitationsEnabled = jest.fn();
+type DecideOptions = {
+  onSuccess?: () => void;
+  onError?: (error: unknown) => void;
+  onSettled?: () => void;
+};
+const mockDecide = jest.fn<void, [unknown, DecideOptions]>();
 let mockMyApplications: { data: { teamId: number; status: string }[] | undefined } = {
   data: [],
 };
 jest.mock('@/api/team', () => ({
+  useMyInvitations: ({ enabled }: { enabled: boolean }) => {
+    mockInvitationsEnabled(enabled);
+    return mockInvitations;
+  },
+  useDecideInvitation: () => ({ mutate: mockDecide }),
   useTeamDetail: () => mockDetail,
   useTeamMembers: () => mockMembers,
   useCloseTeam: () => mockClose,
@@ -128,8 +144,10 @@ jest.mock('@/api/team', () => ({
   useSetTeamScrap: () => ({ mutateAsync: mockSetScrap }),
   useMyApplications: () => mockMyApplications,
 }));
+type Roles = { data: unknown; isError: boolean };
+let mockRoles: Roles = { data: undefined, isError: true };
 jest.mock('@/api/profile', () => ({
-  useAllProfileRoles: () => ({ data: undefined, isError: true }),
+  useAllProfileRoles: () => mockRoles,
   useMyProfile: () => ({ data: { profile: { userId: mockMyUserId } }, isPending: false }),
 }));
 
@@ -162,6 +180,8 @@ beforeEach(() => {
   mockDetail = query(detailOf());
   mockMembers = query(MEMBERS);
   mockSchedules = { schedules: new Map([[3, FOUND]]), settled: true };
+  mockInvitations = { data: [], isPending: false };
+  mockRoles = { data: undefined, isError: true };
   mockMyApplications = { data: [] };
 });
 
@@ -437,6 +457,154 @@ describe('TeamDetailRoute', () => {
       await fireEvent.press(getByLabelText('저장'));
 
       expect(await findByText('팀을 저장하지 못했어요.')).toBeTruthy();
+    });
+  });
+
+  describe('invitation from this team', () => {
+    const invitationOf = (overrides: Partial<MyTeamApplication> = {}) =>
+      ({
+        applicationId: 5,
+        teamId: 7,
+        userId: 99,
+        roleCode: 'BACKEND_DEVELOPER',
+        message: '같이 하고 싶어요!',
+        status: 'PENDING',
+        ...overrides,
+      }) as MyTeamApplication;
+
+    const lastDecide = () => mockDecide.mock.calls.at(-1)!;
+
+    beforeEach(() => {
+      mockInvitations = { data: [invitationOf()], isPending: false };
+      mockRoles = {
+        data: {
+          DEVELOPMENT: [{ code: 'BACKEND_DEVELOPER', name: '백엔드' }],
+          DESIGN: [],
+          PLANNING: [],
+          MARKETING: [],
+        },
+        isError: false,
+      };
+    });
+
+    it('shows the role and message, with reject and accept below', async () => {
+      const { getByText, getByRole, queryByRole } = await screen();
+
+      expect(getByText('합류 제안을 받았어요')).toBeTruthy();
+      expect(getByText('제안 분야 · 백엔드')).toBeTruthy();
+      expect(getByText('같이 하고 싶어요!')).toBeTruthy();
+      expect(getByRole('button', { name: '팀장에게 문의' })).toBeTruthy();
+      expect(getByRole('button', { name: '거절하기' })).toBeTruthy();
+      expect(getByRole('button', { name: '수락하기' })).toBeTruthy();
+      expect(queryByRole('button', { name: '지원하기' })).toBeNull();
+    });
+
+    it.each([
+      ['another team', invitationOf({ teamId: 8 })],
+      ['an answered invitation', invitationOf({ status: 'REJECTED' })],
+    ])('shows the usual buttons for %s', async (_label, invitation) => {
+      mockInvitations = { data: [invitation], isPending: false };
+
+      const { getByRole, queryByText } = await screen();
+
+      expect(getByRole('button', { name: '지원하기' })).toBeTruthy();
+      expect(queryByText('합류 제안을 받았어요')).toBeNull();
+    });
+
+    it.each([
+      [1, '팀장'],
+      [2, '팀원'],
+    ])('does not look for invitations as the %s (%s)', async (userId) => {
+      mockMyUserId = userId;
+
+      await screen();
+
+      expect(mockInvitationsEnabled).not.toHaveBeenCalledWith(true);
+    });
+
+    it('waits for my invitations before choosing the buttons', async () => {
+      mockInvitations = { data: undefined, isPending: true };
+
+      const { getByLabelText } = await screen();
+
+      expect(getByLabelText('팀 정보를 불러오는 중')).toBeTruthy();
+    });
+
+    it('accepts right away and switches to the member buttons', async () => {
+      const { getByRole, findByText, queryByText } = await screen();
+
+      await fireEvent.press(getByRole('button', { name: '수락하기' }));
+
+      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(lastDecide()[0]).toEqual({ teamId: 7, invitationId: 5, decision: 'accept' });
+      await act(async () => {
+        lastDecide()[1].onSuccess?.();
+        lastDecide()[1].onSettled?.();
+      });
+
+      expect(await findByText('팀에 합류했어요.')).toBeTruthy();
+      expect(getByRole('button', { name: '팀 탈퇴하기' })).toBeTruthy();
+      expect(queryByText('합류 제안을 받았어요')).toBeNull();
+    });
+
+    it('rejects right away and goes back to the usual buttons', async () => {
+      const { getByRole, findByText } = await screen();
+
+      await fireEvent.press(getByRole('button', { name: '거절하기' }));
+
+      expect(lastDecide()[0]).toEqual({ teamId: 7, invitationId: 5, decision: 'reject' });
+      await act(async () => {
+        lastDecide()[1].onSuccess?.();
+        lastDecide()[1].onSettled?.();
+      });
+
+      expect(await findByText('제안을 거절했어요.')).toBeTruthy();
+      expect(getByRole('button', { name: '지원하기' })).toBeTruthy();
+    });
+
+    it('tells when the invitation can no longer be answered and refreshes the team', async () => {
+      const { getByRole, findByText } = await screen();
+
+      await fireEvent.press(getByRole('button', { name: '수락하기' }));
+      await act(async () => {
+        lastDecide()[1].onError?.(
+          new AxiosError('conflict', '409', undefined, undefined, {
+            status: 409,
+            statusText: '',
+            data: {},
+            headers: {},
+            config: { headers: new AxiosHeaders() },
+          }),
+        );
+        lastDecide()[1].onSettled?.();
+      });
+
+      expect(await findByText('더 이상 처리할 수 없는 제안이에요.')).toBeTruthy();
+      expect(mockDetail.refetch).toHaveBeenCalled();
+      expect(mockMembers.refetch).toHaveBeenCalled();
+    });
+
+    it('keeps the buttons and tells when answering fails', async () => {
+      const { getByRole, findByText } = await screen();
+
+      await fireEvent.press(getByRole('button', { name: '수락하기' }));
+      await act(async () => {
+        lastDecide()[1].onError?.(new Error('network'));
+        lastDecide()[1].onSettled?.();
+      });
+
+      expect(await findByText('제안을 수락하지 못했어요.')).toBeTruthy();
+      expect(getByRole('button', { name: '수락하기' })).toBeTruthy();
+      expect(mockDetail.refetch).not.toHaveBeenCalled();
+    });
+
+    it('ignores another press while answering', async () => {
+      const { getByRole } = await screen();
+
+      await fireEvent.press(getByRole('button', { name: '수락하기' }));
+      await fireEvent.press(getByRole('button', { name: '거절하기' }));
+
+      expect(mockDecide).toHaveBeenCalledTimes(1);
     });
   });
 });

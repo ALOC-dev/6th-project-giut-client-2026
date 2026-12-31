@@ -1,5 +1,6 @@
 import { apiClient } from '../../client';
 import {
+  acceptInvitation,
   applyTeam,
   approveApplication,
   cancelApplication,
@@ -10,6 +11,7 @@ import {
   deleteTeam,
   getCompetitionTeams,
   getMyApplications,
+  getMyInvitations,
   getMyTeamScraps,
   getMyTeams,
   getTeamApplications,
@@ -18,6 +20,7 @@ import {
   getTeamMembers,
   leaveTeam,
   rejectApplication,
+  rejectInvitation,
   revokeTeamInviteLink,
   setTeamScrap,
   updateTeam,
@@ -304,5 +307,23 @@ describe('leaveTeam', () => {
 
     await expect(leaveTeam(7)).resolves.toBeUndefined();
     expect(mockedPost).toHaveBeenCalledWith('/api/teams/7/leave');
+  });
+});
+
+describe('team invitations to me', () => {
+  it('gets the invitations sent to me, and accepts or rejects one', async () => {
+    mockedGet.mockResolvedValue({
+      data: { applications: [{ applicationId: 5, status: 'PENDING' }] },
+    });
+    mockedPost.mockResolvedValue({ data: {} });
+
+    await expect(getMyInvitations()).resolves.toEqual([{ applicationId: 5, status: 'PENDING' }]);
+    expect(mockedGet).toHaveBeenCalledWith('/api/teams/invitations/me', { signal: undefined });
+
+    await acceptInvitation(7, 5);
+    await rejectInvitation(7, 6);
+
+    expect(mockedPost).toHaveBeenNthCalledWith(1, '/api/teams/7/invitations/5/accept', {});
+    expect(mockedPost).toHaveBeenNthCalledWith(2, '/api/teams/7/invitations/6/reject', {});
   });
 });

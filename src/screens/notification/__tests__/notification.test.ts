@@ -6,12 +6,9 @@ import {
   formatNotificationTime,
   getNotificationKind,
   groupNotificationsByDay,
-  markAllNotificationsRead,
-  markNotificationRead,
   NOTIFICATION_TYPES,
   type AppNotification,
 } from '../notification';
-import { createNotificationMocks } from '../notificationMocks';
 
 // 2026-12-29 (화) 오후 3시
 const BASE = new Date(2026, 11, 29, 15, 0);
@@ -86,40 +83,6 @@ describe('countUnread', () => {
   });
 });
 
-describe('createNotificationMocks', () => {
-  const mocks = createNotificationMocks(BASE);
-
-  it('makes newest-first notifications from the given time', () => {
-    const times = mocks.map((item) => item.createdAt);
-
-    expect(times).toEqual([...times].sort().reverse());
-    expect(mocks[0].createdAt).toBe(new Date(2026, 11, 29, 14, 55).toISOString());
-  });
-
-  it('has both today and earlier notifications, with all three tabs filled', () => {
-    const today = mocks.filter((item) => new Date(item.createdAt).getDate() === 29);
-
-    expect(today.length).toBeGreaterThan(0);
-    expect(today.length).toBeLessThan(mocks.length);
-    expect(filterNotifications(mocks, 'TEAM').length).toBeGreaterThan(0);
-    expect(filterNotifications(mocks, 'COMPETITION').length).toBeGreaterThan(0);
-    expect(countUnread(mocks)).toBeGreaterThan(0);
-  });
-
-  it('fills the deadline with the date three days later', () => {
-    const deadline = mocks.find((item) => item.type === 'COMPETITION_DEADLINE_SOON');
-
-    expect(deadline?.body).toBe('1.1 (금) 마감');
-    expect(deadline?.payload.deadline).toBe('2027-01-01');
-  });
-
-  it('sets readAt only for read notifications', () => {
-    for (const item of mocks) {
-      expect(item.readAt === null).toBe(!item.read);
-    }
-  });
-});
-
 describe('groupNotificationsByDay', () => {
   const at = (month: number, day: number, hour: number) =>
     new Date(2026, month - 1, day, hour).toISOString();
@@ -175,36 +138,5 @@ describe('formatNotificationTime', () => {
     expect(formatNotificationTime(new Date(2026, 11, 26, 12, 0).toISOString(), BASE)).toBe(
       '오후 12:00',
     );
-  });
-});
-
-describe('markNotificationRead / markAllNotificationsRead', () => {
-  const firstRead = '2026-12-28T00:00:00.000Z';
-  const readAt = '2026-12-29T06:00:00.000Z';
-  const list = [
-    notification({ id: 1 }),
-    notification({ id: 2 }),
-    notification({ id: 3, read: true, readAt: firstRead }),
-  ];
-
-  it('reads one notification and keeps the others', () => {
-    const next = markNotificationRead(list, 1, readAt);
-
-    expect(next.map((item) => [item.read, item.readAt])).toEqual([
-      [true, readAt],
-      [false, null],
-      [true, firstRead],
-    ]);
-  });
-
-  it('keeps the first read time for an already read notification', () => {
-    expect(markNotificationRead(list, 3, readAt)[2].readAt).toBe(firstRead);
-  });
-
-  it('reads all unread notifications', () => {
-    const next = markAllNotificationsRead(list, readAt);
-
-    expect(next.map((item) => item.readAt)).toEqual([readAt, readAt, firstRead]);
-    expect(countUnread(next)).toBe(0);
   });
 });
