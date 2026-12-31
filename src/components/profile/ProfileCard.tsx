@@ -13,24 +13,41 @@ import { S } from './ProfileCard.styles';
 
 const BIO_MAX_LINES = 3;
 
+// 카드에 보이는 값. 공유 프로필처럼 전체 프로필이 없는 화면도 이 값만 채워서 써요
+export type ProfileCardData = Pick<
+  Profile,
+  | 'nickname'
+  | 'departmentName'
+  | 'grade'
+  | 'primaryRoles'
+  | 'activityStatus'
+  | 'profileImageUrl'
+  | 'bio'
+  | 'roles'
+  | 'tags'
+>;
+
 type ProfileCardProps = {
-  profile: Profile;
-  recommendationCount: number;
+  profile: ProfileCardData;
+  recommendationCount?: number; // 없으면 추천과 협업 줄을 모두 숨김
   collaborationCount?: number; // 없으면 숨김
   actions: ReactNode; // 카드 맨 아래 버튼
 };
 
-// 프로필 카드 (마이페이지, 다른 사람 프로필)
+// 프로필 카드 (마이페이지, 다른 사람 프로필, 공유 프로필)
 export function ProfileCard({
   profile,
   recommendationCount,
   collaborationCount,
   actions,
 }: ProfileCardProps) {
-  const stats = [
-    `추천 ${recommendationCount}`,
-    collaborationCount !== undefined && `협업 ${collaborationCount}`,
-  ].filter(Boolean);
+  const stats =
+    recommendationCount === undefined
+      ? []
+      : [
+          `추천 ${recommendationCount}`,
+          collaborationCount !== undefined && `협업 ${collaborationCount}`,
+        ].filter(Boolean);
 
   const activityStatus = getActivityStatusOption(profile.activityStatus);
   const skills = profile.tags.filter(({ type }) => type === 'SKILL');
@@ -57,26 +74,28 @@ export function ProfileCard({
             {profile.departmentName} · {formatGrade(profile.grade)}
           </Text>
 
-          <View style={S.statRow} accessible accessibilityLabel={stats.join(', ')}>
-            <StarIcon size={13} color={color.brand} weight="fill" />
-            <Text variant="caption" color="textSecondary">
-              추천{' '}
-              <Text variant="caption" style={S.statNumber}>
-                {recommendationCount}
+          {stats.length > 0 && (
+            <View style={S.statRow} accessible accessibilityLabel={stats.join(', ')}>
+              <StarIcon size={13} color={color.brand} weight="fill" />
+              <Text variant="caption" color="textSecondary">
+                추천{' '}
+                <Text variant="caption" style={S.statNumber}>
+                  {recommendationCount}
+                </Text>
+                {collaborationCount !== undefined && (
+                  <>
+                    <Text variant="caption" color="textDisabled">
+                      {'  ·  '}
+                    </Text>
+                    협업{' '}
+                    <Text variant="caption" style={S.statNumber}>
+                      {collaborationCount}
+                    </Text>
+                  </>
+                )}
               </Text>
-              {collaborationCount !== undefined && (
-                <>
-                  <Text variant="caption" color="textDisabled">
-                    {'  ·  '}
-                  </Text>
-                  협업{' '}
-                  <Text variant="caption" style={S.statNumber}>
-                    {collaborationCount}
-                  </Text>
-                </>
-              )}
-            </Text>
-          </View>
+            </View>
+          )}
         </View>
       </View>
 
@@ -121,7 +140,7 @@ export function ProfileCard({
   );
 }
 
-function ProfileAvatar({ profile }: { profile: Profile }) {
+function ProfileAvatar({ profile }: { profile: ProfileCardData }) {
   const tone = role[getPrimaryRoleKey(profile) ?? 'dev'];
 
   return (

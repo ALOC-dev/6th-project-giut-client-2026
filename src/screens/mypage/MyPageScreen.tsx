@@ -2,7 +2,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Share,
   StyleSheet,
   View,
   type NativeScrollEvent,
@@ -49,6 +48,7 @@ type MyPageScreenProps = {
   onPressMenu: () => void;
   onPressCreateProfile: () => void;
   onPressEditProfile: () => void;
+  onPressShareProfile: () => void;
   onPressEditPortfolio: () => void;
   onPressPortfolio: (item: PortfolioItem) => void;
   onPressAddActivity: () => void;
@@ -75,6 +75,7 @@ export function MyPageScreen({
   onPressMenu,
   onPressCreateProfile,
   onPressEditProfile,
+  onPressShareProfile,
   onPressEditPortfolio,
   onPressPortfolio,
   onPressAddActivity,
@@ -108,11 +109,6 @@ export function MyPageScreen({
     if (list.status === 'ready' && list.hasNextPage && !list.loadingMore && !list.loadMoreError) {
       scrap.onLoadMore();
     }
-  };
-
-  // TODO: API 연결 시 공유 링크 발급(POST /api/users/me/profile-share-links) 후 링크도 함께 공유
-  const handleShare = (nickname: string) => {
-    Share.share({ message: `${nickname}님의 기웃 프로필` }).catch(() => {});
   };
 
   return (
@@ -158,7 +154,7 @@ export function MyPageScreen({
               actions={
                 <MyProfileActions
                   onPressEdit={onPressEditProfile}
-                  onPressShare={() => handleShare(profile.nickname)}
+                  onPressShare={onPressShareProfile}
                 />
               }
             />

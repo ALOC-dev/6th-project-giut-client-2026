@@ -21,6 +21,17 @@ export {
   useUpdateMyProfile,
 } from './profileQueries';
 export {
+  createMyProfileShareLink,
+  createUserProfileShareLink,
+  getSharedProfile,
+  getSharedProfileTarget,
+} from './profileShareApi';
+export {
+  useCreateProfileShareLink,
+  useSharedProfile,
+  useSharedProfileTarget,
+} from './profileShareQueries';
+export {
   blockUser,
   cancelProfileRecommendation,
   getPublicProfiles,
@@ -52,6 +63,7 @@ export type {
   PrimaryRoleCode,
   Profile,
   ProfileRoleList,
+  ProfileShareLink,
   ProfileSummary,
   ProfileTag,
   ProfileTagList,
@@ -62,5 +74,7 @@ export type {
   PublicProfileListParams,
   PublicProfileSummary,
   RecommendationStatus,
+  SharedProfile,
+  SharedProfileTarget,
   UpdateMyProfileRequest,
 } from './types';

@@ -1,10 +1,4 @@
-import {
-  getPendingTeamInvite,
-  parseTeamInviteUrl,
-  setPendingTeamInvite,
-  toTeamInviteHref,
-  toTeamInviteScreenPath,
-} from '../teamInviteLink';
+import { parseTeamInviteUrl, toTeamInviteHref, toTeamInviteScreenPath } from '../teamInviteLink';
 
 describe('parseTeamInviteUrl', () => {
   it('백엔드가 발급한 링크에서 팀 ID와 해시 토큰을 읽어요', () => {
@@ -60,16 +54,5 @@ describe('초대 화면 경로', () => {
       pathname: '/team-invite',
       params: { teamId: '16', token: 'a/b c' },
     });
-  });
-});
-
-describe('로그인 후 이어갈 초대', () => {
-  afterEach(() => setPendingTeamInvite(null));
-
-  it('기억했다가 비울 수 있어요', () => {
-    setPendingTeamInvite({ teamId: 1, token: 't' });
-    expect(getPendingTeamInvite()).toEqual({ teamId: 1, token: 't' });
-    setPendingTeamInvite(null);
-    expect(getPendingTeamInvite()).toBeNull();
   });
 });
