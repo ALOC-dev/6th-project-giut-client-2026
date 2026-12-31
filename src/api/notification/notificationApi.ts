@@ -15,20 +15,12 @@ export async function getNotifications(cursor: number | null, signal?: AbortSign
   return response.data;
 }
 
-// 서버는 { 이름: 숫자 } 모양으로 보내는데 이름이 문서에 없어서, 들어 있는 숫자를 꺼내 써요
-function toCount(data: unknown) {
-  if (typeof data === 'number') return data;
-  if (data && typeof data === 'object') {
-    const count = Object.values(data).find((value) => typeof value === 'number');
-    if (typeof count === 'number') return count;
-  }
-  return 0;
-}
-
-// 안 읽은 알림 수 (종 버튼 표시용)
+// 안 읽은 알림 수 (종 버튼 표시용). 서버는 { count: 3 } 모양으로 보내요
 export async function getUnreadNotificationCount(signal?: AbortSignal) {
-  const response = await apiClient.get<unknown>(`${NOTIFICATIONS_PATH}/unread-count`, { signal });
-  return toCount(response.data);
+  const response = await apiClient.get<{ count: number }>(`${NOTIFICATIONS_PATH}/unread-count`, {
+    signal,
+  });
+  return response.data.count;
 }
 
 // 알림 하나 읽음. 이미 읽은 알림은 서버가 처음 읽은 시각을 그대로 둬요

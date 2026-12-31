@@ -60,14 +60,10 @@ describe('notificationApi', () => {
     });
   });
 
-  it.each([
-    ['an object', { unreadCount: 4 }, 4],
-    ['a plain number', 2, 2],
-    ['nothing usable', {}, 0],
-  ])('reads the unread count from %s', async (_label, data, count) => {
-    mockedGet.mockResolvedValue({ data });
+  it('reads the unread count', async () => {
+    mockedGet.mockResolvedValue({ data: { count: 4 } });
 
-    await expect(getUnreadNotificationCount()).resolves.toBe(count);
+    await expect(getUnreadNotificationCount()).resolves.toBe(4);
 
     expect(mockedGet).toHaveBeenCalledWith('/api/notifications/unread-count', {
       signal: undefined,
