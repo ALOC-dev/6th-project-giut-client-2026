@@ -17,3 +17,8 @@ export function parseProfileShareUrl(value: string): string | null {
   if (!link || link.path.replace(/\/$/, '') !== SHARE_PATH) return null;
   return readLinkToken(link);
 }
+
+// router.replace에 넘길 때 쓰는 모양
+export function toProfileShareHref(token: string) {
+  return { pathname: '/profile-share', params: { token } } as const;
+}

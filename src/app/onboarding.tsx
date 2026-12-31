@@ -6,12 +6,12 @@ import { getUniversityVerified } from '@/api';
 import { clearQueryCache } from '@/api/queryClient';
 import { OnboardingScreen, useSocialLogin } from '@/screens/onboarding';
 import { clearRecentSearches } from '@/screens/search/recentSearches';
-import { getPendingTeamInvite, toTeamInviteHref } from '@/utils/teamInviteLink';
+import { getPendingLink, toPendingLinkHref } from '@/utils/pendingLink';
 
 async function getPostLoginRoute(): Promise<Href> {
-  // 로그인 전에 초대 링크를 열었으면 초대 화면으로 이어가요 (학교 인증이 필요하면 초대 화면이 안내해요)
-  const invite = getPendingTeamInvite();
-  if (invite) return toTeamInviteHref(invite);
+  // 로그인 전에 팀 초대나 프로필 공유 링크를 열었으면 그 화면으로 이어가요 (학교 인증이 필요하면 그 화면이 안내해요)
+  const link = getPendingLink();
+  if (link) return toPendingLinkHref(link);
 
   try {
     return (await getUniversityVerified()) ? '/' : '/student-verify';

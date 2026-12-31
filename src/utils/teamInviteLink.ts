@@ -84,15 +84,3 @@ export function toTeamInviteScreenPath({ teamId, token }: TeamInvite) {
 export function toTeamInviteHref({ teamId, token }: TeamInvite) {
   return { pathname: '/team-invite', params: { teamId: String(teamId), token } } as const;
 }
-
-// 로그인 전에 링크를 열었을 때, 로그인한 뒤 초대 화면으로 이어가려고 잠깐 기억해요
-// 앱을 완전히 끄면 사라져요
-let pendingInvite: TeamInvite | null = null;
-
-export function setPendingTeamInvite(invite: TeamInvite | null) {
-  pendingInvite = invite;
-}
-
-export function getPendingTeamInvite() {
-  return pendingInvite;
-}

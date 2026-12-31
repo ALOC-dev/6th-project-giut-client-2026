@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { getPendingTeamInvite, setPendingTeamInvite } from '@/utils/teamInviteLink';
+import { getPendingLink, setPendingLink } from '@/utils/pendingLink';
 
 import StudentVerifyRoute from '../(protected)/student-verify';
 
@@ -25,9 +25,11 @@ jest.mock('@/api', () => ({
 jest.mock('@/api/queryClient', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
 
 let mockOnLater: () => void = () => undefined;
+let mockOnDone: () => void = () => undefined;
 jest.mock('@/screens/student-verify', () => ({
-  StudentVerifyScreen: ({ onLater }: { onLater: () => void }) => {
+  StudentVerifyScreen: ({ onLater, onDone }: { onLater: () => void; onDone: () => void }) => {
     mockOnLater = onLater;
+    mockOnDone = onDone;
     return null;
   },
 }));
@@ -42,7 +44,7 @@ async function chooseLater() {
 
 beforeEach(() => {
   mockCalls.length = 0;
-  setPendingTeamInvite(null);
+  setPendingLink(null);
 });
 
 describe('StudentVerifyRoute later', () => {
@@ -55,12 +57,32 @@ describe('StudentVerifyRoute later', () => {
   });
 
   it('returns to the invite instead of stacking home on top of it', async () => {
-    setPendingTeamInvite({ teamId: 7, token: 'a' });
+    setPendingLink({ kind: 'teamInvite', invite: { teamId: 7, token: 'a' } });
     await render(<StudentVerifyRoute />);
 
     await chooseLater();
 
     expect(mockCalls).toEqual(['back']);
-    expect(getPendingTeamInvite()).toBeNull();
+    expect(getPendingLink()).toBeNull();
+  });
+});
+
+describe('StudentVerifyRoute done', () => {
+  it('returns to the shared profile that asked for verification', async () => {
+    setPendingLink({ kind: 'profileShare', token: 'abc' });
+    await render(<StudentVerifyRoute />);
+
+    await act(async () => mockOnDone());
+
+    expect(mockCalls).toEqual(['back']);
+    expect(getPendingLink()).toBeNull();
+  });
+
+  it('continues to making a profile when not opened from a link', async () => {
+    await render(<StudentVerifyRoute />);
+
+    await act(async () => mockOnDone());
+
+    expect(mockCalls).toEqual(['replace /profile-create']);
   });
 });
