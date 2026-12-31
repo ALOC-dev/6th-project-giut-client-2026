@@ -28,3 +28,17 @@ export function getApiErrorStatus(error: unknown): number | null {
   if (!isAxiosError(error)) return null;
   return error.response?.status ?? null;
 }
+
+// 429 응답의 Retry-After(초)를 "N시간 뒤", "N분 뒤"로 바꿔요. 없거나 이상한 값이면 null
+export function formatRetryAfter(error: unknown): string | null {
+  if (!isAxiosError(error)) return null;
+  const header: unknown = error.response?.headers?.['retry-after'];
+  const seconds = Number(header);
+  if (header === undefined || header === null || !Number.isFinite(seconds) || seconds <= 0) {
+    return null;
+  }
+
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) return `${minutes}분 뒤`;
+  return `${Math.ceil(minutes / 60)}시간 뒤`;
+}

@@ -16,6 +16,7 @@ jest.mock('@/components/ui', () => ({ useToast: () => ({ show: mockShowToast, pr
 const mockEndSession = jest.fn();
 type ScreenProps = {
   onPressBlockedUsers: () => void;
+  onPressInquiry: () => void;
   busy: string | null;
   onPressLogout: () => void;
   onPressWithdraw: () => void;
@@ -183,5 +184,11 @@ describe('SettingsRoute 메뉴', () => {
     await render(<SettingsRoute />);
     mockScreen.onPressBlockedUsers();
     expect(router.push).toHaveBeenCalledWith('/blocked-users');
+  });
+
+  it('문의하기를 누르면 문의하기 화면을 열어요', async () => {
+    await render(<SettingsRoute />);
+    mockScreen.onPressInquiry();
+    expect(router.push).toHaveBeenCalledWith('/inquiry');
   });
 });
