@@ -71,9 +71,15 @@ jest.mock('@/api', () => ({ useMyCompetitionScraps: () => mockPostScraps }));
 jest.mock('@/api/team', () => ({
   useMyTeamScraps: (options: { enabled: boolean }) => mockUseMyTeamScraps(options),
 }));
+let mockProfile: unknown = null;
 jest.mock('@/api/profile', () => ({
   useMyProfile: () =>
-    ready({ profileCompleted: false, universityVerified: false, profile: null, summary }),
+    ready({ profileCompleted: false, universityVerified: false, profile: mockProfile, summary }),
+}));
+const mockShareProfile = jest.fn();
+jest.mock('@/hooks/useShareProfile', () => ({
+  useShareProfile: () => mockShareProfile,
+  getShareProfileErrorMessage: () => '공유 링크를 만들지 못했어요',
 }));
 // 북마크를 눌렀을 때 서버에 보내는 부분은 useScrapToggle 테스트에서 확인해요
 const mockToggle = jest.fn();
@@ -113,6 +119,7 @@ const renderRoute = () =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockProfile = null;
 });
 
 describe('MyPageRoute scraps', () => {
@@ -154,5 +161,32 @@ describe('MyPageRoute scraps', () => {
 
     await act(async () => mockOnScrapFail({ kind: 'team' }, false));
     expect(await findByText('팀 저장을 해제하지 못했어요.')).toBeTruthy();
+  });
+});
+
+describe('MyPageRoute share', () => {
+  it('shares my profile, and shows a toast when the link was not made', async () => {
+    mockProfile = {
+      userId: 1,
+      nickname: '김기웃',
+      departmentName: '컴퓨터과학부',
+      grade: 3,
+      primaryRoles: [],
+      activityStatus: 'LOOKING_FOR_TEAM',
+      profileImageUrl: null,
+      bio: null,
+      searchable: true,
+      roles: [],
+      tags: [],
+      portfolioItems: [],
+      activityHistories: [],
+    };
+    mockShareProfile.mockRejectedValue(new Error('network'));
+    const { getByRole, findByText } = await renderRoute();
+
+    await fireEvent.press(getByRole('button', { name: '프로필 공유' }));
+
+    expect(mockShareProfile).toHaveBeenCalledWith('김기웃');
+    expect(await findByText('공유 링크를 만들지 못했어요')).toBeTruthy();
   });
 });

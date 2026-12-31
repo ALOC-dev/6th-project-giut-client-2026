@@ -4,6 +4,7 @@ import { createPersonalChatRoom } from '@/api/chatApi';
 import { getApiErrorStatus } from '@/api/errors';
 import { useBlockUser, usePublicProfile, useRecommendProfile } from '@/api/profile';
 import { ErrorView, LoadingView } from '@/components/ui';
+import { useShareProfile } from '@/hooks/useShareProfile';
 import { toChatField } from '@/screens/chat';
 import { getPrimaryRoleKey } from '@/screens/mypage';
 
@@ -22,6 +23,7 @@ function UserProfile({ userId }: { userId: number }) {
   const { data: detail, error, isError, refetch } = usePublicProfile(userId);
   const { mutateAsync: recommend } = useRecommendProfile(userId);
   const { mutateAsync: block } = useBlockUser(userId);
+  const shareProfile = useShareProfile(userId);
   // 차단이나 메시지 방 만들기를 기다리는 사이 화면을 떠났으면, 다른 화면에서 갑자기 이동하지 않게 멈춰요
   const navigation = useNavigation();
 
@@ -53,6 +55,7 @@ function UserProfile({ userId }: { userId: number }) {
         await block();
         if (navigation.isFocused()) router.back();
       }}
+      onPressShare={() => shareProfile(detail.nickname)}
       onPressReport={() =>
         router.push({ pathname: '/profile/report/[userId]', params: { userId: String(userId) } })
       }
