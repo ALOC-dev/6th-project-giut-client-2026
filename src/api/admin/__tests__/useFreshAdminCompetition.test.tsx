@@ -41,12 +41,16 @@ function setup() {
 
 describe('useFreshAdminCompetition', () => {
   it('열었던 목록을 새로 받아 최신 값으로 열어요', async () => {
-    mockedGetList.mockResolvedValue(listOf([competition({ title: '바뀐 제목' })]));
+    // 응답을 직접 풀어서, 받기 전에는 예전 캐시가 아니라 로딩을 보여주는지 확인해요
+    // (바로 풀리는 응답을 쓰면 첫 확인 전에 받아 버려서 실행 환경에 따라 결과가 달라져요)
+    let respond: (list: AdminCompetitionList) => void = () => undefined;
+    mockedGetList.mockImplementation(() => new Promise((resolve) => (respond = resolve)));
     const { wrapper } = setup();
 
     const { result } = await renderHook(() => useFreshAdminCompetition(7), { wrapper });
 
     expect(result.current.status).toBe('loading');
+    await act(async () => respond(listOf([competition({ title: '바뀐 제목' })])));
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(result.current).toMatchObject({ competition: { title: '바뀐 제목' } });
     expect(mockedGetList).toHaveBeenCalledWith(PARAMS, expect.anything());

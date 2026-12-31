@@ -12,6 +12,7 @@ import type { ActivityType } from '@/screens/contests/contest';
 import { useToast } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { HomeScreen, toInterestOptions } from '@/screens/home';
+import { useHomeGuide } from '@/screens/home-guide';
 import { useHasUnreadNotification } from '@/screens/notification';
 
 export default function HomeRoute() {
@@ -24,6 +25,8 @@ export default function HomeRoute() {
   const hasUnreadNotification = useHasUnreadNotification();
   // 관심 분야 배너: 고른 관심 분야가 없을 때만 보여줘요. 저장하면 고른 분야가 생겨서 배너가 사라져요
   const interests = useMyInterests();
+  // 이 기기에서 홈을 처음 볼 때 띄우는 안내
+  const guide = useHomeGuide();
   const { mutate: saveInterests, isPending: savingInterests } = useUpdateMyInterests();
 
   // 당겨서 새로고침: 일주일 내 마감, 내 프로필(인사말 이름), 관심 분야(배너), 추천 공모전을 다시 받아요
@@ -93,6 +96,9 @@ export default function HomeRoute() {
       onOpenContestList={openContestList}
       onOpenOnboarding={openOnboarding}
       interestBanner={interestBanner}
+      guideVisible={guide.visible}
+      onFinishGuide={guide.finish}
+      onOpenGuide={guide.show}
     />
   );
 }
