@@ -24,7 +24,14 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
   },
   useLocalSearchParams: () => mockParams,
+  useNavigation: () => ({ isFocused: () => mockFocused }),
 }));
+let mockFocused = true;
+const mockCreateRoom = jest.fn<Promise<{ chatRoomId: number }>, [number]>();
+jest.mock('@/api/chatApi', () => ({
+  createPersonalChatRoom: (userId: number) => mockCreateRoom(userId),
+}));
+jest.mock('@/screens/chat', () => jest.requireActual('@/screens/chat/chatModel'));
 
 type QueryState<T> = {
   data: T | undefined;
@@ -175,6 +182,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = { id: '7' };
   mockMyUserId = 99;
+  mockFocused = true;
   mockClose = mutation();
   mockLeave = mutation();
   mockDetail = query(detailOf());
@@ -416,13 +424,48 @@ describe('TeamDetailRoute', () => {
   it.each([
     [2, '팀장에게 문의'],
     [99, '문의하기'],
-  ])('tells that %s is not ready yet', async (userId, label) => {
+  ])('opens the chat with the leader for user %s', async (userId, label) => {
     mockMyUserId = userId;
-    const { getByLabelText, findByText } = await screen();
+    mockCreateRoom.mockResolvedValue({ chatRoomId: 5 });
+    const { getByLabelText } = await screen();
 
     await fireEvent.press(getByLabelText(label));
 
-    expect(await findByText('준비 중인 기능이에요.')).toBeTruthy();
+    expect(mockCreateRoom).toHaveBeenCalledWith(1);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/chat/[id]',
+      params: { id: '5', name: '김민재', field: '개발', offer: 'false' },
+    });
+  });
+
+  it('tells when the chat cannot be opened', async () => {
+    mockCreateRoom.mockRejectedValue(new Error('server'));
+    const { getByLabelText, findByText } = await screen();
+
+    await fireEvent.press(getByLabelText('문의하기'));
+
+    expect(await findByText('채팅방을 열지 못했어요.')).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('asks for the chat room once and stays put if I left meanwhile', async () => {
+    let finish!: (room: { chatRoomId: number }) => void;
+    mockCreateRoom.mockReturnValue(new Promise((done) => (finish = done)));
+    const { getByLabelText } = await screen();
+
+    await fireEvent.press(getByLabelText('문의하기'));
+    await fireEvent.press(getByLabelText('문의하기'));
+    expect(mockCreateRoom).toHaveBeenCalledTimes(1);
+
+    mockFocused = false;
+    await act(async () => finish({ chatRoomId: 5 }));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('has no share button', async () => {
+    const { queryByLabelText } = await screen();
+
+    expect(queryByLabelText('공유')).toBeNull();
   });
 
   describe('bookmark', () => {
@@ -493,7 +536,9 @@ describe('TeamDetailRoute', () => {
       expect(getByText('합류 제안을 받았어요')).toBeTruthy();
       expect(getByText('제안 분야 · 백엔드')).toBeTruthy();
       expect(getByText('같이 하고 싶어요!')).toBeTruthy();
-      expect(getByRole('button', { name: '팀장에게 문의' })).toBeTruthy();
+      mockCreateRoom.mockResolvedValue({ chatRoomId: 5 });
+      await fireEvent.press(getByRole('button', { name: '팀장에게 문의' }));
+      expect(mockCreateRoom).toHaveBeenCalledWith(1);
       expect(getByRole('button', { name: '거절하기' })).toBeTruthy();
       expect(getByRole('button', { name: '수락하기' })).toBeTruthy();
       expect(queryByRole('button', { name: '지원하기' })).toBeNull();

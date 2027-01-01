@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { ErrorView, LoadingView, Text, Toast, type ToastProps } from '@/components/ui';
@@ -34,18 +34,9 @@ export function TeamDetailScreen({
   bottomBar,
   invitation,
 }: TeamDetailScreenProps) {
-  const handleShare = () => {
-    const message = [team.name, contestTitle].filter(Boolean).join('\n');
-    Share.share({ message }).catch(() => {});
-  };
-
   return (
     <View style={S.screen}>
-      <DetailHeader
-        bookmarked={team.bookmarked ?? false}
-        onPressBookmark={onPressBookmark}
-        onPressShare={handleShare}
-      />
+      <DetailHeader bookmarked={team.bookmarked ?? false} onPressBookmark={onPressBookmark} />
 
       <ScrollView contentContainerStyle={S.content}>
         {invitation ? (

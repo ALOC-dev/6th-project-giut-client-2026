@@ -21,6 +21,7 @@ export type TeamBottomBarProps =
   | {
       viewer: 'member';
       leaving: boolean;
+      inquiring: boolean; // 팀장과의 채팅방을 여는 중
       onPressInquiry: () => void;
       onPressLeave: () => void;
     }
@@ -29,6 +30,7 @@ export type TeamBottomBarProps =
       closed: boolean;
       // 결과를 기다리는 내 지원서가 있으면 다시 지원하지 못하게 막아요
       applied?: boolean;
+      inquiring: boolean;
       onPressInquiry: () => void;
       onPressApply: () => void;
     }
@@ -70,6 +72,7 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
             variant="secondary"
             label="팀장에게 문의"
             left={<ChatCircleIcon size={18} color={color.ink} />}
+            loading={props.inquiring}
             full={false}
             onPress={props.onPressInquiry}
             style={[S.button, S.left]}
@@ -117,6 +120,7 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
             variant="secondary"
             label="문의하기"
             left={<ChatCircleIcon size={18} color={color.ink} />}
+            loading={props.inquiring}
             full={false}
             onPress={props.onPressInquiry}
             style={[S.button, S.left]}
