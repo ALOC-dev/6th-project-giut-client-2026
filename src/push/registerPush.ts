@@ -8,7 +8,7 @@ import { getApiErrorStatus } from '@/api/errors';
 
 import { getInstallationId } from './installationId';
 import { registerPushDevice, unregisterPushDevice } from './pushApi';
-import { isPushEnabled, savePushEnabled } from './pushPreference';
+import { getPushPreference, savePushPreference } from './pushPreference';
 
 // 안드로이드 알림 채널. 백엔드 발송에도 같은 ID를 써요
 export const PUSH_CHANNEL_ID = 'default';
@@ -21,6 +21,8 @@ export type PushRegisterResult =
 
 // 로그아웃할 때 등록 해제를 기다리는 최대 시간. 인터넷이 끊겨도 로그아웃이 오래 멈추지 않게 해요
 export const UNREGISTER_WAIT_MS = 3_000;
+// 푸시 토큰을 기다리는 최대 시간. 인터넷이 끊기면 iOS가 답을 주지 않을 수 있어요
+export const TOKEN_WAIT_MS = 15_000;
 
 function getProjectId(): string | undefined {
   const fromConfig: unknown = Constants.expoConfig?.extra?.eas?.projectId;
@@ -32,6 +34,22 @@ function getAppVersion() {
   const version = Constants.expoConfig?.version;
   return version ? version.slice(0, 40) : undefined;
 }
+
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout')), ms);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 앱을 켠 뒤 이 로그인으로 서버에 등록했는지
+let registered = false;
+export const isPushRegistered = () => registered;
 
 let inFlight: Promise<PushRegisterResult> | null = null;
 // 등록하는 중에 토큰이 바뀌었으면, 끝난 뒤 새 토큰으로 한 번 더 등록해요
@@ -80,7 +98,11 @@ async function register(startedIn: number): Promise<PushRegisterResult> {
   const projectId = getProjectId();
   if (!projectId) return 'unsupported';
   // 알림 설정에서 껐으면 권한도 묻지 않아요
-  if (!(await isPushEnabled())) return 'disabled';
+  const preference = await getPushPreference();
+  if (preference !== 'on') {
+    if (preference === 'turning-off') await finishTurningOff();
+    return 'disabled';
+  }
 
   try {
     if (Platform.OS === 'android') {
@@ -98,7 +120,10 @@ async function register(startedIn: number): Promise<PushRegisterResult> {
     if (status !== 'granted') return 'denied';
 
     // getDevicePushTokenAsync의 토큰은 형식이 달라서 서버가 받지 않아요
-    const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId });
+    const { data: pushToken } = await withTimeout(
+      Notifications.getExpoPushTokenAsync({ projectId }),
+      TOKEN_WAIT_MS,
+    );
     const installationId = await getInstallationId();
     // 권한 창을 보는 사이에 로그아웃했으면 보내지 않아요 (보내면 로그아웃한 기기로 푸시가 가요)
     if (startedIn !== session) return 'cancelled';
@@ -107,8 +132,11 @@ async function register(startedIn: number): Promise<PushRegisterResult> {
       platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
       appVersion: getAppVersion(),
     });
+    // 보내는 사이에 로그아웃하거나 껐으면 곧 등록이 풀려요
+    registered = startedIn === session;
     return 'registered';
   } catch (error) {
+    if (startedIn !== session) return 'cancelled';
     return getApiErrorStatus(error) === 403 ? 'unverified' : 'failed';
   }
 }
@@ -116,6 +144,7 @@ async function register(startedIn: number): Promise<PushRegisterResult> {
 /** 진행 중인 등록이 있으면 끝난 뒤에 해제해요 (해제 뒤에 등록이 도착하면 다시 등록돼요). */
 function startUnregister() {
   session += 1;
+  registered = false;
   const running = inFlight;
   const request = (async () => {
     await running;
@@ -132,27 +161,42 @@ function startUnregister() {
 
 /** 알림 설정에서 켤 때. 권한이 없으면 물어보고 등록해요. 등록하지 못하면 꺼진 상태로 되돌려요. */
 export async function enablePush(): Promise<PushRegisterResult> {
-  await savePushEnabled(true);
+  await savePushPreference('on');
   const result = await registerForPushNotifications({ refresh: true });
-  // 권한이 없을 때는 켠 채로 둬요. 기기 설정에서 허용하면 바로 등록돼요
-  if (result === 'registered' || result === 'unverified' || result === 'denied') return result;
-  await savePushEnabled(false);
+  // 권한이 없거나(기기 설정에서 허용하면 등록돼요) 도중에 로그아웃했으면 켠 채로 둬요
+  if (result === 'failed' || result === 'unsupported') await savePushPreference('off');
   return result;
 }
 
 /** 알림 설정에서 끌 때. 서버가 못 받으면 푸시가 계속 오니까, 켜진 상태로 되돌리고 던져요. */
 export async function disablePush() {
   // 먼저 저장해서, 끄는 사이에 토큰이 바뀌어도 다시 등록하지 않게 해요
-  await savePushEnabled(false);
+  await savePushPreference('turning-off');
+  const request = startUnregister();
+  const startedIn = session;
   try {
-    await startUnregister();
+    await request;
   } catch (error) {
-    // 학교 인증 전이면 등록된 적이 없어서 끈 것으로 봐요
-    if (getApiErrorStatus(error) === 403) return;
-    await savePushEnabled(true);
-    // 끄면서 취소한 등록이 있었을 수 있어서 다시 등록해요
-    void registerForPushNotifications();
-    throw error;
+    // 403: 학교 인증 전이면 등록된 적이 없어서 끈 것으로 봐요
+    // 기다리는 사이에 로그아웃했으면 거기서 등록을 풀어요. 다시 등록하면 로그아웃한 기기로 푸시가 가요
+    if (getApiErrorStatus(error) !== 403 && startedIn === session) {
+      await savePushPreference('on');
+      // 끄면서 취소한 등록이 있었을 수 있어서 다시 등록해요
+      void registerForPushNotifications();
+      throw error;
+    }
+  }
+  await savePushPreference('off');
+}
+
+/** 끄는 중에 앱이 꺼져서 서버에 알리지 못했으면 이어서 알려요. 실패하면 다음에 다시 해요. */
+async function finishTurningOff() {
+  try {
+    await unregisterPushDevice(await getInstallationId());
+    // 그사이 다시 켰으면 그대로 둬요
+    if ((await getPushPreference()) === 'turning-off') await savePushPreference('off');
+  } catch {
+    // 다음에 앱을 켤 때 다시 알려요
   }
 }
 

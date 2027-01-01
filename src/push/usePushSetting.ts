@@ -2,8 +2,13 @@ import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { isPushEnabled } from './pushPreference';
-import { disablePush, enablePush, registerForPushNotifications } from './registerPush';
+import { getPushPreference } from './pushPreference';
+import {
+  disablePush,
+  enablePush,
+  isPushRegistered,
+  registerForPushNotifications,
+} from './registerPush';
 
 // askable: 아직 안 물어봤거나 다시 물어볼 수 있어요. blocked: 기기 설정에서만 켤 수 있어요
 type PushPermission = 'granted' | 'askable' | 'blocked';
@@ -43,17 +48,17 @@ export function usePushSetting() {
   // 저장하는 중에는 누른 값을 먼저 보여줘요
   const [saving, setSaving] = useState<boolean | null>(null);
   const savingRef = useRef(false);
-  const permissionRef = useRef<PushPermission | null>(null);
 
   const refresh = useCallback(async () => {
-    const [permission, enabled] = await Promise.all([getPushPermission(), isPushEnabled()]);
+    const [permission, preference] = await Promise.all([getPushPermission(), getPushPreference()]);
+    const enabled = preference === 'on';
     // 저장이 끝나면 다시 읽어요
     if (savingRef.current) return;
-    // 기기 설정에서 알림을 켜고 돌아왔으면, 앱을 다시 켜지 않아도 푸시가 오게 등록해요
-    if (permissionRef.current === 'blocked' && permission === 'granted' && enabled) {
+    // 켜져 있는데 아직 등록하지 못했으면 등록해요
+    // (기기 설정에서 방금 알림을 켰거나, 앱을 켤 때 인터넷이 끊겨 있었던 경우)
+    if (enabled && permission === 'granted' && !isPushRegistered()) {
       void registerForPushNotifications();
     }
-    permissionRef.current = permission;
     setCurrent({ permission, enabled });
   }, []);
 

@@ -6,11 +6,13 @@ import { Platform } from 'react-native';
 
 import { getInstallationId } from '../installationId';
 import { registerPushDevice, unregisterPushDevice } from '../pushApi';
-import { isPushEnabled } from '../pushPreference';
+import { getPushPreference, savePushPreference } from '../pushPreference';
 import {
   disablePush,
   enablePush,
+  isPushRegistered,
   registerForPushNotifications,
+  TOKEN_WAIT_MS,
   UNREGISTER_WAIT_MS,
   unregisterForPushNotifications,
 } from '../registerPush';
@@ -227,7 +229,7 @@ describe('알림 설정에서 켜고 끄기', () => {
     jest.mocked(unregisterPushDevice).mockRejectedValue(new Error('network'));
 
     await expect(disablePush()).rejects.toThrow('network');
-    await expect(isPushEnabled()).resolves.toBe(true);
+    await expect(getPushPreference()).resolves.toBe('on');
     await expect(registerForPushNotifications()).resolves.toBe('registered');
   });
 
@@ -235,7 +237,7 @@ describe('알림 설정에서 켜고 끄기', () => {
     await disablePush();
     await expect(enablePush()).resolves.toBe('registered');
     expect(registerPushDevice).toHaveBeenCalledTimes(1);
-    await expect(isPushEnabled()).resolves.toBe(true);
+    await expect(getPushPreference()).resolves.toBe('on');
   });
 
   it('켜다가 등록하지 못하면 꺼진 상태로 되돌려요', async () => {
@@ -243,7 +245,73 @@ describe('알림 설정에서 켜고 끄기', () => {
     jest.mocked(registerPushDevice).mockRejectedValue(new Error('network'));
 
     await expect(enablePush()).resolves.toBe('failed');
-    await expect(isPushEnabled()).resolves.toBe(false);
+    await expect(getPushPreference()).resolves.toBe('off');
+  });
+
+  it('켜는 중에 로그아웃해도 켠 상태를 기억해요', async () => {
+    await disablePush();
+    const token = deferred<{ type: 'expo'; data: string }>();
+    jest.mocked(Notifications.getExpoPushTokenAsync).mockReturnValueOnce(token.promise);
+    const enabling = enablePush();
+    await waitForCall(Notifications.getExpoPushTokenAsync);
+
+    const loggingOut = unregisterForPushNotifications();
+    token.resolve({ type: 'expo', data: 'ExponentPushToken[abc]' });
+
+    await expect(enabling).resolves.toBe('cancelled');
+    await loggingOut;
+    await expect(getPushPreference()).resolves.toBe('on');
+  });
+
+  it('끄는 중에 로그아웃했으면 끄기가 실패해도 다시 등록하지 않아요', async () => {
+    let failDelete: (error: Error) => void = () => undefined;
+    jest
+      .mocked(unregisterPushDevice)
+      .mockReturnValueOnce(new Promise<void>((_resolve, reject) => (failDelete = reject)));
+    const disabling = disablePush();
+    await waitForCall(unregisterPushDevice);
+
+    await unregisterForPushNotifications();
+    failDelete(new Error('network'));
+
+    await disabling;
+    expect(registerPushDevice).not.toHaveBeenCalled();
+    await expect(getPushPreference()).resolves.toBe('off');
+  });
+
+  it('끄는 중에 앱이 꺼졌으면 다음에 켤 때 등록을 마저 풀어요', async () => {
+    await savePushPreference('turning-off');
+    jest.mocked(unregisterPushDevice).mockRejectedValueOnce(new Error('network'));
+
+    await expect(registerForPushNotifications()).resolves.toBe('disabled');
+    await expect(getPushPreference()).resolves.toBe('turning-off');
+
+    await expect(registerForPushNotifications()).resolves.toBe('disabled');
+    await expect(getPushPreference()).resolves.toBe('off');
+    expect(registerPushDevice).not.toHaveBeenCalled();
+  });
+
+  it('푸시 토큰이 오지 않으면 기다리기를 멈추고 꺼진 상태로 되돌려요', async () => {
+    jest.useFakeTimers();
+    try {
+      jest
+        .mocked(Notifications.getExpoPushTokenAsync)
+        .mockReturnValueOnce(new Promise(() => undefined));
+      const enabling = enablePush();
+      await jest.advanceTimersByTimeAsync(TOKEN_WAIT_MS);
+
+      await expect(enabling).resolves.toBe('failed');
+      await expect(getPushPreference()).resolves.toBe('off');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('등록했는지 알려줘요', async () => {
+    await enablePush();
+    expect(isPushRegistered()).toBe(true);
+    await disablePush();
+    expect(isPushRegistered()).toBe(false);
   });
 
   it('학교 인증 전(403)에도 고른 값을 기억해요', async () => {
@@ -251,9 +319,9 @@ describe('알림 설정에서 켜고 끄기', () => {
     jest.mocked(registerPushDevice).mockRejectedValue(forbidden());
 
     await disablePush();
-    await expect(isPushEnabled()).resolves.toBe(false);
+    await expect(getPushPreference()).resolves.toBe('off');
     await expect(enablePush()).resolves.toBe('unverified');
-    await expect(isPushEnabled()).resolves.toBe(true);
+    await expect(getPushPreference()).resolves.toBe('on');
   });
 });
 

@@ -3,8 +3,13 @@ import * as Notifications from 'expo-notifications';
 import { AppState, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { isPushEnabled } from '@/push/pushPreference';
-import { disablePush, enablePush, registerForPushNotifications } from '@/push/registerPush';
+import { getPushPreference } from '@/push/pushPreference';
+import {
+  disablePush,
+  enablePush,
+  isPushRegistered,
+  registerForPushNotifications,
+} from '@/push/registerPush';
 
 import NotificationSettingsRoute from '../(protected)/notification-settings';
 
@@ -12,10 +17,11 @@ jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
 jest.mock('expo-notifications', () => ({ getPermissionsAsync: jest.fn() }));
-jest.mock('@/push/pushPreference', () => ({ isPushEnabled: jest.fn() }));
+jest.mock('@/push/pushPreference', () => ({ getPushPreference: jest.fn() }));
 jest.mock('@/push/registerPush', () => ({
   disablePush: jest.fn(),
   enablePush: jest.fn(),
+  isPushRegistered: jest.fn(),
   registerForPushNotifications: jest.fn(),
 }));
 jest.mock('@/push', () => jest.requireActual('@/push/usePushSetting'));
@@ -49,7 +55,8 @@ const renderRoute = () =>
 
 beforeEach(() => {
   setPermission('granted');
-  jest.mocked(isPushEnabled).mockReset().mockResolvedValue(true);
+  jest.mocked(getPushPreference).mockReset().mockResolvedValue('on');
+  jest.mocked(isPushRegistered).mockReset().mockReturnValue(true);
   jest.mocked(disablePush).mockReset().mockResolvedValue(undefined);
   jest.mocked(enablePush).mockReset().mockResolvedValue('registered');
   jest.mocked(registerForPushNotifications).mockReset().mockResolvedValue('registered');
@@ -60,12 +67,12 @@ describe('NotificationSettingsRoute', () => {
     const { findByRole, getByRole } = await renderRoute();
     expect(await findByRole('switch', { checked: true })).toBeTruthy();
 
-    jest.mocked(isPushEnabled).mockResolvedValue(false);
+    jest.mocked(getPushPreference).mockResolvedValue('off');
     await fireEvent.press(getByRole('switch'));
     expect(disablePush).toHaveBeenCalledTimes(1);
     expect(await findByRole('switch', { checked: false, disabled: false })).toBeTruthy();
 
-    jest.mocked(isPushEnabled).mockResolvedValue(true);
+    jest.mocked(getPushPreference).mockResolvedValue('on');
     await fireEvent.press(getByRole('switch'));
     expect(enablePush).toHaveBeenCalledTimes(1);
     expect(await findByRole('switch', { checked: true, disabled: false })).toBeTruthy();
@@ -93,8 +100,17 @@ describe('NotificationSettingsRoute', () => {
     expect(await findByText(/설정에서 알림이 꺼져 있어요/)).toBeTruthy();
   });
 
+  it('켜져 있는데 등록되지 않았으면 화면을 열 때 등록해요', async () => {
+    jest.mocked(isPushRegistered).mockReturnValue(false);
+    const { findByRole } = await renderRoute();
+
+    expect(await findByRole('switch', { checked: true })).toBeTruthy();
+    expect(registerForPushNotifications).toHaveBeenCalledTimes(1);
+  });
+
   it('기기 설정에서 알림을 켜고 돌아오면 스위치로 바뀌고 등록해요', async () => {
     setPermission('denied', false);
+    jest.mocked(isPushRegistered).mockReturnValue(false);
     const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     const { findByRole, queryByRole } = await renderRoute();
 
