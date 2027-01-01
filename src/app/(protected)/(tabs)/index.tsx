@@ -22,13 +22,14 @@ export default function HomeRoute() {
   const locked = useVerificationLock();
   const { data, refetch: refetchProfile } = useMyProfile();
   // 내 관심 분야 추천. 더보기 화면과 같은 저장소라서 여기서 받은 목록이 더보기에 바로 보여요
-  const recommended = useRecommendedCompetitions();
+  // 학생 인증 전에는 화면에서 숨겨서 요청하지 않아요 (관심 분야도 같아요)
+  const recommended = useRecommendedCompetitions({ enabled: !locked });
   // 일주일 내 마감 배너 (마감이 가장 가까운 5개)
   const closingSoon = useClosingSoonPreview();
   // 종 버튼의 파란 점. 알림 화면에서 읽으면 바로 꺼져요
   const hasUnreadNotification = useHasUnreadNotification();
   // 관심 분야 배너: 고른 관심 분야가 없을 때만 보여줘요. 저장하면 고른 분야가 생겨서 배너가 사라져요
-  const interests = useMyInterests();
+  const interests = useMyInterests({ enabled: !locked });
   // 이 기기에서 홈을 처음 볼 때 띄우는 안내
   const guide = useHomeGuide();
   const { mutate: saveInterests, isPending: savingInterests } = useUpdateMyInterests();

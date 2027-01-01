@@ -89,8 +89,9 @@ export function usePublicProfiles(filters: Omit<PublicProfileListParams, 'page'>
 }
 
 // 내 관심 분야 (홈 관심 분야 배너)
-export function useMyInterests() {
+export function useMyInterests({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled,
     queryKey: profileKeys.interests(),
     queryFn: ({ signal }) => getMyInterests(signal),
   });

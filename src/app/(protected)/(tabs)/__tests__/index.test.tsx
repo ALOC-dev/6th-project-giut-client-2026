@@ -35,6 +35,7 @@ const options = [
 let mockInterests: { selectedTagIds: number[] } | undefined;
 const mockSave = jest.fn();
 
+const mockEnabled = { recommended: true, interests: true };
 const mockToggleScrap = jest.fn();
 let mockOnScrapFail: (scrapped: boolean) => void = () => {};
 
@@ -46,7 +47,10 @@ const mockRecommended = {
 
 jest.mock('@/api', () => ({
   useClosingSoonPreview: () => ({ data: { contests: [] }, isError: false, refetch: jest.fn() }),
-  useRecommendedCompetitions: () => mockRecommended,
+  useRecommendedCompetitions: (options: { enabled: boolean }) => {
+    mockEnabled.recommended = options.enabled;
+    return mockRecommended;
+  },
   useToggleRecommendedScrap: (onFail: (scrapped: boolean) => void) => {
     mockOnScrapFail = onFail;
     return mockToggleScrap;
@@ -54,10 +58,13 @@ jest.mock('@/api', () => ({
 }));
 jest.mock('@/api/profile', () => ({
   useMyProfile: () => ({ data: undefined, refetch: jest.fn() }),
-  useMyInterests: () => ({
-    data: mockInterests && { maxCount: 3, options, ...mockInterests },
-    refetch: jest.fn(),
-  }),
+  useMyInterests: (queryOptions: { enabled: boolean }) => {
+    mockEnabled.interests = queryOptions.enabled;
+    return {
+      data: mockInterests && { maxCount: 3, options, ...mockInterests },
+      refetch: jest.fn(),
+    };
+  },
   useUpdateMyInterests: () => ({ mutate: mockSave, isPending: false }),
 }));
 
@@ -100,6 +107,7 @@ describe('HomeRoute before student verification', () => {
     mockRecommended.data = { pages: [{ contests: [contestOf(1)], scrappedIds: [] }] };
     const { getByRole, queryByText } = await renderRoute();
 
+    expect(mockEnabled).toEqual({ recommended: false, interests: false });
     expect(queryByText('추천 공모전 1')).toBeNull();
     expect(queryByText('관심 분야만 골라두면')).toBeNull();
     await fireEvent.press(getByRole('button', { name: '알림, 학생 인증 필요' }));
