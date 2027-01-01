@@ -100,6 +100,20 @@ describe('NotificationSettingsRoute', () => {
     expect(await findByText(/설정에서 알림이 꺼져 있어요/)).toBeTruthy();
   });
 
+  it('먼저 시작한 확인이 늦게 끝나도 최신 상태를 덮어쓰지 않아요', async () => {
+    let finishFirst: (value: never) => void = () => undefined;
+    jest
+      .mocked(Notifications.getPermissionsAsync)
+      .mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)));
+    const { findByRole, getByRole } = await renderRoute();
+
+    await act(async () => changeAppState('active'));
+    expect(await findByRole('switch', { checked: true })).toBeTruthy();
+
+    await act(async () => finishFirst({ status: 'denied', canAskAgain: false } as never));
+    expect(getByRole('switch', { checked: true })).toBeTruthy();
+  });
+
   it('켜져 있는데 등록되지 않았으면 화면을 열 때 등록해요', async () => {
     jest.mocked(isPushRegistered).mockReturnValue(false);
     const { findByRole } = await renderRoute();

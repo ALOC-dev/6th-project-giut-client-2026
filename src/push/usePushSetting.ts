@@ -48,12 +48,14 @@ export function usePushSetting() {
   // 저장하는 중에는 누른 값을 먼저 보여줘요
   const [saving, setSaving] = useState<boolean | null>(null);
   const savingRef = useRef(false);
+  const latestRefresh = useRef(0);
 
   const refresh = useCallback(async () => {
+    const id = ++latestRefresh.current;
     const [permission, preference] = await Promise.all([getPushPermission(), getPushPreference()]);
     const enabled = preference === 'on';
-    // 저장이 끝나면 다시 읽어요
-    if (savingRef.current) return;
+    // 저장이 끝나면 다시 읽어요. 더 늦게 시작한 확인이 있으면 그 결과만 써요
+    if (savingRef.current || id !== latestRefresh.current) return;
     // 켜져 있는데 아직 등록하지 못했으면 등록해요
     // (기기 설정에서 방금 알림을 켰거나, 앱을 켤 때 인터넷이 끊겨 있었던 경우)
     if (enabled && permission === 'granted' && !isPushRegistered()) {
