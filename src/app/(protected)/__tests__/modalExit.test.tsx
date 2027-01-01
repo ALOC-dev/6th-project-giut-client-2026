@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import ActivityHistoryModifyRoute from '../activity-history/modify/[id]';
 import PortfolioModifyRoute from '../portfolio/modify/[id]';
 import PortfolioNewRoute from '../portfolio/new';
 import ProfileCreateRoute from '../profile-create';
@@ -26,7 +27,12 @@ jest.mock('expo-router', () => ({
 }));
 let mockParams: Record<string, string>;
 
-let mockQuery: { data: undefined; isError: boolean; refetch: jest.Mock };
+let mockQuery: {
+  data: unknown;
+  isFetchedAfterMount?: boolean;
+  isError: boolean;
+  refetch: jest.Mock;
+};
 const mockMutation = { mutateAsync: jest.fn() };
 jest.mock('@/api/profile', () => ({
   useMyProfile: () => mockQuery,
@@ -35,6 +41,11 @@ jest.mock('@/api/profile', () => ({
   useDepartments: () => mockQuery,
   useUpdateMyProfile: () => mockMutation,
   useCreateMyProfile: () => mockMutation,
+}));
+jest.mock('@/api/activity-history', () => ({
+  useMyActivityHistories: () => mockQuery,
+  useUpdateActivityHistory: () => mockMutation,
+  useDeleteActivityHistory: () => mockMutation,
 }));
 jest.mock('@/api/portfolio', () => ({
   useMyPortfolioItems: () => mockQuery,
@@ -45,6 +56,7 @@ jest.mock('@/api/portfolio', () => ({
 jest.mock('@/api/team', () => ({ useCreateTeam: () => mockMutation }));
 jest.mock('@/api/upload', () => ({ uploadImage: jest.fn() }));
 // 입력 화면은 따로 테스트해요
+jest.mock('@/screens/activity-history-form', () => ({}));
 jest.mock('@/screens/profile-create', () => ({}));
 jest.mock('@/screens/team-create', () => ({}));
 jest.mock('@/screens/profile-edit', () => ({}));
@@ -77,6 +89,7 @@ describe.each<[string, ComponentType, string, string]>([
   ['포트폴리오 수정', PortfolioModifyRoute, '닫기', '/my'],
   ['프로필 만들기', ProfileCreateRoute, '닫기', '/'],
   ['팀 만들기', TeamCreateRoute, '뒤로 가기', '/'],
+  ['활동 이력 수정', ActivityHistoryModifyRoute, '뒤로 가기', '/my'],
 ])('%s', (_name, Route, button, fallback) => {
   it('불러오는 중에 닫을 수 있어요', async () => {
     mockQuery = { data: undefined, isError: false, refetch: jest.fn() };
@@ -116,6 +129,15 @@ it('공모전을 찾지 못한 팀 만들기에서도 나갈 수 있어요', asy
   const { getByRole, getByText } = await renderRoute(TeamCreateRoute);
 
   expect(getByText('팀을 만들 공모전을 찾지 못했어요')).toBeTruthy();
+  await fireEvent.press(getByRole('button', { name: '뒤로 가기' }));
+  expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+it('이미 삭제된 활동 이력 안내에서도 나갈 수 있어요', async () => {
+  mockQuery = { data: [], isFetchedAfterMount: true, isError: false, refetch: jest.fn() };
+  const { getByRole, getByText } = await renderRoute(ActivityHistoryModifyRoute);
+
+  expect(getByText('존재하지 않는 활동 이력이에요')).toBeTruthy();
   await fireEvent.press(getByRole('button', { name: '뒤로 가기' }));
   expect(mockBack).toHaveBeenCalledTimes(1);
 });

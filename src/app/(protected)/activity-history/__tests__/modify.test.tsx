@@ -37,6 +37,7 @@ jest.mock('@/components/ui', () => {
   return {
     LoadingView: () => <MockText>loading</MockText>,
     ErrorView: ({ title }: { title: string }) => <MockText>{title}</MockText>,
+    StatusScreen: ({ children }: { children: unknown }) => children,
   };
 });
 // 화면 자체는 따로 테스트해서, 여기서는 무엇을 넘기는지만 봐요
