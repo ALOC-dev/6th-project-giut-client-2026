@@ -3,8 +3,6 @@ import { AccessibilityInfo, Animated, Easing } from 'react-native';
 
 export const EASE = {
   out: Easing.bezier(0.22, 1, 0.36, 1),
-  pop: Easing.bezier(0.34, 1.56, 0.64, 1),
-  std: Easing.bezier(0.4, 0, 0.2, 1),
   ease: Easing.bezier(0.25, 0.1, 0.25, 1),
   inOut: Easing.bezier(0.42, 0, 0.58, 1),
 };
@@ -41,29 +39,6 @@ export function useScreenReaderEnabled() {
   return enabled;
 }
 
-export function useEnter(ms: number, easing = EASE.out, delay = 0, on = true) {
-  const [v] = useState(() => new Animated.Value(on ? 0 : 1));
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (!on || reduce === null) return;
-    if (reduce) {
-      v.setValue(1);
-      return;
-    }
-    v.setValue(0);
-    const a = Animated.timing(v, {
-      toValue: 1,
-      duration: ms,
-      delay,
-      easing,
-      useNativeDriver: true,
-    });
-    a.start();
-    return () => a.stop();
-  }, [delay, easing, ms, on, reduce, v]);
-  return v;
-}
-
 export function useLoop(ms: number, delay = 0, easing = Easing.linear) {
   const [v] = useState(() => new Animated.Value(0));
   const reduce = useReducedMotion();
@@ -78,14 +53,6 @@ export function useLoop(ms: number, delay = 0, easing = Easing.linear) {
       loop.stop();
     };
   }, [delay, easing, ms, reduce, v]);
-  return v;
-}
-
-export function useTween(target: number, ms: number, easing = EASE.out, native = true) {
-  const [v] = useState(() => new Animated.Value(target));
-  useEffect(() => {
-    Animated.timing(v, { toValue: target, duration: ms, easing, useNativeDriver: native }).start();
-  }, [easing, ms, native, target, v]);
   return v;
 }
 
