@@ -19,6 +19,17 @@ import { registerForPushNotifications } from './registerPush';
 // 같은 알림을 두 번 열지 않게 (앱을 켤 때 가져온 것과 리스너로 받은 것이 같을 수 있어요)
 const handledResponses = new Set<string>();
 
+// 마지막으로 받은 기기 토큰. 토큰 이벤트는 바뀌었을 때뿐 아니라 등록하며 토큰을 읽을 때마다 와요
+let lastDeviceToken: string | null = null;
+
+/** 토큰이 정말 바뀌었을 때만 true예요. 처음 온 값은 지금 하는 등록이 읽은 토큰이라 기억만 해요. */
+function isTokenChanged(token: Notifications.DevicePushToken) {
+  const next = JSON.stringify(token.data);
+  const changed = lastDeviceToken !== null && lastDeviceToken !== next;
+  lastDeviceToken = next;
+  return changed;
+}
+
 /**
  * 앱을 보고 있을 때 온 푸시를 어떻게 보여줄지 정해요. 앱을 켤 때 한 번 불러요.
  * 로그인된 화면이면 시스템 배너 대신 앱 안 알림 카드를 띄워요 (알림 센터에는 남겨요).
@@ -74,8 +85,9 @@ export function usePushNotifications(enabled: boolean) {
     if (!enabled || Platform.OS === 'web') return;
 
     void registerForPushNotifications();
-    const tokenSubscription = Notifications.addPushTokenListener(() => {
-      void registerForPushNotifications({ refresh: true });
+    const tokenSubscription = Notifications.addPushTokenListener((token) => {
+      // 같은 토큰에도 다시 등록하면, 등록이 또 이벤트를 불러서 끝없이 반복돼요
+      if (isTokenChanged(token)) void registerForPushNotifications({ refresh: true });
     });
 
     let active = true;
@@ -102,7 +114,8 @@ export function usePushNotifications(enabled: boolean) {
   }, [enabled]);
 }
 
-/** 테스트에서 처리한 알림 기록을 지워요. */
+/** 테스트에서 처리한 알림과 토큰 기록을 지워요. */
 export function resetHandledPushResponses() {
+  lastDeviceToken = null;
   handledResponses.clear();
 }
