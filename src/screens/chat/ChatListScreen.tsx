@@ -25,7 +25,6 @@ export type OpenedRoom = {
   id: string;
   name: string;
   field: ChatRoom['field'];
-  offer: boolean;
 };
 
 type Props = {
@@ -184,7 +183,6 @@ export default function ChatListScreen({
                 id: room.id,
                 name: room.name,
                 field: room.field,
-                offer: !!room.offer,
               });
             }}
             onLongPress={() => openMenu(room.id)}

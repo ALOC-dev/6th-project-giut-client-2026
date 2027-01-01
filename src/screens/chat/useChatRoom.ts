@@ -252,7 +252,6 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
           id: clientMessageId,
           clientMessageId,
           who: 'me',
-          kind: 'text',
           at: Date.now(),
           text: content,
           sendState: 'sending',

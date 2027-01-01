@@ -27,7 +27,6 @@ export type ChatRoom = {
   at: number;
   unread: number;
   muted?: boolean;
-  offer?: boolean;
 };
 
 export type ChatMessageSendState = 'sending' | 'failed';
@@ -37,7 +36,6 @@ export type ChatMessage = {
   messageId?: number;
   clientMessageId?: string;
   who: 'me' | 'lead' | 'sys';
-  kind: 'text' | 'offer';
   at: number;
   text?: string;
   deleted?: boolean;
@@ -65,7 +63,6 @@ export function toChatMessage(dto: ChatMessageResponse, myUserId: number | null)
     messageId: dto.messageId,
     clientMessageId: dto.clientMessageId ?? undefined,
     who,
-    kind: 'text',
     at: parseChatTime(dto.createdAt),
     text: dto.messageType === 'IMAGE' ? IMAGE_MESSAGE_PREVIEW : dto.content,
     deleted: dto.status === 'DELETED',

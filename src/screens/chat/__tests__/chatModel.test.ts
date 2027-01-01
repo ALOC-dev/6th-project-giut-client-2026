@@ -57,7 +57,6 @@ describe('mergeChatMessages', () => {
     id: 'client-1',
     clientMessageId: 'client-1',
     who: 'me',
-    kind: 'text',
     at: 0,
     text: '안녕하세요',
     sendState: 'sending',
