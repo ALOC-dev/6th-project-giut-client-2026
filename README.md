@@ -94,6 +94,29 @@ npm run web
 | `npm run theme`        | `tokens.json`으로 테마 파일 생성 |
 | `npx expo-doctor`      | Expo 설정과 의존성 상태 점검     |
 
+## TestFlight 배포
+
+TestFlight 앱은 개발 서버(`api-dev.giut.store`)에 연결됩니다.
+
+| 변경 내용                                             | 배포 방법                   |
+| ----------------------------------------------------- | --------------------------- |
+| 화면, 로직, 스타일, 이미지 등 JS/TS와 에셋            | `npm run update:testflight` |
+| 네이티브 패키지, Expo SDK, `app.json`, 플러그인, 패치 | 새 빌드                     |
+
+새 빌드:
+
+```bash
+npx eas-cli@latest build --platform ios --profile testflight --auto-submit
+```
+
+- EAS 명령은 `.env.local`을 읽지 않습니다. 빌드 명령을 실행하기 전에 셸에
+  `KAKAO_NATIVE_APP_KEY`를 설정합니다.
+- 업데이트는 런타임 버전이 같은 빌드에만 적용됩니다. 네이티브 설정이 바뀌면 런타임
+  버전도 바뀌므로 새 빌드를 올려야 합니다.
+- 업데이트는 앱을 켤 때 내려받고, 완전히 종료했다가 다시 켜면 적용됩니다.
+- `eas update`는 `eas.json`의 `env`를 읽지 않습니다. API 주소가 빠지지 않도록 직접
+  실행하지 말고 `npm run update:testflight`를 사용합니다.
+
 ## 프로젝트 구조
 
 ```text
