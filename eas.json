@@ -24,6 +24,16 @@
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://api.giut.store"
       }
+    },
+    "testflight": {
+      "extends": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://api-dev.giut.store"
+      }
     }
+  },
+  "submit": {
+    "testflight": {}
   }
 }
