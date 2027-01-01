@@ -15,12 +15,14 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
+      "channel": "preview",
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://api-dev.giut.store"
       }
     },
     "production": {
       "environment": "production",
+      "channel": "production",
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://api.giut.store"
       }
@@ -28,6 +30,7 @@
     "testflight": {
       "extends": "production",
       "autoIncrement": true,
+      "channel": "testflight",
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://api-dev.giut.store"
       }
