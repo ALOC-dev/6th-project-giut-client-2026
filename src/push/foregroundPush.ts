@@ -23,8 +23,11 @@ const NOTIFICATIONS_PATH = '/notifications';
 // 앱을 보는 중에는 카드를 띄우지 않는 알림. 급하지 않아서 종 버튼과 알림 센터로만 알려요
 const QUIET_TYPES: readonly string[] = ['COMPETITION_DEADLINE_SOON'];
 
-// 푸시에는 알림 종류가 없어서, 방금 만들어진 알림을 목록 첫 페이지에서 찾아요
-async function findNotification(notificationId: number | null) {
+/**
+ * 푸시에는 알림 종류가 없어서, 그 알림을 목록 첫 페이지에서 찾아요.
+ * 못 받거나(느린 인터넷, 오류) 첫 페이지에 없으면 null이에요.
+ */
+export async function findNotification(notificationId: number | null) {
   if (notificationId === null) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), NOTICE_LOOKUP_TIMEOUT_MS);
@@ -109,8 +112,11 @@ export function openInAppNotice(notice: InAppNotice) {
       .then(() => queryClient.invalidateQueries({ queryKey: notificationKeys.all }))
       .catch(() => undefined);
   }
-  const href = notice.href ?? NOTIFICATIONS_PATH;
-  // 내 팀은 탭이라, 쌓지 않고 탭으로 가요 (알림함과 같아요)
+  openNotificationHref(notice.href ?? NOTIFICATIONS_PATH);
+}
+
+/** 알림이 가리키는 화면을 열어요. 내 팀은 탭이라, 쌓지 않고 탭으로 가요 (알림함과 같아요). */
+export function openNotificationHref(href: Href) {
   if (toHrefPath(href) === '/team') router.navigate(href);
   else router.push(href);
 }

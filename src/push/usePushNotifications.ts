@@ -1,12 +1,19 @@
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-import { handleForegroundPush } from './foregroundPush';
+import { notificationKeys } from '@/api/notification';
+import { queryClient } from '@/api/queryClient';
+
+import {
+  findNotification,
+  handleForegroundPush,
+  openNotificationHref,
+  toNotificationHref,
+} from './foregroundPush';
 import { isInAppNoticeHostActive } from './inAppNotice';
 import { markNotificationRead } from './pushApi';
-import { toPushData, toPushHref } from './pushRoutes';
+import { toPushData } from './pushRoutes';
 import { registerForPushNotifications } from './registerPush';
 
 // 같은 알림을 두 번 열지 않게 (앱을 켤 때 가져온 것과 리스너로 받은 것이 같을 수 있어요)
@@ -28,17 +35,25 @@ export function configurePushNotifications() {
   });
 }
 
-/** 푸시 알림을 눌렀을 때: 읽음으로 바꾸고 알림이 가리키는 화면을 열어요. */
-export function openPushNotification(response: Notifications.NotificationResponse) {
+/**
+ * 푸시 알림을 눌렀을 때: 읽음으로 바꾸고 알림이 가리키는 화면을 열어요.
+ * 알림함, 앱 안 알림 카드와 같은 화면을 열려고 알림 목록에서 종류를 찾아요 (내 팀 지원자 → 내 팀 탭).
+ * 못 찾으면 푸시의 주소만 보고 열어요.
+ */
+export async function openPushNotification(response: Notifications.NotificationResponse) {
   const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
   if (handledResponses.has(key)) return;
   handledResponses.add(key);
+  void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
 
   const { notificationId, actionPath } = toPushData(response.notification.request.content.data);
-  if (notificationId !== null) void markNotificationRead(notificationId).catch(() => undefined);
-  const href = toPushHref(actionPath);
-  if (href) router.push(href);
-  void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+  if (notificationId !== null) {
+    void markNotificationRead(notificationId)
+      .then(() => queryClient.invalidateQueries({ queryKey: notificationKeys.all }))
+      .catch(() => undefined);
+  }
+  const href = toNotificationHref(await findNotification(notificationId), actionPath);
+  if (href) openNotificationHref(href);
 }
 
 /**
@@ -60,11 +75,12 @@ export function usePushNotifications(enabled: boolean) {
     // 앱이 꺼진 상태에서 알림을 눌러 켜졌으면, 그 알림을 여기서 열어요
     void Notifications.getLastNotificationResponseAsync()
       .then((response) => {
-        if (active && response) openPushNotification(response);
+        if (active && response) void openPushNotification(response);
       })
       .catch(() => undefined);
-    const responseSubscription =
-      Notifications.addNotificationResponseReceivedListener(openPushNotification);
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener(
+      (response) => void openPushNotification(response),
+    );
     // 앱을 보고 있을 때 온 푸시: 종 버튼과 알림함을 새로 받고 앱 안 알림 카드를 띄워요
     const receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
       void handleForegroundPush(notification);

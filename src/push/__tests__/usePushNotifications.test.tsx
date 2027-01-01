@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
-import { handleForegroundPush } from '../foregroundPush';
+import { findNotification, handleForegroundPush } from '../foregroundPush';
 import { registerInAppNoticeHost, resetInAppNotice } from '../inAppNotice';
 import { markNotificationRead } from '../pushApi';
 import { registerForPushNotifications } from '../registerPush';
@@ -13,7 +13,9 @@ import {
   usePushNotifications,
 } from '../usePushNotifications';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
+jest.mock('@/api/notification', () => ({ notificationKeys: { all: ['notifications'] } }));
+jest.mock('@/api/queryClient', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
 jest.mock('expo-notifications', () => ({
   addPushTokenListener: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(),
@@ -24,7 +26,12 @@ jest.mock('expo-notifications', () => ({
 }));
 jest.mock('../pushApi', () => ({ markNotificationRead: jest.fn() }));
 jest.mock('../registerPush', () => ({ registerForPushNotifications: jest.fn() }));
-jest.mock('../foregroundPush', () => ({ handleForegroundPush: jest.fn() }));
+// 화면을 정하는 기준은 진짜를 쓰고, 목록에서 알림을 찾는 것만 바꿔요
+jest.mock('../foregroundPush', () => ({
+  ...jest.requireActual('../foregroundPush'),
+  handleForegroundPush: jest.fn(),
+  findNotification: jest.fn(),
+}));
 
 const response = (id: string, data: Record<string, unknown>) =>
   ({
@@ -56,6 +63,7 @@ beforeEach(() => {
   jest.mocked(Notifications.clearLastNotificationResponseAsync).mockResolvedValue(undefined);
   jest.mocked(markNotificationRead).mockResolvedValue(undefined);
   jest.mocked(registerForPushNotifications).mockResolvedValue('registered');
+  jest.mocked(findNotification).mockResolvedValue(null);
 });
 
 describe('usePushNotifications', () => {
@@ -83,11 +91,39 @@ describe('usePushNotifications', () => {
     onResponse(tapped);
     onResponse(tapped);
 
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/team/[id]', params: { id: '5' } }),
+    );
+    expect(router.push).toHaveBeenCalledTimes(1);
     expect(markNotificationRead).toHaveBeenCalledTimes(1);
     expect(markNotificationRead).toHaveBeenCalledWith(9);
-    expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/team/[id]', params: { id: '5' } });
     expect(Notifications.clearLastNotificationResponseAsync).toHaveBeenCalled();
+  });
+
+  it('opens the same screen as the notification list once it knows the kind', async () => {
+    jest.mocked(findNotification).mockResolvedValue({
+      id: 9,
+      type: 'TEAM_APPLICATION_RECEIVED',
+      title: '이하은님이 내 팀에 지원했어요',
+      body: '청년 정책 숏폼 영상 공모전',
+      actionPath: '/teams/5',
+      payload: { teamId: 5, applicationId: 3 },
+      read: false,
+      readAt: null,
+      createdAt: '2027-01-01T00:00:00Z',
+    });
+    await renderHook(() => usePushNotifications(true));
+
+    onResponse(response('push-5', { notificationId: 9, actionPath: '/teams/5' }));
+
+    await waitFor(() =>
+      expect(router.navigate).toHaveBeenCalledWith({
+        pathname: '/team',
+        params: { teamId: '5', focus: '9' },
+      }),
+    );
+    expect(findNotification).toHaveBeenCalledWith(9);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('opens the notification that started the app', async () => {
@@ -108,8 +144,10 @@ describe('usePushNotifications', () => {
 
     onResponse(response('push-3', { notificationId: 4 }));
 
+    await waitFor(() => expect(findNotification).toHaveBeenCalledWith(4));
     expect(markNotificationRead).toHaveBeenCalledWith(4);
     expect(router.push).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('stops listening when signed out', async () => {

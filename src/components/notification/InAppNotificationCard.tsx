@@ -80,9 +80,11 @@ export function InAppNotificationCard({
   };
 
   // PanResponder는 한 번만 만들어서, 늘 최신 함수를 부르게 ref로 넘겨요
-  const actionsRef = useRef({ close, startTimer, clearTimer });
+  // isClosing: 닫히는 중에는 밀기를 받지 않아요 (제자리로 돌아오다가 닫혀 툭 사라지지 않게)
+  const isClosing = () => closingRef.current;
+  const actionsRef = useRef({ close, startTimer, clearTimer, isClosing });
   useLayoutEffect(() => {
-    actionsRef.current = { close, startTimer, clearTimer };
+    actionsRef.current = { close, startTimer, clearTimer, isClosing };
   });
 
   // 콜백은 제스처 때만 불려서 렌더 중에 ref를 읽지 않아요 (린트가 구분하지 못해요)
@@ -91,8 +93,10 @@ export function InAppNotificationCard({
     PanResponder.create({
       // 위로 미는 움직임만 잡아요. 그냥 누르는 건 카드와 닫기 버튼이 받아요
       // Capture로 잡아야 카드를 누른 채 밀기 시작해도 바로 따라와요
-      onMoveShouldSetPanResponderCapture: (_, gesture) => isSwipeUp(gesture),
-      onMoveShouldSetPanResponder: (_, gesture) => isSwipeUp(gesture),
+      onMoveShouldSetPanResponderCapture: (_, gesture) =>
+        !actionsRef.current.isClosing() && isSwipeUp(gesture),
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        !actionsRef.current.isClosing() && isSwipeUp(gesture),
       // 미는 도중에는 다른 곳(스크롤 등)에 넘기지 않아요
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => actionsRef.current.clearTimer(),
@@ -100,6 +104,8 @@ export function InAppNotificationCard({
         y.set(gesture.dy < 0 ? gesture.dy : gesture.dy * PULL_DOWN_RESISTANCE);
       },
       onPanResponderRelease: (_, gesture) => {
+        // 미는 사이에 4초가 지나 닫히기 시작했으면 닫는 움직임에 맡겨요
+        if (actionsRef.current.isClosing()) return;
         if (gesture.dy < -SWIPE_CLOSE_DISTANCE || gesture.vy < SWIPE_CLOSE_VELOCITY) {
           actionsRef.current.close({ swiped: true });
           return;
@@ -108,6 +114,7 @@ export function InAppNotificationCard({
         actionsRef.current.startTimer();
       },
       onPanResponderTerminate: () => {
+        if (actionsRef.current.isClosing()) return;
         y.set(withTiming(0, { duration: duration.d2, easing: easing.out }));
         actionsRef.current.startTimer();
       },

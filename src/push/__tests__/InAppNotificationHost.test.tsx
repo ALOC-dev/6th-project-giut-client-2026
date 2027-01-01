@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { openInAppNotice } from '../foregroundPush';
 import { InAppNotificationHost } from '../InAppNotificationHost';
@@ -15,6 +17,14 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('../foregroundPush', () => ({ openInAppNotice: jest.fn() }));
+jest.mock('react-native-screens', () => {
+  const { View: MockView } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    FullWindowOverlay: ({ children }: { children: ReactNode }) => (
+      <MockView testID="full-window-overlay">{children}</MockView>
+    ),
+  };
+});
 
 const notice: InAppNotice = {
   key: 'push-1',
@@ -28,6 +38,7 @@ const notice: InAppNotice = {
 beforeEach(() => {
   jest.clearAllMocks();
   resetInAppNotice();
+  Platform.OS = 'ios';
 });
 
 describe('InAppNotificationHost', () => {
@@ -49,6 +60,24 @@ describe('InAppNotificationHost', () => {
     expect(screen.getByText('팀 초대')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: /팀 초대, UX러버 팀이/ }));
     expect(openInAppNotice).toHaveBeenCalledWith(notice);
+  });
+
+  it('draws above bottom sheets and full screen modals on iOS', async () => {
+    await render(<InAppNotificationHost />);
+
+    await act(async () => showInAppNotice(notice));
+
+    expect(screen.getByTestId('full-window-overlay')).toBeTruthy();
+  });
+
+  it('draws in place elsewhere', async () => {
+    Platform.OS = 'android';
+    await render(<InAppNotificationHost />);
+
+    await act(async () => showInAppNotice(notice));
+
+    expect(screen.queryByTestId('full-window-overlay')).toBeNull();
+    expect(screen.getByText(notice.title)).toBeTruthy();
   });
 
   it('uses the plain notice look when the kind is unknown', async () => {
