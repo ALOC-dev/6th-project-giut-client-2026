@@ -208,6 +208,19 @@ export type BlockStatus = {
   blocked: boolean; // 내가 이 사용자를 차단했는지
 };
 
+// 내가 차단한 사용자 (GET /api/users/me/blocks). 최근에 차단한 순서로 와요
+export type BlockedUser = {
+  userId: number;
+  nickname: string;
+  blockedAt: string;
+};
+
+export type BlockedUserPage = {
+  users: BlockedUser[];
+  page: number;
+  hasNext: boolean;
+};
+
 // 신고 사유
 export type ProfileReportReason =
   | 'SPAM_ADVERTISING' // 스팸·광고
@@ -226,4 +239,23 @@ export type ProfileReport = {
   id: number;
   status: 'PENDING' | 'ACTIONED' | 'DISMISSED';
   createdAt: string;
+};
+
+// ── 프로필 공유 ──
+
+// 공유 링크 발급 응답 (POST /api/users/me/profile-share-links, /api/users/{userId}/profile-share-links)
+export type ProfileShareLink = {
+  id: number;
+  token: string; // 공유 주소는 앱이 이 토큰으로 만들어요 (utils/profileShareLink.ts)
+  createdAt: string;
+  expiresAt: string; // 발급하고 3시간 뒤
+};
+
+// 공유 프로필 카드 (GET /api/profile/shares/{token})
+// 공개 프로필 목록의 카드와 같은 값인데, 누구인지 알 수 있는 userId는 없어요
+export type SharedProfile = Omit<PublicProfileSummary, 'userId'>;
+
+// 공유 링크가 가리키는 사용자 (GET /api/profile/shares/{token}/target)
+export type SharedProfileTarget = {
+  userId: number;
 };

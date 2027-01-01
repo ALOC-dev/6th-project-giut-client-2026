@@ -5,6 +5,7 @@ import { DetailHeader } from '@/components/header/DetailHeader';
 import { ProfileCard } from '@/components/profile/ProfileCard';
 import { FolderTabBar } from '@/components/tabs/FolderTabBar';
 import { ErrorView, Toast, useToast } from '@/components/ui';
+import { getShareProfileErrorMessage } from '@/hooks/useShareProfile';
 import {
   ActivityHistorySection,
   PortfolioSection,
@@ -34,6 +35,8 @@ type UserProfileScreenProps = {
   onPressRecommend: () => Promise<void>;
   // 차단. 화면이 확인 창을 먼저 띄우고, 실패하면 던져요 (성공 후 이동은 라우트가 해요)
   onPressBlock: () => Promise<void>;
+  // 공유 링크를 만들고 공유 창을 열어요. 링크를 못 만들면 던져요
+  onPressShare: () => Promise<void>;
   onPressReport: () => void;
   onPressMessage: () => Promise<void>;
   onPressPortfolio: (item: PortfolioItem) => void;
@@ -44,6 +47,7 @@ export function UserProfileScreen({
   detail,
   onPressRecommend,
   onPressBlock,
+  onPressShare,
   onPressReport,
   onPressMessage,
   onPressPortfolio,
@@ -74,6 +78,14 @@ export function UserProfileScreen({
   const openPropose = () => {
     setProposeCount((count) => count + 1);
     setProposeOpen(true);
+  };
+
+  const handlePressShare = async () => {
+    try {
+      await onPressShare();
+    } catch (error) {
+      toast.show(getShareProfileErrorMessage(error));
+    }
   };
 
   // 차단 요청 중에는 메뉴에서 다시 눌러도 무시해요. 성공하면 화면을 떠나니까 실패했을 때만 풀어요
@@ -141,8 +153,7 @@ export function UserProfileScreen({
       <ProfileMoreMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
-        // TODO: 프로필 공유 이슈에서 공유 링크 발급과 연결
-        onPressShare={() => toast.show('준비 중이에요')}
+        onPressShare={() => void handlePressShare()}
         onPressBlock={handlePressBlock}
         onPressReport={onPressReport}
       />

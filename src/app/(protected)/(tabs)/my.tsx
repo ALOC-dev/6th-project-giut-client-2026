@@ -10,6 +10,7 @@ import { useMyProfile } from '@/api/profile';
 import { useMyTeamScraps } from '@/api/team';
 import { ErrorView, LoadingView, useToast } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { getShareProfileErrorMessage, useShareProfile } from '@/hooks/useShareProfile';
 import {
   getShowcaseItems,
   MyPageScreen,
@@ -76,6 +77,14 @@ export default function MyPageRoute() {
     ],
     () => showToast('새로고침하지 못했어요.'),
   );
+  const shareProfile = useShareProfile();
+  const handleShareProfile = async (nickname: string) => {
+    try {
+      await shareProfile(nickname);
+    } catch (error) {
+      showToast(getShareProfileErrorMessage(error));
+    }
+  };
   // 문구는 공모전 탭, 공모전 상세와 같아요
   const toggleScrap = useScrapToggle((item, saved) => {
     if (item.kind === 'post')
@@ -135,10 +144,12 @@ export default function MyPageRoute() {
         onLoadMore: () => void scrapQueries[scrapKind].fetchNextPage(),
         onToggleSaved: toggleScrap,
       }}
-      // TODO: 메뉴 화면이 생기면 이동
-      onPressMenu={() => {}}
+      onPressMenu={() => router.push('/settings')}
       onPressCreateProfile={() => router.push('/profile-create')}
       onPressEditProfile={() => router.push('/profile-edit')}
+      onPressShareProfile={() => {
+        if (myProfile.profile) void handleShareProfile(myProfile.profile.nickname);
+      }}
       onPressEditPortfolio={() => router.push('/portfolio/edit')}
       onPressPortfolio={openPortfolio}
       onPressAddActivity={() => router.push('/activity-history/new')}

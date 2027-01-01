@@ -7,8 +7,9 @@ import { addAuthExpiredHandler } from '@/api/client';
 import { getMyProfile, profileKeys } from '@/api/profile';
 import { clearQueryCache, queryClient } from '@/api/queryClient';
 import { useAcceptTeamInvite, useTeamInvitePreview } from '@/api/team';
-import { getAccessToken, restoreAuthSession } from '@/auth';
+import { restoreAuthSession } from '@/auth';
 import { LoadingView } from '@/components/ui';
+import { useResumeLink } from '@/hooks/useResumeLink';
 import { LoginSheet, useSocialLogin } from '@/screens/onboarding';
 import { clearRecentSearches } from '@/screens/search/recentSearches';
 import {
@@ -19,7 +20,7 @@ import {
   toPreviewErrorView,
   type InviteView,
 } from '@/screens/team-invite';
-import { setPendingTeamInvite } from '@/utils/teamInviteLink';
+import { setPendingLink } from '@/utils/pendingLink';
 
 // 초대 링크로 들어오는 화면. 로그인 전에도 열려서 (protected) 밖에 두고, 로그인 여부를 여기서 확인해요
 type AuthState = 'checking' | 'in' | 'out' | 'failed';
@@ -27,10 +28,6 @@ type AuthState = 'checking' | 'in' | 'out' | 'failed';
 const AUTH_FAILED_MESSAGE = '로그인 상태를 확인하지 못했어요. 잠시 후 다시 시도해주세요.';
 
 const firstParam = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
-
-// 지금 떠 있는 초대 화면 번호. 다른 초대 링크로 화면이 바뀌면 늘어나요
-// 이전 초대 화면이 닫히면서 늦게 끝난 '초대 기억하기'가 새 초대를 덮어쓰지 않게 막아요
-let latestInviteScreen = 0;
 
 export default function TeamInviteRoute() {
   const params = useLocalSearchParams<{ teamId?: string | string[]; token?: string | string[] }>();
@@ -54,21 +51,8 @@ function TeamInviteContent({ teamId, token }: { teamId: number; token: string })
   const preview = useTeamInvitePreview(teamId, token, { enabled: valid && auth === 'in' });
   const accept = useAcceptTeamInvite();
 
-  // 화면까지 왔으면 로그인 후 이어가기용으로 기억해둔 초대는 비워요
-  // 로그인하지 않은 채 화면을 떠나면 (닫기 등) 다시 기억해서, 나중에 로그인하면 이 초대장으로 돌아와요
-  useEffect(() => {
-    latestInviteScreen += 1;
-    const screen = latestInviteScreen;
-    setPendingTeamInvite(null);
-    return () => {
-      if (!valid) return;
-      void getAccessToken().then((accessToken) => {
-        // 그사이 새 초대 화면이 열렸으면 그 초대가 우선이에요
-        if (screen !== latestInviteScreen) return;
-        setPendingTeamInvite(accessToken ? null : { teamId, token });
-      });
-    };
-  }, [teamId, token, valid]);
+  // 로그인하지 않은 채 떠나면 기억해서, 나중에 로그인하면 이 초대장으로 돌아와요
+  useResumeLink(valid ? { kind: 'teamInvite', invite: { teamId, token } } : null);
 
   useEffect(() => {
     let active = true;
@@ -211,7 +195,7 @@ function TeamInviteContent({ teamId, token }: { teamId: number; token: string })
       case 'verify':
         // 학교 인증을 마치면 이 초대장으로 돌아오게 기억해둬요
         setOutcome(null);
-        setPendingTeamInvite({ teamId, token });
+        setPendingLink({ kind: 'teamInvite', invite: { teamId, token } });
         router.push('/student-verify');
         return;
       case 'login':

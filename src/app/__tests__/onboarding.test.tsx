@@ -1,5 +1,7 @@
 import { act, render } from '@testing-library/react-native';
 
+import { setPendingLink } from '@/utils/pendingLink';
+
 import OnboardingRoute from '../onboarding';
 
 const mockCalls: string[] = [];
@@ -43,11 +45,6 @@ jest.mock('@/screens/onboarding', () => ({
     loginWithApple: onSuccess,
   }),
 }));
-let mockPendingInvite: { teamId: number; token: string } | null = null;
-jest.mock('@/utils/teamInviteLink', () => ({
-  ...jest.requireActual('@/utils/teamInviteLink'),
-  getPendingTeamInvite: () => mockPendingInvite,
-}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -55,7 +52,7 @@ jest.mock('react-native-safe-area-context', () => ({
 beforeEach(() => {
   mockCalls.length = 0;
   mockCanDismiss = true;
-  mockPendingInvite = null;
+  setPendingLink(null);
 });
 
 describe('OnboardingRoute login', () => {
@@ -77,11 +74,20 @@ describe('OnboardingRoute login', () => {
   });
 
   it('continues to the team invite opened before login', async () => {
-    mockPendingInvite = { teamId: 7, token: 'abc' };
+    setPendingLink({ kind: 'teamInvite', invite: { teamId: 7, token: 'abc' } });
     await render(<OnboardingRoute />);
 
     await act(() => mockOnKakao());
 
     expect(mockCalls).toEqual(['dismissAll', 'replace /team-invite']);
+  });
+
+  it('continues to the shared profile opened before login', async () => {
+    setPendingLink({ kind: 'profileShare', token: 'abc' });
+    await render(<OnboardingRoute />);
+
+    await act(() => mockOnKakao());
+
+    expect(mockCalls).toEqual(['dismissAll', 'replace /profile-share']);
   });
 });

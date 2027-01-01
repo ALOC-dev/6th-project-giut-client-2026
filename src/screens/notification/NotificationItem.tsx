@@ -7,11 +7,24 @@ import { color, radius, space } from '@/theme';
 import { formatNotificationTime, getNotificationKind, type AppNotification } from './notification';
 
 export type NotificationAnswer = 'ACCEPT' | 'REJECT';
+// 답한 결과. UNAVAILABLE은 이미 처리됐거나 처리할 수 없어서 답하지 못한 경우예요
+export type NotificationResult = NotificationAnswer | 'UNAVAILABLE';
+
+// 버튼이 있던 자리에 보여줄 결과
+const RESULT_TEXT: Record<
+  NotificationResult,
+  { text: string; color: 'brand' | 'textMuted' | 'textFaint' }
+> = {
+  ACCEPT: { text: '수락했어요', color: 'brand' },
+  REJECT: { text: '거절했어요', color: 'textMuted' },
+  UNAVAILABLE: { text: '이미 처리된 요청이에요', color: 'textFaint' },
+};
 
 type NotificationItemProps = {
   notification: AppNotification;
   now: Date;
   responded: boolean; // 이미 수락/거절했으면 버튼을 숨겨요
+  result?: NotificationResult; // 답한 결과. 있으면 버튼 자리에 보여줘요
   onPress?: (notification: AppNotification) => void; // 없으면 눌리지 않아요
   onRespond?: (notification: AppNotification, response: NotificationAnswer) => void; // 없으면 버튼을 숨겨요
 };
@@ -21,6 +34,7 @@ function NotificationItemBase({
   notification,
   now,
   responded,
+  result,
   onPress,
   onRespond,
 }: NotificationItemProps) {
@@ -28,6 +42,7 @@ function NotificationItemBase({
   const time = formatNotificationTime(notification.createdAt, now);
   const unread = !notification.read;
   const showActions = actionable && !responded && !!onRespond;
+  const resultText = actionable && responded && result ? RESULT_TEXT[result] : null;
 
   const a11yLabel = [label, notification.title, notification.body, time, unread ? '안 읽음' : '']
     .filter(Boolean)
@@ -85,6 +100,13 @@ function NotificationItemBase({
             full={false}
             style={S.action}
           />
+        </View>
+      )}
+      {resultText && (
+        <View style={S.actions}>
+          <Text variant="label" color={resultText.color}>
+            {resultText.text}
+          </Text>
         </View>
       )}
     </View>

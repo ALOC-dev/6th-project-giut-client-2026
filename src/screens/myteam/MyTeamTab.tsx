@@ -21,10 +21,12 @@ export const FOCUS_REFRESH_INTERVAL_MS = 30 * 1000;
 export type MyTeamTabProps = {
   onBrowseContests: () => void;
   onOpenTeam: (teamId: string) => void;
+  focusTeamId?: string; // 이 팀을 열어요 (알림에서 들어올 때)
+  focusKey?: string; // 바뀔 때마다 focusTeamId를 다시 열어요
 };
 
 /** 내 팀 탭. 내 팀과 지원 목록을 불러와 접수가 끝난 공모전의 팀을 빼고 보여줘요. */
-export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
+export function MyTeamTab({ onBrowseContests, onOpenTeam, focusTeamId, focusKey }: MyTeamTabProps) {
   const myTeams = useMyTeams();
   const myApplications = useMyApplications();
   const roles = useAllProfileRoles();
@@ -107,6 +109,8 @@ export function MyTeamTab({ onBrowseContests, onOpenTeam }: MyTeamTabProps) {
   return (
     <MyTeamScreen
       teams={teams}
+      focusTeamId={focusTeamId}
+      focusKey={focusKey}
       onBrowseContests={onBrowseContests}
       onRefresh={refresh}
       renderDetail={(team, showToast) => (

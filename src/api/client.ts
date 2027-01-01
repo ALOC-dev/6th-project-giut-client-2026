@@ -6,13 +6,13 @@ import {
   type InternalAxiosRequestConfig,
 } from 'axios';
 
-import { requestAccessTokenRefreshOnce } from '@/auth/authApi';
+import { requestTokenRefreshOnce } from '@/auth/authApi';
 import {
   clearAuthTokens,
   getAccessToken,
   getAuthSessionVersion,
   getRefreshToken,
-  saveAccessToken,
+  saveRefreshedTokens,
 } from '@/auth/tokenStorage';
 
 import { API_BASE_URL } from './config';
@@ -62,9 +62,9 @@ async function refreshAccessToken() {
   }
 
   try {
-    const accessToken = await requestAccessTokenRefreshOnce(refreshToken);
-    await saveAccessToken(accessToken, sessionVersion);
-    return accessToken;
+    const tokens = await requestTokenRefreshOnce(refreshToken);
+    await saveRefreshedTokens(tokens, sessionVersion);
+    return tokens.accessToken;
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {
       await expireSession(sessionVersion);

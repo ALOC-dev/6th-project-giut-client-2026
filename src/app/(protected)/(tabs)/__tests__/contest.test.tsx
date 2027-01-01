@@ -3,11 +3,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import {
-  markAllNotificationsRead,
-  notificationKeys,
-  type AppNotification,
-} from '@/screens/notification';
+import { notificationKeys } from '@/api/notification';
 
 import ContestListRoute from '../contest';
 
@@ -22,6 +18,10 @@ jest.mock('expo-router', () => ({
     setParams: (params: unknown) => mockSetParams(params),
   },
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: () => undefined,
+}));
+jest.mock('@/api/notification/notificationApi', () => ({
+  getUnreadNotificationCount: () => Promise.resolve(2),
 }));
 jest.mock('@/api', () => ({
   getCompetitions: (params: unknown) => mockGetCompetitions(params),
@@ -51,7 +51,7 @@ const page = (totalElements: number) => ({
 const lastQuery = () => mockGetCompetitions.mock.calls.at(-1)?.[0];
 
 let queryClient: QueryClient;
-// 종 버튼의 파란 점이 알림 캐시를 봐요
+// 종 버튼의 파란 점이 안 읽은 알림 수 캐시를 봐요
 const QueryWrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 );
@@ -175,18 +175,11 @@ describe('ContestListRoute notification bell', () => {
     const screen = await renderRoute();
     await waitFor(() => expect(mockGetCompetitions).toHaveBeenCalled());
 
-    await fireEvent.press(screen.getByRole('button', { name: '알림, 안 읽은 알림 있음' }));
+    await fireEvent.press(await screen.findByRole('button', { name: '알림, 안 읽은 알림 있음' }));
     expect(mockPush).toHaveBeenCalledWith('/notifications');
 
     await act(() => {
-      queryClient.setQueryData<{ notifications: AppNotification[] }>(
-        notificationKeys.all,
-        (state) =>
-          state && {
-            ...state,
-            notifications: markAllNotificationsRead(state.notifications, new Date().toISOString()),
-          },
-      );
+      queryClient.setQueryData(notificationKeys.unreadCount(), 0);
     });
 
     await waitFor(() => expect(screen.getByRole('button', { name: '알림' })).toBeTruthy());

@@ -8,6 +8,7 @@ import { color, space } from '@/theme';
 import { TeamActivitySection } from './TeamActivitySection';
 import { TeamInfoSection } from './TeamInfoSection';
 import { TeamIntroSection } from './TeamIntroSection';
+import { TeamInvitationCard, type TeamInvitationInfo } from './TeamInvitationCard';
 import { TeamMemberSection } from './TeamMemberSection';
 import { TeamTicket } from './TeamTicket';
 import { isTeamClosed, type Team } from './team';
@@ -20,6 +21,7 @@ type TeamDetailScreenProps = {
   onPressBookmark: () => void;
   toast?: ToastProps;
   bottomBar?: ReactNode;
+  invitation?: TeamInvitationInfo; // 이 팀이 나에게 보낸 대기 중인 합류 제안
 };
 
 export function TeamDetailScreen({
@@ -30,6 +32,7 @@ export function TeamDetailScreen({
   onPressBookmark,
   toast,
   bottomBar,
+  invitation,
 }: TeamDetailScreenProps) {
   const handleShare = () => {
     const message = [team.name, contestTitle].filter(Boolean).join('\n');
@@ -45,6 +48,11 @@ export function TeamDetailScreen({
       />
 
       <ScrollView contentContainerStyle={S.content}>
+        {invitation ? (
+          <View style={S.invitation}>
+            <TeamInvitationCard {...invitation} />
+          </View>
+        ) : null}
         <TeamTicket closed={isTeamClosed(team)}>
           <TeamInfoSection
             team={team}
@@ -101,6 +109,11 @@ const S = StyleSheet.create({
   content: {
     paddingTop: space[2],
     paddingBottom: space[8],
+  },
+  // 팀 티켓과 같은 좌우 여백이에요
+  invitation: {
+    marginHorizontal: space[4],
+    marginBottom: space[3],
   },
   notFound: {
     flex: 1,

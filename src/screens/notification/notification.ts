@@ -186,26 +186,3 @@ export function formatNotificationTime(createdAt: string, now: Date = new Date()
   const minutes = String(time.getMinutes()).padStart(2, '0');
   return `${hours < 12 ? '오전' : '오후'} ${hours % 12 || 12}:${minutes}`;
 }
-
-// 알림 하나 읽음. 이미 읽었으면 처음 읽은 시각을 그대로 둬요 (서버와 같아요)
-export function markNotificationRead(
-  notifications: AppNotification[],
-  id: number,
-  readAt: string,
-): AppNotification[] {
-  return notifications.map((notification) =>
-    notification.id === id && !notification.read
-      ? { ...notification, read: true, readAt }
-      : notification,
-  );
-}
-
-// 안 읽은 알림을 모두 읽음
-export function markAllNotificationsRead(
-  notifications: AppNotification[],
-  readAt: string,
-): AppNotification[] {
-  return notifications.map((notification) =>
-    notification.read ? notification : { ...notification, read: true, readAt },
-  );
-}

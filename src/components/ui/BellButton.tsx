@@ -98,7 +98,10 @@ export function BellButton({
     transform: [{ scale: dotScale.value }],
   }));
 
-  const dotSize = Math.round(size * 0.29);
+  // 안 읽은 알림 점. 종 크기 24일 때 10이에요
+  const dotSize = Math.round(size * 0.42);
+  // 점이 커져도 가운데는 예전 자리(오른쪽 위)에 오게 맞춰요
+  const dotInset = 13.5 - dotSize / 2;
 
   return (
     <Press
@@ -139,8 +142,8 @@ export function BellButton({
         style={[
           {
             position: 'absolute',
-            top: 10,
-            right: 10,
+            top: dotInset,
+            right: dotInset,
             width: dotSize,
             height: dotSize,
             borderRadius: dotSize / 2,
