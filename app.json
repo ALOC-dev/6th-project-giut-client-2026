@@ -87,6 +87,12 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6f1ab496-4c24-4b1d-8919-d522efcb0249"
+    },
     "extra": {
       "router": {
         "asyncRoutes": {
