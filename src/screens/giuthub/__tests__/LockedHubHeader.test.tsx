@@ -1,18 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LockedHubHeader } from '../HubHeader';
 
-const mockShowVerifyRequired = jest.fn();
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/api/universityEmailApi', () => ({ getUniversityVerified: jest.fn() }));
-jest.mock('@/verification/VerifyRequiredHost', () => ({
-  showVerifyRequired: () => mockShowVerifyRequired(),
-}));
 
-it('shows the search box, and asks for verification when it is pressed', async () => {
+it('shows the search box and filter, but neither can be used', async () => {
   await render(
     <SafeAreaProvider
       initialMetrics={{
@@ -27,6 +23,5 @@ it('shows the search box, and asks for verification when it is pressed', async (
   expect(
     screen.getByPlaceholderText('이름, 학과, 기술 스택으로 찾기', { includeHiddenElements: true }),
   ).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: '사람 검색과 필터, 학생 인증 필요' }));
-  expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('button', { name: '필터' })).toBeNull();
 });

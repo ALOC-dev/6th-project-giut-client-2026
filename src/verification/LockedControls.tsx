@@ -1,23 +1,15 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { showVerifyRequired } from './VerifyRequiredHost';
-
-// 모양은 그대로 보여주고, 누르면 원래 동작 대신 학생 인증 안내를 띄워요
-export function LockedControls({ label, children }: { label: string; children: ReactNode }) {
+// 모양만 보여주고 눌러도 반응하지 않아요. 인증 안내는 화면 가운데 카드가 해요
+export function LockedControls({ children }: { children: ReactNode }) {
   return (
-    <Pressable
-      onPress={showVerifyRequired}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, 학생 인증 필요`}
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
     >
-      <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {children}
-      </View>
-    </Pressable>
+      {children}
+    </View>
   );
 }

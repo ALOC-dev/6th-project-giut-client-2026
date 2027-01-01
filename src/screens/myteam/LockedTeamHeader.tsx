@@ -23,7 +23,7 @@ export function LockedTeamHeader() {
         <Text variant="titleXl" accessibilityRole="header">
           내 팀
         </Text>
-        <LockedControls label="팀 필터">
+        <LockedControls>
           <TeamFilterMenu value="all" onChange={() => undefined} />
         </LockedControls>
       </View>

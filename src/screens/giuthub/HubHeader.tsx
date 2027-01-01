@@ -30,7 +30,7 @@ type HubHeaderProps = {
   onOpenFilter: () => void;
   topInset: number;
   onLayout?: (event: LayoutChangeEvent) => void;
-  locked?: boolean; // 학생 인증 전이면 검색과 필터를 눌렀을 때 인증 안내를 보여줘요
+  locked?: boolean; // 학생 인증 전이면 검색과 필터를 눌러도 반응하지 않아요
 };
 
 export function HubHeader({
@@ -114,7 +114,7 @@ export function HubHeader({
         </View>
       ) : null}
 
-      {locked ? <LockedControls label="사람 검색과 필터">{controls}</LockedControls> : controls}
+      {locked ? <LockedControls>{controls}</LockedControls> : controls}
     </View>
   );
 }
