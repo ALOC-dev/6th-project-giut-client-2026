@@ -10,7 +10,11 @@ import { registerPushDevice, unregisterPushDevice } from './pushApi';
 // 안드로이드 알림 채널. 백엔드 발송에도 같은 ID를 써요
 export const PUSH_CHANNEL_ID = 'default';
 
-export type PushRegisterResult = 'registered' | 'unsupported' | 'denied' | 'failed';
+// cancelled: 등록하는 사이에 로그아웃해서 서버에 보내지 않았어요
+export type PushRegisterResult = 'registered' | 'unsupported' | 'denied' | 'failed' | 'cancelled';
+
+// 로그아웃할 때 등록 해제를 기다리는 최대 시간. 인터넷이 끊겨도 로그아웃이 오래 멈추지 않게 해요
+export const UNREGISTER_WAIT_MS = 3_000;
 
 function getProjectId(): string | undefined {
   const fromConfig: unknown = Constants.expoConfig?.extra?.eas?.projectId;
@@ -24,21 +28,46 @@ function getAppVersion() {
 }
 
 let inFlight: Promise<PushRegisterResult> | null = null;
+// 등록하는 중에 토큰이 바뀌었으면, 끝난 뒤 새 토큰으로 한 번 더 등록해요
+let registerAgain = false;
+// 로그아웃할 때마다 올려요. 그 전에 시작한 등록은 서버에 보내지 않아요
+let session = 0;
+// 시간이 지나 기다리지 않은 등록 해제. 다음 로그인의 등록이 이보다 먼저 가지 않게 기다려요
+let pendingUnregister: Promise<void> | null = null;
 
 /**
  * 알림 권한을 받고 이 기기의 Expo 푸시 토큰을 서버에 등록해요.
  * 로그인 직후, 학교 인증 직후, 로그인된 채로 앱을 켤 때, 토큰이 바뀔 때 불러요.
  * 실패해도 앱 사용은 그대로라서 던지지 않고 결과만 돌려줘요 (학교 인증 전에는 서버가 403을 줘요).
+ * 토큰이 바뀌어서 부를 때는 refresh를 켜요. 진행 중인 등록이 옛 토큰을 보냈을 수 있어서 한 번 더 등록해요.
  */
-export function registerForPushNotifications(): Promise<PushRegisterResult> {
+export function registerForPushNotifications({
+  refresh = false,
+} = {}): Promise<PushRegisterResult> {
   // 여러 곳에서 동시에 불러도 한 번만 등록해요
-  inFlight ??= register().finally(() => {
+  if (inFlight) {
+    if (refresh) registerAgain = true;
+    return inFlight;
+  }
+  inFlight = registerUntilSettled().finally(() => {
     inFlight = null;
   });
   return inFlight;
 }
 
-async function register(): Promise<PushRegisterResult> {
+async function registerUntilSettled() {
+  const startedIn = session;
+  // 앞서 로그아웃하며 보낸 등록 해제가 이 등록보다 늦게 도착하지 않게 기다려요
+  await pendingUnregister;
+  let result: PushRegisterResult;
+  do {
+    registerAgain = false;
+    result = await register(startedIn);
+  } while (registerAgain && result !== 'cancelled');
+  return result;
+}
+
+async function register(startedIn: number): Promise<PushRegisterResult> {
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return 'unsupported';
   // 시뮬레이터에서는 푸시 토큰을 받을 수 없어요
   if (!Device.isDevice) return 'unsupported';
@@ -62,7 +91,10 @@ async function register(): Promise<PushRegisterResult> {
 
     // getDevicePushTokenAsync의 토큰은 형식이 달라서 서버가 받지 않아요
     const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId });
-    await registerPushDevice(await getInstallationId(), {
+    const installationId = await getInstallationId();
+    // 권한 창을 보는 사이에 로그아웃했으면 보내지 않아요 (보내면 로그아웃한 기기로 푸시가 가요)
+    if (startedIn !== session) return 'cancelled';
+    await registerPushDevice(installationId, {
       pushToken,
       platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
       appVersion: getAppVersion(),
@@ -73,11 +105,29 @@ async function register(): Promise<PushRegisterResult> {
   }
 }
 
-/** 로그아웃 전에 이 기기로 푸시를 그만 보내게 해요. 실패해도 로그아웃은 이어가요. */
+/**
+ * 로그아웃 전에 이 기기로 푸시를 그만 보내게 해요. 실패해도 로그아웃은 이어가요.
+ * 진행 중인 등록이 있으면 끝난 뒤에 해제해요 (해제 뒤에 등록이 도착하면 다시 등록돼요).
+ * 최대 UNREGISTER_WAIT_MS만 기다리고, 그 뒤에도 요청은 이어서 보내요.
+ */
 export async function unregisterForPushNotifications() {
-  try {
+  session += 1;
+  const running = inFlight;
+  const request = (async () => {
+    await running;
     await unregisterPushDevice(await getInstallationId());
-  } catch {
+  })()
     // 서버가 못 받아도 로그아웃은 계속해요
-  }
+    .catch(() => undefined)
+    .finally(() => {
+      if (pendingUnregister === request) pendingUnregister = null;
+    });
+  pendingUnregister = request;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, UNREGISTER_WAIT_MS);
+  });
+  await Promise.race([request, timeout]);
+  clearTimeout(timer);
 }

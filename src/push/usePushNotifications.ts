@@ -47,7 +47,7 @@ export function usePushNotifications(enabled: boolean) {
 
     void registerForPushNotifications();
     const tokenSubscription = Notifications.addPushTokenListener(() => {
-      void registerForPushNotifications();
+      void registerForPushNotifications({ refresh: true });
     });
 
     let active = true;

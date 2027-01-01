@@ -60,6 +60,7 @@ describe('usePushNotifications', () => {
     const onToken = jest.mocked(Notifications.addPushTokenListener).mock.calls[0][0];
     onToken({ type: 'ios', data: 'new-token' });
     expect(registerForPushNotifications).toHaveBeenCalledTimes(2);
+    expect(registerForPushNotifications).toHaveBeenLastCalledWith({ refresh: true });
   });
 
   it('reads and opens a tapped notification once', async () => {

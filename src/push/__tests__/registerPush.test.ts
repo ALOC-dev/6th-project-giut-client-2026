@@ -4,7 +4,11 @@ import { Platform } from 'react-native';
 
 import { getInstallationId } from '../installationId';
 import { registerPushDevice, unregisterPushDevice } from '../pushApi';
-import { registerForPushNotifications, unregisterForPushNotifications } from '../registerPush';
+import {
+  registerForPushNotifications,
+  UNREGISTER_WAIT_MS,
+  unregisterForPushNotifications,
+} from '../registerPush';
 
 jest.mock('expo-constants', () => ({
   __esModule: true,
@@ -23,6 +27,12 @@ jest.mock('../pushApi', () => ({ registerPushDevice: jest.fn(), unregisterPushDe
 
 const device = Device as { isDevice: boolean };
 
+function deferred<T = void>() {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((done) => (resolve = done));
+  return { promise, resolve };
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   Platform.OS = 'android';
@@ -33,6 +43,7 @@ beforeEach(() => {
     .mocked(Notifications.getExpoPushTokenAsync)
     .mockResolvedValue({ type: 'expo', data: 'ExponentPushToken[abc]' });
   jest.mocked(registerPushDevice).mockResolvedValue(undefined);
+  jest.mocked(unregisterPushDevice).mockResolvedValue(undefined);
 });
 
 describe('registerForPushNotifications', () => {
@@ -99,6 +110,25 @@ describe('registerForPushNotifications', () => {
     expect([first, second]).toEqual(['registered', 'registered']);
     expect(registerPushDevice).toHaveBeenCalledTimes(1);
   });
+
+  it('registers again with the new token when it changes mid-registration', async () => {
+    const token = deferred<{ type: 'expo'; data: string }>();
+    jest.mocked(Notifications.getExpoPushTokenAsync).mockReturnValueOnce(token.promise);
+    const first = registerForPushNotifications();
+    await Promise.resolve();
+
+    jest
+      .mocked(Notifications.getExpoPushTokenAsync)
+      .mockResolvedValue({ type: 'expo', data: 'ExponentPushToken[new]' });
+    void registerForPushNotifications({ refresh: true });
+    token.resolve({ type: 'expo', data: 'ExponentPushToken[old]' });
+
+    await expect(first).resolves.toBe('registered');
+    expect(registerPushDevice).toHaveBeenCalledTimes(2);
+    expect(jest.mocked(registerPushDevice).mock.calls[1][1].pushToken).toBe(
+      'ExponentPushToken[new]',
+    );
+  });
 });
 
 describe('unregisterForPushNotifications', () => {
@@ -108,4 +138,65 @@ describe('unregisterForPushNotifications', () => {
     await expect(unregisterForPushNotifications()).resolves.toBeUndefined();
     expect(unregisterPushDevice).toHaveBeenCalledWith('install-1');
   });
+
+  it('does not register after logging out while the permission prompt was open', async () => {
+    const permission = deferred<{ status: string }>();
+    jest.mocked(Notifications.getPermissionsAsync).mockReturnValue(permission.promise as never);
+    const registering = registerForPushNotifications();
+    await Promise.resolve();
+
+    const unregistering = unregisterForPushNotifications();
+    permission.resolve({ status: 'granted' });
+
+    await expect(registering).resolves.toBe('cancelled');
+    await unregistering;
+    expect(registerPushDevice).not.toHaveBeenCalled();
+    expect(unregisterPushDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes the device only after a registration already sent has finished', async () => {
+    const put = deferred();
+    jest.mocked(registerPushDevice).mockReturnValue(put.promise);
+    const registering = registerForPushNotifications();
+    await waitForCall(registerPushDevice);
+
+    const unregistering = unregisterForPushNotifications();
+    await Promise.resolve();
+    expect(unregisterPushDevice).not.toHaveBeenCalled();
+
+    put.resolve();
+    await registering;
+    await unregistering;
+    expect(unregisterPushDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops waiting after a few seconds offline, and the next login waits for it', async () => {
+    jest.useFakeTimers();
+    try {
+      const del = deferred();
+      jest.mocked(unregisterPushDevice).mockReturnValue(del.promise);
+      let finished = false;
+      void unregisterForPushNotifications().then(() => (finished = true));
+
+      await jest.advanceTimersByTimeAsync(UNREGISTER_WAIT_MS);
+      expect(finished).toBe(true);
+
+      // 다음 로그인의 등록은 늦게 도착할 등록 해제보다 먼저 가지 않아요
+      const registering = registerForPushNotifications();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(registerPushDevice).not.toHaveBeenCalled();
+
+      del.resolve();
+      await expect(registering).resolves.toBe('registered');
+      expect(registerPushDevice).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
+
+async function waitForCall(fn: jest.Mock | ((...args: never[]) => unknown)) {
+  for (let i = 0; i < 20 && jest.mocked(fn).mock.calls.length === 0; i += 1) {
+    await Promise.resolve();
+  }
+}
