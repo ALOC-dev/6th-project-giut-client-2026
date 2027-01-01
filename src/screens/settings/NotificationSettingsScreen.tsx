@@ -1,9 +1,8 @@
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
-import { Button, Text, Toast, type ToastProps } from '@/components/ui';
+import { Button, Switch, Text, Toast, type ToastProps } from '@/components/ui';
 import type { PushSettingStatus } from '@/push';
-import { ChatSwitch } from '@/screens/chat/ChatMenu';
 import { color, layout, space } from '@/theme';
 
 type NotificationSettingsScreenProps = {
@@ -57,7 +56,7 @@ export function NotificationSettingsScreen({
               꺼도 알림함에서는 계속 볼 수 있어요
             </Text>
           </View>
-          <ChatSwitch on={status === 'on'} />
+          <Switch on={status === 'on'} />
         </Pressable>
       )}
       <Toast {...toast} />

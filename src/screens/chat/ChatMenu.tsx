@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { color, duration, easing, layout, radius, shadowCompat, space, text } from '@/theme';
-import { useEnter, useTween } from './motion';
+import { color, duration, layout, radius, shadowCompat, space, text } from '@/theme';
+import { useEnter } from './motion';
 
 type ChatMenuRowProps = {
   icon: ReactNode;
@@ -67,41 +67,6 @@ export const ChatMenuDivider = () => (
     }}
   />
 );
-
-export function ChatSwitch({ on, accent = color.brand }: { on: boolean; accent?: string }) {
-  const knob = useTween(on ? 1 : 0, duration.d2, easing.spring);
-  const track = useTween(on ? 1 : 0, duration.d1, easing.inOut, false);
-
-  return (
-    <Animated.View
-      style={{
-        width: layout.minimumTouchTargetSize,
-        height: 26,
-        borderRadius: 13,
-        backgroundColor: track.interpolate({
-          inputRange: [0, 1],
-          outputRange: [color.line, accent],
-        }),
-      }}
-    >
-      <Animated.View
-        style={{
-          position: 'absolute',
-          top: 3,
-          left: 3,
-          width: 20,
-          height: 20,
-          borderRadius: radius.lg,
-          backgroundColor: color.surface,
-          ...shadowCompat.control,
-          transform: [
-            { translateX: knob.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) },
-          ],
-        }}
-      />
-    </Animated.View>
-  );
-}
 
 type ChatConfirmDialogProps = {
   visible: boolean;
