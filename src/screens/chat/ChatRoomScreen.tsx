@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { KeyboardChatScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import {
   ActivityIndicator,
   Animated,
@@ -14,6 +14,7 @@ import {
   type ListRenderItem,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewProps,
 } from 'react-native';
 import {
   AlertCircleIcon,
@@ -113,7 +114,10 @@ export default function ChatRoomScreen({
   }, [setConfirm]);
   const scroll = useRef<FlatList<MessageRow>>(null);
   const shouldScrollToEnd = useRef(true);
-  const nearBottom = useRef(true);
+  // 마지막으로 스크롤했을 때 목록 끝까지 남은 거리 (키보드에 가려진 만큼은 빼고 센 값이에요)
+  const distanceToEnd = useRef(0);
+  // 키보드가 열려서 목록 아래에 생긴 여백. 닫혀 있으면 0
+  const keyboardInset = useRef(0);
   const lastMessageId = useRef<string | undefined>(undefined);
   const mountedRef = useRef(true);
   useEffect(
@@ -132,7 +136,8 @@ export default function ChatRoomScreen({
       shouldScrollToEnd.current = true;
       return;
     }
-    if (latest.who === 'me' || nearBottom.current) shouldScrollToEnd.current = true;
+    const nearBottom = distanceToEnd.current + keyboardInset.current < NEAR_BOTTOM_THRESHOLD;
+    if (latest.who === 'me' || nearBottom) shouldScrollToEnd.current = true;
     setFresh(latest.id);
   }, [messages]);
 
@@ -146,11 +151,36 @@ export default function ChatRoomScreen({
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-      nearBottom.current =
-        contentSize.height - contentOffset.y - layoutMeasurement.height < NEAR_BOTTOM_THRESHOLD;
+      distanceToEnd.current = contentSize.height - contentOffset.y - layoutMeasurement.height;
       if (contentOffset.y < LOAD_OLDER_THRESHOLD && hasOlder && !loadingOlder) onLoadOlder?.();
     },
     [hasOlder, loadingOlder, onLoadOlder],
+  );
+
+  const scrollToEnd = () => {
+    // FlatList의 scrollToEnd는 키보드 여백을 몰라서 마지막 메시지가 키보드 뒤에 남아요
+    // 키보드가 열려 있으면 여백까지 아는 안쪽 스크롤뷰로 내려요
+    if (keyboardInset.current > 0) {
+      scroll.current?.getNativeScrollRef()?.scrollToEnd({ animated: false });
+      return;
+    }
+    scroll.current?.scrollToEnd({ animated: false });
+  };
+
+  // 키보드가 열리면 입력창은 키보드에 이만큼 겹쳐 내려와서, 메시지도 같은 만큼 덜 올려요
+  const keyboardOffset = Math.max(bottomInset - 6, 0);
+  // 키보드가 열리면 입력창과 함께 메시지도 올라가서 가려지지 않아요
+  const renderScrollComponent = useCallback(
+    (props: ScrollViewProps) => (
+      <KeyboardChatScrollView
+        {...props}
+        offset={keyboardOffset}
+        onContentInsetChange={({ bottom }) => {
+          keyboardInset.current = bottom;
+        }}
+      />
+    ),
+    [keyboardOffset],
   );
 
   const rows = useMemo(() => {
@@ -287,12 +317,13 @@ export default function ChatRoomScreen({
             paddingHorizontal: space[4],
             paddingBottom: space[4],
           }}
+          renderScrollComponent={renderScrollComponent}
           maintainVisibleContentPosition={MAINTAIN_VISIBLE_CONTENT_POSITION}
           onScroll={handleScroll}
           scrollEventThrottle={100}
           onContentSizeChange={() => {
             if (!shouldScrollToEnd.current) return;
-            scroll.current?.scrollToEnd({ animated: false });
+            scrollToEnd();
             shouldScrollToEnd.current = false;
           }}
           keyboardDismissMode="interactive"
@@ -351,7 +382,7 @@ export default function ChatRoomScreen({
       )}
 
       <KeyboardStickyView
-        offset={{ opened: Math.max(bottomInset - 6, 0) }}
+        offset={{ opened: keyboardOffset }}
         onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
         style={{ backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.lineSoft }}
       >
