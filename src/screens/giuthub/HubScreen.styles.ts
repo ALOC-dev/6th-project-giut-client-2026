@@ -38,6 +38,8 @@ export const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: color.lineSoft,
   },
+  // 잠긴 화면은 목록이 헤더 밑으로 지나가지 않아서, 띄우지 않고 위에 쌓아요
+  headerLocked: { position: 'relative' },
   titleRow: {
     height: 50,
     flexDirection: 'row',

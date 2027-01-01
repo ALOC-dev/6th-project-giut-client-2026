@@ -87,9 +87,9 @@ describe('VerifyRequiredHost', () => {
 });
 
 it('shows the tab title and a way to verify on a locked tab', async () => {
-  await render(<LockedTab tab="team" header={<LockedTabTitle title="내 팀" />} />);
+  await render(<LockedTab tab="chat" header={<LockedTabTitle title="채팅" />} />);
 
-  expect(screen.getByText('내 팀')).toBeTruthy();
+  expect(screen.getByText('채팅')).toBeTruthy();
   await fireEvent.press(screen.getByText('학생 인증하기'));
   expect(router.push).toHaveBeenCalledWith('/student-verify');
 });

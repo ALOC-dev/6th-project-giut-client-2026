@@ -1,6 +1,6 @@
-import { LockKeyIcon } from 'phosphor-react-native';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { LockOutlineIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { color, radius, space } from '@/theme';
 
@@ -20,7 +20,7 @@ export function VerifyLockCard({ style }: { style?: StyleProp<ViewStyle> }) {
         accessible={false}
         style={S.blur}
       />
-      <LockKeyIcon size={24} color={color.textMuted} />
+      <LockOutlineIcon size={24} />
       <Text variant="bodyStrong" color="textMuted" style={S.message}>
         학생 인증하면 더 많은 기능을 이용할 수 있어요
       </Text>

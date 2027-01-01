@@ -7,12 +7,13 @@ import { useToast } from '@/components/ui';
 import {
   EMPTY_HUB_FILTER,
   HubScreen,
+  LockedHubHeader,
   toHubQuery,
   toPerson,
   type HubFilter,
   type Person,
 } from '@/screens/giuthub';
-import { LockedHubTitle, LockedTab, useVerificationLock } from '@/verification';
+import { LockedTab, useVerificationLock } from '@/verification';
 
 const NO_DEPARTMENTS: string[] = [];
 
@@ -23,7 +24,7 @@ function openProfile(person: Person) {
 export default function GiutHubScreen() {
   // 학생 인증 전에는 서버가 데이터를 주지 않아서, 화면을 띄우지 않고 안내만 보여줘요
   const locked = useVerificationLock();
-  return locked ? <LockedTab tab="hub" header={<LockedHubTitle />} /> : <GiutHubContent />;
+  return locked ? <LockedTab tab="hub" header={<LockedHubHeader />} /> : <GiutHubContent />;
 }
 
 function GiutHubContent() {

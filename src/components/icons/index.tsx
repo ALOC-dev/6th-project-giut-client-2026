@@ -486,6 +486,26 @@ export function LockIcon({
   );
 }
 
+// 인증 안내 카드의 선 자물쇠
+export function LockOutlineIcon({ size = 24, color: iconColor = color.textMuted }: IconProps) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={iconColor}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <Rect x={5} y={11} width={14} height={10} rx={2} />
+      <Path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      <Path d="M12 15v2" />
+    </Svg>
+  );
+}
+
 // 잠긴 스크랩 버튼. 북마크 가운데에 작은 자물쇠가 있어요
 export function LockedBookmarkIcon({ size = 20, color: iconColor = color.textMuted }: IconProps) {
   return (

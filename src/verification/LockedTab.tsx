@@ -7,8 +7,10 @@ import { color, layout, space } from '@/theme';
 
 import { VerifyLockCard } from './VerifyLockCard';
 
-// 기웃허브 탭의 실제 제목에 있는 로고와 같은 크기
-const SYMBOL_SIZE = { width: 30, height: 26 };
+// 디자인에서 상태바 아래부터 카드까지의 거리. 헤더 높이가 달라도 네 탭의 카드가 같은 자리에 있어요
+const CARD_TOP = 273;
+// 배경 그림의 가로세로 비율 (390×900)
+const BACKGROUND_RATIO = 390 / 900;
 
 type LockedTabKey = 'team' | 'hub' | 'chat' | 'my';
 
@@ -27,23 +29,19 @@ type LockedTabProps = {
 
 // 학생 인증 전의 탭 화면: 제목은 그대로 두고, 흐린 배경 위에 안내 카드를 띄워요
 export function LockedTab({ tab, header }: LockedTabProps) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={S.screen}>
+    <View style={[S.screen, tab === 'team' && S.teamScreen]}>
       {header}
       <View style={S.body}>
-        <Image
-          source={BACKGROUNDS[tab]}
-          accessible={false}
-          resizeMode="cover"
-          style={S.background}
-        />
-        <VerifyLockCard style={S.card} />
+        <Image source={BACKGROUNDS[tab]} accessible={false} style={S.background} />
       </View>
+      <VerifyLockCard style={[S.card, { top: insets.top + CARD_TOP }]} />
     </View>
   );
 }
 
-// 내 팀, 채팅 탭의 글자 제목
+// 채팅 탭의 글자 제목
 export function LockedTabTitle({ title }: { title: string }) {
   const insets = useSafeAreaInsets();
   return (
@@ -57,39 +55,17 @@ export function LockedTabTitle({ title }: { title: string }) {
   );
 }
 
-// 기웃허브 탭의 로고 제목
-export function LockedHubTitle() {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={{ paddingTop: insets.top }}>
-      <View style={[S.titleBar, S.hubTitleBar]}>
-        <Text variant="displayNumber" color="brand" accessibilityRole="header">
-          기웃허브
-        </Text>
-        <Image
-          source={require('../../assets/images/giut-symbol.png')}
-          accessible={false}
-          resizeMode="contain"
-          style={S.symbol}
-        />
-      </View>
-    </View>
-  );
-}
-
 const S = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.surface },
+  teamScreen: { backgroundColor: color.surfaceSunken }, // 내 팀 화면의 회색 바탕
   body: { flex: 1, overflow: 'hidden' },
-  background: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
-  card: { position: 'absolute', top: '30%', left: space[4], right: space[4] },
+  // 글자와 카드 크기가 디자인과 같게, 화면 높이에 맞춰 늘리지 않고 위에서부터 보여줘요
+  background: { width: '100%', height: undefined, aspectRatio: BACKGROUND_RATIO },
+  card: { position: 'absolute', left: space[4], right: space[4] },
   titleBar: {
     height: layout.appHeaderHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[1.5],
     paddingHorizontal: space[5],
   },
-  // 기웃허브 탭의 실제 제목 줄과 같은 높이와 여백
-  hubTitleBar: { height: 50, gap: space[2], paddingHorizontal: space[4] },
-  symbol: SYMBOL_SIZE,
 });
