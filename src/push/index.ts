@@ -13,3 +13,4 @@ export {
   openPushNotification,
   usePushNotifications,
 } from './usePushNotifications';
+export { usePushSetting, type PushSettingResult, type PushSettingStatus } from './usePushSetting';

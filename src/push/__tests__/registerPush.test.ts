@@ -1,10 +1,15 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AxiosError, AxiosHeaders } from 'axios';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { getInstallationId } from '../installationId';
 import { registerPushDevice, unregisterPushDevice } from '../pushApi';
+import { isPushEnabled } from '../pushPreference';
 import {
+  disablePush,
+  enablePush,
   registerForPushNotifications,
   UNREGISTER_WAIT_MS,
   unregisterForPushNotifications,
@@ -14,6 +19,9 @@ jest.mock('expo-constants', () => ({
   __esModule: true,
   default: { expoConfig: { version: '1.0.0', extra: { eas: { projectId: 'project-1' } } } },
 }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('expo-device', () => ({ isDevice: true }));
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 6 },
@@ -33,8 +41,9 @@ function deferred<T = void>() {
   return { promise, resolve };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
+  await AsyncStorage.clear();
   Platform.OS = 'android';
   device.isDevice = true;
   jest.mocked(getInstallationId).mockResolvedValue('install-1');
@@ -192,6 +201,59 @@ describe('unregisterForPushNotifications', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('알림 설정에서 켜고 끄기', () => {
+  const forbidden = () =>
+    new AxiosError('forbidden', undefined, undefined, undefined, {
+      status: 403,
+      data: {},
+      statusText: '',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    });
+
+  it('끄면 등록을 풀고, 앱을 다시 켜도 권한을 묻거나 등록하지 않아요', async () => {
+    await disablePush();
+    expect(unregisterPushDevice).toHaveBeenCalledWith('install-1');
+
+    await expect(registerForPushNotifications()).resolves.toBe('disabled');
+    expect(Notifications.getPermissionsAsync).not.toHaveBeenCalled();
+    expect(registerPushDevice).not.toHaveBeenCalled();
+  });
+
+  it('끄지 못하면 켜진 상태로 되돌리고 다시 등록해요', async () => {
+    jest.mocked(unregisterPushDevice).mockRejectedValue(new Error('network'));
+
+    await expect(disablePush()).rejects.toThrow('network');
+    await expect(isPushEnabled()).resolves.toBe(true);
+    await expect(registerForPushNotifications()).resolves.toBe('registered');
+  });
+
+  it('다시 켜면 등록하고 켠 상태를 기억해요', async () => {
+    await disablePush();
+    await expect(enablePush()).resolves.toBe('registered');
+    expect(registerPushDevice).toHaveBeenCalledTimes(1);
+    await expect(isPushEnabled()).resolves.toBe(true);
+  });
+
+  it('켜다가 등록하지 못하면 꺼진 상태로 되돌려요', async () => {
+    await disablePush();
+    jest.mocked(registerPushDevice).mockRejectedValue(new Error('network'));
+
+    await expect(enablePush()).resolves.toBe('failed');
+    await expect(isPushEnabled()).resolves.toBe(false);
+  });
+
+  it('학교 인증 전(403)에도 고른 값을 기억해요', async () => {
+    jest.mocked(unregisterPushDevice).mockRejectedValue(forbidden());
+    jest.mocked(registerPushDevice).mockRejectedValue(forbidden());
+
+    await disablePush();
+    await expect(isPushEnabled()).resolves.toBe(false);
+    await expect(enablePush()).resolves.toBe('unverified');
+    await expect(isPushEnabled()).resolves.toBe(true);
   });
 });
 

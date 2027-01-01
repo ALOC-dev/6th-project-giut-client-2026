@@ -10,7 +10,7 @@ export type SettingsBusy = 'logout' | 'withdraw' | null;
 
 type SettingsScreenProps = {
   busy: SettingsBusy;
-  onPressPushDevices: () => void;
+  onPressNotificationSettings: () => void;
   onPressBlockedUsers: () => void;
   onPressInquiry: () => void;
   onPressLogout: () => void;
@@ -21,7 +21,7 @@ type SettingsScreenProps = {
 // 마이페이지 메뉴 버튼으로 여는 설정 및 더보기 화면
 export function SettingsScreen({
   busy,
-  onPressPushDevices,
+  onPressNotificationSettings,
   onPressBlockedUsers,
   onPressInquiry,
   onPressLogout,
@@ -34,7 +34,11 @@ export function SettingsScreen({
     <View style={S.screen}>
       <DetailHeader title="설정 및 더보기" background="surface" />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }}>
-        <SettingsRow label="푸시 기기 설정" disabled={busy !== null} onPress={onPressPushDevices} />
+        <SettingsRow
+          label="알림 설정"
+          disabled={busy !== null}
+          onPress={onPressNotificationSettings}
+        />
         <SettingsRow label="차단 관리" disabled={busy !== null} onPress={onPressBlockedUsers} />
         <SettingsRow label="문의하기" disabled={busy !== null} onPress={onPressInquiry} />
         <SettingsRow

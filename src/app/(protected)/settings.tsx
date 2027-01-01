@@ -20,9 +20,6 @@ export default function SettingsRoute() {
   const [busy, setBusy] = useState<SettingsBusy>(null);
   const pending = useRef(false);
 
-  // TODO: 푸시 기기 설정은 다른 이슈에서 연결해요. 그전까지는 준비 중이라고 알려요
-  const showComingSoon = () => toast.show('준비 중인 기능이에요.');
-
   const handleLogout = async () => {
     if (pending.current) return;
     pending.current = true;
@@ -66,7 +63,7 @@ export default function SettingsRoute() {
   return (
     <SettingsScreen
       busy={busy}
-      onPressPushDevices={showComingSoon}
+      onPressNotificationSettings={() => router.push('/notification-settings')}
       onPressBlockedUsers={() => router.push('/blocked-users')}
       onPressInquiry={() => router.push('/inquiry')}
       onPressLogout={() => confirmLogout(() => void handleLogout())}
