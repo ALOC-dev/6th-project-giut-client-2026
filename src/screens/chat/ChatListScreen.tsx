@@ -13,10 +13,10 @@ import {
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { BellIcon, BellOffIcon, LeaveIcon } from '@/components/icons';
-import { BottomSheet, Toast, useToast } from '@/components/ui';
+import { BottomSheet, Switch, Toast, useToast } from '@/components/ui';
 import { color, duration, easing, layout, radius, space, text } from '@/theme';
 import { ChatAvatar } from './ChatAvatar';
-import { ChatConfirmDialog, ChatMenuDivider, ChatMenuRow, ChatSwitch } from './ChatMenu';
+import { ChatConfirmDialog, ChatMenuDivider, ChatMenuRow } from './ChatMenu';
 import { bake, useEnter, useLoop, useReducedMotion } from './motion';
 import { formatChatListTime, type ChatRoom } from './chatModel';
 import type { ChatLoadStatus } from './useChatRooms';
@@ -225,7 +225,7 @@ export default function ChatListScreen({
           role="switch"
           checked={!tgt?.muted}
           onPress={toggleMute}
-          right={<ChatSwitch on={!tgt?.muted} />}
+          right={<Switch on={!tgt?.muted} />}
         />
         <ChatMenuDivider />
         <ChatMenuRow

@@ -55,28 +55,6 @@ export function useLoop(ms: number, delay = 0, timingEasing = Easing.linear) {
   return v;
 }
 
-export function useTween(target: number, ms: number, timingEasing = easing.out, native = true) {
-  const [v] = useState(() => new Animated.Value(target));
-  const reduce = useReducedMotion();
-  useEffect(() => {
-    if (reduce) {
-      v.stopAnimation();
-      v.setValue(target);
-      return;
-    }
-
-    const animation = Animated.timing(v, {
-      toValue: target,
-      duration: ms,
-      easing: timingEasing,
-      useNativeDriver: native,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [ms, native, reduce, target, timingEasing, v]);
-  return v;
-}
-
 export function bake(pct: number[], vals: number[], easing: (t: number) => number, steps = 12) {
   const inputRange: number[] = [0];
   const outputRange: number[] = [vals[0]];

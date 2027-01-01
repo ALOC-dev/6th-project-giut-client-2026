@@ -27,11 +27,12 @@ import {
   SendIcon,
   TrashIcon,
 } from '@/components/icons';
-import { BottomSheet, Toast, useToast } from '@/components/ui';
+import { BottomSheet, Switch, Toast, useToast } from '@/components/ui';
+import { useTween } from '@/hooks/useTween';
 import { color as C, duration, easing, layout, radius, shadowCompat, space, text } from '@/theme';
 import { ChatAvatar } from './ChatAvatar';
-import { ChatConfirmDialog, ChatMenuDivider, ChatMenuRow, ChatSwitch } from './ChatMenu';
-import { useEnter, useReducedMotion, useTween } from './motion';
+import { ChatConfirmDialog, ChatMenuDivider, ChatMenuRow } from './ChatMenu';
+import { useEnter, useReducedMotion } from './motion';
 import {
   chatDayKey,
   formatChatClock,
@@ -388,7 +389,7 @@ export default function ChatRoomScreen({
             setSheet(null);
             toast.show(m ? '이 채팅방 알림을 껐어요' : '이 채팅방 알림을 켰어요');
           }}
-          right={<ChatSwitch on={!muted} accent={accent} />}
+          right={<Switch on={!muted} accent={accent} />}
         />
         <ChatMenuDivider />
         <ChatMenuRow

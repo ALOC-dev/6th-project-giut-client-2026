@@ -15,7 +15,7 @@ const SAFE_AREA = {
 describe('SettingsScreen', () => {
   it('메뉴를 순서대로 보여주고, 누른 메뉴의 동작만 불러요', async () => {
     const handlers = {
-      onPressPushDevices: jest.fn(),
+      onPressNotificationSettings: jest.fn(),
       onPressBlockedUsers: jest.fn(),
       onPressInquiry: jest.fn(),
       onPressLogout: jest.fn(),
@@ -30,7 +30,7 @@ describe('SettingsScreen', () => {
     expect(getByText('설정 및 더보기')).toBeTruthy();
     const [, ...rows] = getAllByRole('button'); // 첫 번째는 뒤로 가기
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
-      '푸시 기기 설정',
+      '알림 설정',
       '차단 관리',
       '문의하기',
       '로그아웃',

@@ -17,6 +17,7 @@ const mockShowToast = jest.fn();
 jest.mock('@/components/ui', () => ({ useToast: () => ({ show: mockShowToast, props: {} }) }));
 const mockEndSession = jest.fn();
 type ScreenProps = {
+  onPressNotificationSettings: () => void;
   onPressBlockedUsers: () => void;
   onPressInquiry: () => void;
   busy: string | null;
@@ -51,6 +52,12 @@ beforeEach(() => {
   mockedLogout.mockResolvedValue(undefined);
   mockedWithdraw.mockResolvedValue(undefined);
   mockEndSession.mockResolvedValue(undefined);
+});
+
+it('알림 설정을 누르면 알림 설정 화면을 열어요', async () => {
+  await render(<SettingsRoute />);
+  await act(async () => mockScreen.onPressNotificationSettings());
+  expect(router.push).toHaveBeenCalledWith('/notification-settings');
 });
 
 describe('SettingsRoute 로그아웃', () => {
