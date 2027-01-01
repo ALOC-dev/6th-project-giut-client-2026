@@ -8,6 +8,7 @@ import type { AppNotification } from '@/screens/notification/notification';
 import {
   handleForegroundPush,
   openInAppNotice,
+  resolvePushNotification,
   toHrefPath,
   toNotificationHref,
 } from '../foregroundPush';
@@ -18,6 +19,7 @@ import {
   setVisiblePath,
   type InAppNotice,
 } from '../inAppNotice';
+import { toPushData } from '../pushRoutes';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('@/api/notification', () => ({
@@ -93,6 +95,51 @@ describe('toNotificationHref', () => {
       params: { id: '2' },
     });
     expect(toNotificationHref(null, null)).toBeNull();
+  });
+});
+
+describe('resolvePushNotification', () => {
+  const text = { title: '푸시 제목', body: '푸시 내용' };
+
+  it('uses the kind in the push without loading the list', async () => {
+    const data = toPushData({
+      notificationId: 9,
+      type: 'TEAM_APPLICATION_RECEIVED',
+      actionPath: '/teams/5',
+      payload: { teamId: 5 },
+    });
+
+    await expect(resolvePushNotification(data, text)).resolves.toMatchObject({
+      id: 9,
+      type: 'TEAM_APPLICATION_RECEIVED',
+      title: '푸시 제목',
+      body: '푸시 내용',
+      payload: { teamId: 5 },
+    });
+    expect(getNotifications).not.toHaveBeenCalled();
+  });
+
+  it('opens the my-team tab even when the payload is missing', async () => {
+    const data = toPushData({
+      notificationId: 9,
+      type: 'TEAM_APPLICATION_RECEIVED',
+      actionPath: '/teams/5',
+    });
+
+    const found = await resolvePushNotification(data, text);
+
+    expect(toNotificationHref(found, data.actionPath)).toEqual({
+      pathname: '/team',
+      params: { teamId: '5', focus: '9' },
+    });
+  });
+
+  it('looks it up in the list only when the push has no kind', async () => {
+    const data = toPushData({ notificationId: 9, actionPath: '/teams/5' });
+
+    await expect(resolvePushNotification(data, text)).resolves.toMatchObject({ id: 9 });
+    await expect(resolvePushNotification(data, text, { lookup: false })).resolves.toBeNull();
+    expect(getNotifications).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -220,6 +267,42 @@ describe('handleForegroundPush', () => {
     await olderDone;
 
     expect(getInAppNotice()).toMatchObject({ key: 'push-new', title: '새 알림' });
+  });
+
+  it('uses the kind in the push without loading the list', async () => {
+    registerInAppNoticeHost();
+
+    await handleForegroundPush(
+      push({
+        notificationId: 9,
+        type: 'TEAM_INVITED',
+        actionPath: '/teams/5',
+        payload: { teamId: 5 },
+      }),
+    );
+
+    expect(getNotifications).not.toHaveBeenCalled();
+    expect(getInAppNotice()).toMatchObject({
+      type: 'TEAM_INVITED',
+      title: '푸시 제목',
+      body: '푸시 내용',
+      href: { pathname: '/team/[id]', params: { id: '5' } },
+    });
+  });
+
+  it('keeps a quiet kind in the push quiet without loading the list', async () => {
+    registerInAppNoticeHost();
+
+    await handleForegroundPush(
+      push({
+        notificationId: 11,
+        type: 'COMPETITION_DEADLINE_SOON',
+        actionPath: '/competitions/4',
+      }),
+    );
+
+    expect(getNotifications).not.toHaveBeenCalled();
+    expect(getInAppNotice()).toBeNull();
   });
 
   it('refreshes the bell without waiting for the lookup', async () => {

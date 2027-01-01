@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
-import { findNotification, handleForegroundPush } from '../foregroundPush';
+import { handleForegroundPush, resolvePushNotification } from '../foregroundPush';
 import { registerInAppNoticeHost, resetInAppNotice } from '../inAppNotice';
 import { markNotificationRead } from '../pushApi';
 import { registerForPushNotifications } from '../registerPush';
@@ -27,10 +27,12 @@ jest.mock('expo-notifications', () => ({
 jest.mock('../pushApi', () => ({ markNotificationRead: jest.fn() }));
 jest.mock('../registerPush', () => ({ registerForPushNotifications: jest.fn() }));
 // 화면을 정하는 기준은 진짜를 쓰고, 목록에서 알림을 찾는 것만 바꿔요
+const actualForeground =
+  jest.requireActual<typeof import('../foregroundPush')>('../foregroundPush');
 jest.mock('../foregroundPush', () => ({
   ...jest.requireActual('../foregroundPush'),
   handleForegroundPush: jest.fn(),
-  findNotification: jest.fn(),
+  resolvePushNotification: jest.fn(),
 }));
 
 const response = (id: string, data: Record<string, unknown>) =>
@@ -63,7 +65,12 @@ beforeEach(() => {
   jest.mocked(Notifications.clearLastNotificationResponseAsync).mockResolvedValue(undefined);
   jest.mocked(markNotificationRead).mockResolvedValue(undefined);
   jest.mocked(registerForPushNotifications).mockResolvedValue('registered');
-  jest.mocked(findNotification).mockResolvedValue(null);
+  // 푸시에 종류가 있으면 진짜처럼 만들고, 없으면 목록에서 못 찾은 것으로 해요
+  jest
+    .mocked(resolvePushNotification)
+    .mockImplementation((data, text) =>
+      actualForeground.resolvePushNotification(data, text, { lookup: false }),
+    );
 });
 
 describe('usePushNotifications', () => {
@@ -100,8 +107,29 @@ describe('usePushNotifications', () => {
     expect(Notifications.clearLastNotificationResponseAsync).toHaveBeenCalled();
   });
 
-  it('opens the same screen as the notification list once it knows the kind', async () => {
-    jest.mocked(findNotification).mockResolvedValue({
+  it('opens the my-team tab from the kind in the push, like the notification list', async () => {
+    await renderHook(() => usePushNotifications(true));
+
+    onResponse(
+      response('push-5', {
+        notificationId: 9,
+        type: 'TEAM_APPLICATION_RECEIVED',
+        actionPath: '/teams/5',
+        payload: { teamId: 5, applicationId: 3 },
+      }),
+    );
+
+    await waitFor(() =>
+      expect(router.navigate).toHaveBeenCalledWith({
+        pathname: '/team',
+        params: { teamId: '5', focus: '9' },
+      }),
+    );
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('uses the found notification when the push has no kind', async () => {
+    jest.mocked(resolvePushNotification).mockResolvedValueOnce({
       id: 9,
       type: 'TEAM_APPLICATION_RECEIVED',
       title: '이하은님이 내 팀에 지원했어요',
@@ -114,7 +142,7 @@ describe('usePushNotifications', () => {
     });
     await renderHook(() => usePushNotifications(true));
 
-    onResponse(response('push-5', { notificationId: 9, actionPath: '/teams/5' }));
+    onResponse(response('push-7', { notificationId: 9, actionPath: '/teams/5' }));
 
     await waitFor(() =>
       expect(router.navigate).toHaveBeenCalledWith({
@@ -122,8 +150,6 @@ describe('usePushNotifications', () => {
         params: { teamId: '5', focus: '9' },
       }),
     );
-    expect(findNotification).toHaveBeenCalledWith(9);
-    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('opens the notification that started the app', async () => {
@@ -144,7 +170,7 @@ describe('usePushNotifications', () => {
 
     onResponse(response('push-3', { notificationId: 4 }));
 
-    await waitFor(() => expect(findNotification).toHaveBeenCalledWith(4));
+    await waitFor(() => expect(resolvePushNotification).toHaveBeenCalled());
     expect(markNotificationRead).toHaveBeenCalledWith(4);
     expect(router.push).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
@@ -153,14 +179,14 @@ describe('usePushNotifications', () => {
   it('does not open the screen when signed out while looking up the kind', async () => {
     let finish: (value: null) => void = () => {};
     jest
-      .mocked(findNotification)
+      .mocked(resolvePushNotification)
       .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
     const view = await renderHook(({ on }: { on: boolean }) => usePushNotifications(on), {
       initialProps: { on: true },
     });
 
     onResponse(response('push-6', { notificationId: 3, actionPath: '/chat-rooms/7' }));
-    await waitFor(() => expect(findNotification).toHaveBeenCalledWith(3));
+    await waitFor(() => expect(resolvePushNotification).toHaveBeenCalled());
     await view.rerender({ on: false });
     await act(async () => finish(null));
 

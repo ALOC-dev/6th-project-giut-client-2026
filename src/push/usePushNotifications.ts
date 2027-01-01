@@ -6,9 +6,9 @@ import { notificationKeys } from '@/api/notification';
 import { queryClient } from '@/api/queryClient';
 
 import {
-  findNotification,
   handleForegroundPush,
   openNotificationHref,
+  resolvePushNotification,
   toNotificationHref,
 } from './foregroundPush';
 import { isInAppNoticeHostActive } from './inAppNotice';
@@ -37,7 +37,8 @@ export function configurePushNotifications() {
 
 /**
  * 푸시 알림을 눌렀을 때: 읽음으로 바꾸고 알림이 가리키는 화면을 열어요.
- * 알림함, 앱 안 알림 카드와 같은 화면을 열려고 알림 목록에서 종류를 찾아요 (내 팀 지원자 → 내 팀 탭).
+ * 알림함, 앱 안 알림 카드와 같은 화면을 열어요 (내 팀 지원자 → 내 팀 탭). 종류는 푸시 data의 type으로 알고,
+ * 빠졌을 때만 알림 목록에서 찾아요.
  * 못 찾으면 푸시의 주소만 보고 열어요.
  * isActive: 종류를 찾는 사이 로그아웃했는지 확인해요. 로그아웃했으면 화면을 열지 않아요.
  */
@@ -50,13 +51,15 @@ export async function openPushNotification(
   handledResponses.add(key);
   void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
 
-  const { notificationId, actionPath } = toPushData(response.notification.request.content.data);
+  const { content } = response.notification.request;
+  const data = toPushData(content.data);
+  const { notificationId, actionPath } = data;
   if (notificationId !== null) {
     void markNotificationRead(notificationId)
       .then(() => queryClient.invalidateQueries({ queryKey: notificationKeys.all }))
       .catch(() => undefined);
   }
-  const href = toNotificationHref(await findNotification(notificationId), actionPath);
+  const href = toNotificationHref(await resolvePushNotification(data, content), actionPath);
   if (href && isActive()) openNotificationHref(href);
 }
 

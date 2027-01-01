@@ -4,7 +4,24 @@ import type { Href } from 'expo-router';
 export type PushData = {
   notificationId: number | null;
   actionPath: string | null;
+  type: string | null; // 알림 종류 (알림함의 type과 같아요)
+  payload: Record<string, unknown> | null; // 없을 수도 있어요
 };
+
+// payload는 객체로 오지만, 글자(JSON)로 와도 읽어요
+function toPayload(value: unknown): Record<string, unknown> | null {
+  let parsed = value;
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : null;
+}
 
 // 모르는 경로면 알림함으로 보내요 (관리자 공지 등)
 const FALLBACK_HREF: Href = '/notifications';
@@ -19,7 +36,8 @@ export function toPushData(data: unknown): PushData {
         ? Number(id)
         : null;
   const actionPath = typeof record.actionPath === 'string' ? record.actionPath : null;
-  return { notificationId, actionPath };
+  const type = typeof record.type === 'string' && record.type ? record.type : null;
+  return { notificationId, actionPath, type, payload: toPayload(record.payload) };
 }
 
 /**

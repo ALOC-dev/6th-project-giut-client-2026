@@ -13,9 +13,9 @@ import {
   showInAppNotice,
   type InAppNotice,
 } from './inAppNotice';
-import { toPushData, toPushHref } from './pushRoutes';
+import { toPushData, toPushHref, type PushData } from './pushRoutes';
 
-// 알림 종류를 찾으려고 목록을 받는 시간. 넘으면 푸시에 온 제목과 내용만으로 띄워요
+// 푸시에 종류가 없어 목록에서 찾을 때 기다리는 시간. 넘으면 푸시에 온 제목과 내용만으로 띄워요
 export const NOTICE_LOOKUP_TIMEOUT_MS = 1_500;
 
 const NOTIFICATIONS_PATH = '/notifications';
@@ -29,7 +29,7 @@ let latestPush = 0;
 let shownPush = 0;
 
 /**
- * 푸시에는 알림 종류가 없어서, 그 알림을 목록 첫 페이지에서 찾아요.
+ * 푸시 data에 종류가 빠졌을 때, 그 알림을 목록 첫 페이지에서 찾아요.
  * 못 받거나(느린 인터넷, 오류) 첫 페이지에 없으면 null이에요.
  */
 export async function findNotification(notificationId: number | null) {
@@ -44,6 +44,31 @@ export async function findNotification(notificationId: number | null) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * 푸시에 온 알림. 푸시 data에 종류(type)가 있으면 목록을 받지 않고 바로 만들어요.
+ * 종류가 없을 때만 목록 첫 페이지에서 찾아요 (lookup이 false면 찾지 않고 null이에요).
+ */
+export async function resolvePushNotification(
+  data: PushData,
+  text: { title?: string | null; body?: string | null },
+  { lookup = true } = {},
+): Promise<AppNotification | null> {
+  if (data.type) {
+    return {
+      id: data.notificationId ?? 0,
+      type: data.type,
+      title: text.title ?? '',
+      body: text.body ?? '',
+      actionPath: data.actionPath,
+      payload: data.payload ?? {},
+      read: false,
+      readAt: null,
+      createdAt: '',
+    };
+  }
+  return lookup ? findNotification(data.notificationId) : null;
 }
 
 /**
@@ -87,11 +112,14 @@ export function toHrefPath(href: Href | null): string | null {
  */
 export async function handleForegroundPush(notification: Notifications.Notification) {
   const { content, identifier } = notification.request;
-  const { notificationId, actionPath } = toPushData(content.data);
+  const data = toPushData(content.data);
+  const { notificationId, actionPath } = data;
   const order = ++latestPush;
   // 종 버튼의 안 읽은 점과 알림함은 종류 조회를 기다리지 않고 바로 새로 받아요
   void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-  const found = isInAppNoticeHostActive() ? await findNotification(notificationId) : null;
+  const found = await resolvePushNotification(data, content, {
+    lookup: isInAppNoticeHostActive(),
+  });
   // 조회하는 사이 더 새 푸시가 카드를 띄웠으면 덮지 않아요.
   // 새 푸시가 카드를 띄우지 않았으면(급하지 않은 알림 등) 이 푸시는 그대로 띄워요
   if (order < shownPush) return;
