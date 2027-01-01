@@ -2,16 +2,18 @@ import { act, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { verifyUniversityEmailCode } from '@/api';
+import { queryClient } from '@/api/queryClient';
 import { registerForPushNotifications } from '@/push';
 import { getPendingLink, setPendingLink } from '@/utils/pendingLink';
 
 import StudentVerifyRoute from '../(protected)/student-verify';
 
 const mockCalls: string[] = [];
+let mockCanGoBack = true;
 jest.mock('@/push', () => ({ registerForPushNotifications: jest.fn() }));
 jest.mock('expo-router', () => ({
   router: {
-    canGoBack: () => true,
+    canGoBack: () => mockCanGoBack,
     back: () => mockCalls.push('back'),
     replace: (href: string) => mockCalls.push(`replace ${href}`),
   },
@@ -25,7 +27,10 @@ jest.mock('@/api', () => ({
   sendUniversityEmailCode: jest.fn(),
   verifyUniversityEmailCode: jest.fn(),
 }));
-jest.mock('@/api/queryClient', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
+jest.mock('@/api/queryClient', () => ({
+  queryClient: { invalidateQueries: jest.fn(), setQueryData: jest.fn() },
+}));
+jest.mock('@/verification', () => ({ verificationKey: ['universityVerification'] }));
 
 let mockOnLater: () => void = () => undefined;
 let mockOnDone: () => void = () => undefined;
@@ -57,16 +62,26 @@ async function chooseLater() {
 
 beforeEach(() => {
   mockCalls.length = 0;
+  mockCanGoBack = true;
   setPendingLink(null);
 });
 
 describe('StudentVerifyRoute later', () => {
-  it('goes home when verification was not opened from an invite', async () => {
+  it('goes home right after login, when there is nothing to go back to', async () => {
+    mockCanGoBack = false;
     await render(<StudentVerifyRoute />);
 
     await chooseLater();
 
     expect(mockCalls).toEqual(['replace /']);
+  });
+
+  it('returns to the locked screen that asked for verification', async () => {
+    await render(<StudentVerifyRoute />);
+
+    await chooseLater();
+
+    expect(mockCalls).toEqual(['back']);
   });
 
   it('returns to the invite instead of stacking home on top of it', async () => {
@@ -110,5 +125,7 @@ describe('StudentVerifyRoute verify', () => {
     });
 
     expect(registerForPushNotifications).toHaveBeenCalledTimes(1);
+    // 잠긴 화면이 바로 풀려요
+    expect(queryClient.setQueryData).toHaveBeenCalledWith(['universityVerification'], true);
   });
 });
