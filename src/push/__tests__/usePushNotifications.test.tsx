@@ -3,20 +3,28 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
+import { handleForegroundPush } from '../foregroundPush';
+import { registerInAppNoticeHost, resetInAppNotice } from '../inAppNotice';
 import { markNotificationRead } from '../pushApi';
 import { registerForPushNotifications } from '../registerPush';
-import { resetHandledPushResponses, usePushNotifications } from '../usePushNotifications';
+import {
+  configurePushNotifications,
+  resetHandledPushResponses,
+  usePushNotifications,
+} from '../usePushNotifications';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-notifications', () => ({
   addPushTokenListener: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(),
+  addNotificationReceivedListener: jest.fn(),
   getLastNotificationResponseAsync: jest.fn(),
   clearLastNotificationResponseAsync: jest.fn(),
   setNotificationHandler: jest.fn(),
 }));
 jest.mock('../pushApi', () => ({ markNotificationRead: jest.fn() }));
 jest.mock('../registerPush', () => ({ registerForPushNotifications: jest.fn() }));
+jest.mock('../foregroundPush', () => ({ handleForegroundPush: jest.fn() }));
 
 const response = (id: string, data: Record<string, unknown>) =>
   ({
@@ -26,11 +34,16 @@ const response = (id: string, data: Record<string, unknown>) =>
 
 const removeToken = jest.fn();
 const removeResponse = jest.fn();
+const removeReceived = jest.fn();
 let onResponse: (response: Notifications.NotificationResponse) => void = () => undefined;
 
 beforeEach(() => {
   jest.clearAllMocks();
   resetHandledPushResponses();
+  resetInAppNotice();
+  jest
+    .mocked(Notifications.addNotificationReceivedListener)
+    .mockReturnValue({ remove: removeReceived });
   Platform.OS = 'ios';
   jest.mocked(Notifications.addPushTokenListener).mockReturnValue({ remove: removeToken });
   jest
@@ -108,5 +121,39 @@ describe('usePushNotifications', () => {
 
     expect(removeToken).toHaveBeenCalled();
     expect(removeResponse).toHaveBeenCalled();
+    expect(removeReceived).toHaveBeenCalled();
+  });
+
+  it('hands notifications that arrive while the app is open to the in-app card', async () => {
+    await renderHook(() => usePushNotifications(true));
+
+    const arrived = response('push-4', {}).notification;
+    jest.mocked(Notifications.addNotificationReceivedListener).mock.calls[0][0](arrived);
+
+    expect(handleForegroundPush).toHaveBeenCalledWith(arrived);
+  });
+});
+
+describe('configurePushNotifications', () => {
+  const behavior = () => {
+    configurePushNotifications();
+    const { handleNotification } = jest.mocked(Notifications.setNotificationHandler).mock
+      .calls[0][0]!;
+    return handleNotification({} as Notifications.Notification);
+  };
+
+  it('shows the system banner when no in-app card can be shown', async () => {
+    await expect(behavior()).resolves.toMatchObject({
+      shouldShowBanner: true,
+      shouldShowList: true,
+    });
+  });
+
+  it('keeps it in the notification list but skips the banner for the in-app card', async () => {
+    registerInAppNoticeHost();
+    await expect(behavior()).resolves.toMatchObject({
+      shouldShowBanner: false,
+      shouldShowList: true,
+    });
   });
 });

@@ -1,3 +1,5 @@
+export { InAppNotificationHost } from './InAppNotificationHost';
+export { previewInAppNotice } from './inAppNoticePreview';
 export { getInstallationId } from './installationId';
 export { toPushData, toPushHref, type PushData } from './pushRoutes';
 export {

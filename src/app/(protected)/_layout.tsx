@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { addAuthExpiredHandler } from '@/api/client';
 import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
-import { usePushNotifications } from '@/push';
+import { InAppNotificationHost, usePushNotifications } from '@/push';
 import { color, layout, radius, space, text } from '@/theme';
 
 // 링크로 팀 상세 같은 화면에 바로 들어와도 맨 아래에 탭 화면을 깔아요
@@ -101,40 +101,44 @@ export default function ProtectedLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen
-        name="profile-edit"
-        options={{
-          presentation: 'fullScreenModal',
-          animation: 'slide_from_bottom',
-          gestureEnabled: false,
-        }}
-      />
-      <Stack.Screen
-        name="team/[id]/edit"
-        options={{
-          presentation: 'fullScreenModal',
-          animation: 'slide_from_bottom',
-          gestureEnabled: false,
-        }}
-      />
-      <Stack.Screen
-        name="portfolio/new"
-        options={{
-          presentation: 'fullScreenModal',
-          animation: 'slide_from_bottom',
-          gestureEnabled: false,
-        }}
-      />
-      <Stack.Screen
-        name="portfolio/modify/[id]"
-        options={{
-          presentation: 'fullScreenModal',
-          animation: 'slide_from_bottom',
-          gestureEnabled: false,
-        }}
-      />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen
+          name="profile-edit"
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'slide_from_bottom',
+            gestureEnabled: false,
+          }}
+        />
+        <Stack.Screen
+          name="team/[id]/edit"
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'slide_from_bottom',
+            gestureEnabled: false,
+          }}
+        />
+        <Stack.Screen
+          name="portfolio/new"
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'slide_from_bottom',
+            gestureEnabled: false,
+          }}
+        />
+        <Stack.Screen
+          name="portfolio/modify/[id]"
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'slide_from_bottom',
+            gestureEnabled: false,
+          }}
+        />
+      </Stack>
+      {/* 앱을 보는 중에 온 푸시를 화면 위에 카드로 띄워요 */}
+      <InAppNotificationHost />
+    </>
   );
 }
 

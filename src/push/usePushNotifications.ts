@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { handleForegroundPush } from './foregroundPush';
+import { isInAppNoticeHostActive } from './inAppNotice';
 import { markNotificationRead } from './pushApi';
 import { toPushData, toPushHref } from './pushRoutes';
 import { registerForPushNotifications } from './registerPush';
@@ -10,12 +12,15 @@ import { registerForPushNotifications } from './registerPush';
 // 같은 알림을 두 번 열지 않게 (앱을 켤 때 가져온 것과 리스너로 받은 것이 같을 수 있어요)
 const handledResponses = new Set<string>();
 
-/** 앱을 보고 있을 때 온 푸시도 배너와 알림 목록에 띄워요. 앱을 켤 때 한 번 불러요. */
+/**
+ * 앱을 보고 있을 때 온 푸시를 어떻게 보여줄지 정해요. 앱을 켤 때 한 번 불러요.
+ * 로그인된 화면이면 시스템 배너 대신 앱 안 알림 카드를 띄워요 (알림 센터에는 남겨요).
+ */
 export function configurePushNotifications() {
   if (Platform.OS === 'web') return;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowBanner: true,
+      shouldShowBanner: !isInAppNoticeHostActive(),
       shouldShowList: true,
       shouldPlaySound: true,
       shouldSetBadge: false,
@@ -40,6 +45,7 @@ export function openPushNotification(response: Notifications.NotificationRespons
  * 로그인된 화면에서만 켜요.
  * - 앱을 켤 때(로그인 직후 포함) 푸시 토큰을 등록하고, 토큰이 바뀌면 다시 등록해요
  * - 알림을 눌러 앱이 켜졌거나, 켜진 채로 알림을 누르면 그 화면으로 가요
+ * - 앱을 보고 있을 때 온 알림은 앱 안 알림 카드로 보여줘요
  */
 export function usePushNotifications(enabled: boolean) {
   useEffect(() => {
@@ -59,11 +65,16 @@ export function usePushNotifications(enabled: boolean) {
       .catch(() => undefined);
     const responseSubscription =
       Notifications.addNotificationResponseReceivedListener(openPushNotification);
+    // 앱을 보고 있을 때 온 푸시: 종 버튼과 알림함을 새로 받고 앱 안 알림 카드를 띄워요
+    const receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
+      void handleForegroundPush(notification);
+    });
 
     return () => {
       active = false;
       tokenSubscription.remove();
       responseSubscription.remove();
+      receivedSubscription.remove();
     };
   }, [enabled]);
 }

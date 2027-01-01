@@ -1,0 +1,116 @@
+import type * as Notifications from 'expo-notifications';
+import { router, type Href } from 'expo-router';
+
+import { getNotifications, notificationKeys, readNotification } from '@/api/notification';
+import { queryClient } from '@/api/queryClient';
+import type { AppNotification } from '@/screens/notification/notification';
+import { getNotificationTarget } from '@/screens/notification/notificationTarget';
+
+import {
+  dismissInAppNotice,
+  getVisiblePath,
+  isInAppNoticeHostActive,
+  showInAppNotice,
+  type InAppNotice,
+} from './inAppNotice';
+import { toPushData, toPushHref } from './pushRoutes';
+
+// 알림 종류를 찾으려고 목록을 받는 시간. 넘으면 푸시에 온 제목과 내용만으로 띄워요
+export const NOTICE_LOOKUP_TIMEOUT_MS = 1_500;
+
+const NOTIFICATIONS_PATH = '/notifications';
+
+// 앱을 보는 중에는 카드를 띄우지 않는 알림. 급하지 않아서 종 버튼과 알림 센터로만 알려요
+const QUIET_TYPES: readonly string[] = ['COMPETITION_DEADLINE_SOON'];
+
+// 푸시에는 알림 종류가 없어서, 방금 만들어진 알림을 목록 첫 페이지에서 찾아요
+async function findNotification(notificationId: number | null) {
+  if (notificationId === null) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NOTICE_LOOKUP_TIMEOUT_MS);
+  try {
+    const page = await getNotifications(null, controller.signal);
+    return page.notifications.find((item) => item.id === notificationId) ?? null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * 알림을 눌렀을 때 열 화면. 알림함과 같은 기준이에요 (내 팀 지원자 → 내 팀 탭의 그 팀).
+ * 알림함이 모르는 곳(채팅, 공지의 주소)은 푸시와 같은 기준으로 옮겨요.
+ */
+export function toNotificationHref(
+  notification: AppNotification | null,
+  actionPath: string | null,
+): Href | null {
+  const target = notification ? getNotificationTarget(notification) : null;
+  if (notification && target?.screen === 'myTeam') {
+    // focus는 같은 팀 알림을 다시 눌러도 그 팀이 열리게 하는 값이에요 (알림함과 같아요)
+    return {
+      pathname: '/team',
+      params: { teamId: target.teamId, focus: String(notification.id) },
+    };
+  }
+  if (target?.screen === 'team') return { pathname: '/team/[id]', params: { id: target.teamId } };
+  if (target?.screen === 'contest') {
+    return { pathname: '/contest/[id]', params: { id: target.contestId } };
+  }
+  return toPushHref(notification?.actionPath ?? actionPath);
+}
+
+/** 화면 주소(usePathname과 같은 모양)로 바꿔요. 지금 보고 있는 화면과 견줄 때 써요. */
+export function toHrefPath(href: Href | null): string | null {
+  if (!href) return null;
+  if (typeof href === 'string') return href.split(/[?#]/)[0];
+  const params = (href.params ?? {}) as Record<string, unknown>;
+  return href.pathname.replace(/\[(\w+)\]/g, (_, key: string) => String(params[key] ?? ''));
+}
+
+/**
+ * 앱을 보고 있을 때 온 푸시. 종 버튼의 안 읽은 점과 알림함을 새로 받고, 앱 안 알림 카드를 띄워요.
+ * 알림함이나 알림이 가리키는 화면을 보고 있으면 카드는 띄우지 않아요 (이미 보고 있어서요).
+ * 스크랩한 공모전 마감처럼 급하지 않은 알림도 카드를 띄우지 않아요.
+ * 종류를 못 찾으면(목록을 못 받았을 때) 알 수 없어서 카드를 띄워요.
+ */
+export async function handleForegroundPush(notification: Notifications.Notification) {
+  const { content, identifier } = notification.request;
+  const { notificationId, actionPath } = toPushData(content.data);
+  const found = isInAppNoticeHostActive() ? await findNotification(notificationId) : null;
+  void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+  // 그사이 로그아웃했으면 띄우지 않아요
+  if (!isInAppNoticeHostActive()) return;
+  if (found && QUIET_TYPES.includes(found.type)) return;
+
+  const href = toNotificationHref(found, actionPath);
+  const visiblePath = getVisiblePath();
+  if (visiblePath === NOTIFICATIONS_PATH) return;
+  const path = toHrefPath(href);
+  // 내 팀 탭은 다른 팀을 보고 있을 수 있어서 띄워요
+  if (path && path === visiblePath && path !== '/team') return;
+
+  showInAppNotice({
+    key: identifier,
+    notificationId,
+    type: found?.type ?? null,
+    title: found?.title ?? content.title ?? '',
+    body: found?.body ?? content.body ?? '',
+    href,
+  });
+}
+
+/** 카드를 눌렀을 때: 읽음으로 바꾸고 그 화면을 열어요. 갈 곳이 없으면 알림함을 열어요. */
+export function openInAppNotice(notice: InAppNotice) {
+  dismissInAppNotice(notice.key);
+  if (notice.notificationId !== null) {
+    void readNotification(notice.notificationId)
+      .then(() => queryClient.invalidateQueries({ queryKey: notificationKeys.all }))
+      .catch(() => undefined);
+  }
+  const href = notice.href ?? NOTIFICATIONS_PATH;
+  // 내 팀은 탭이라, 쌓지 않고 탭으로 가요 (알림함과 같아요)
+  if (toHrefPath(href) === '/team') router.navigate(href);
+  else router.push(href);
+}
