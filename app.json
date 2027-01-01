@@ -68,6 +68,13 @@
       "expo-image",
       "expo-apple-authentication",
       [
+        "expo-notifications",
+        {
+          "color": "#2F5BFF",
+          "defaultChannel": "default"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "프로필과 포트폴리오에 올릴 사진을 고르려면 사진 접근 권한이 필요해요.",

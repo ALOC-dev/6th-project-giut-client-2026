@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getApiErrorMessage, sendUniversityEmailCode, verifyUniversityEmailCode } from '@/api';
 import { queryClient } from '@/api/queryClient';
+import { registerForPushNotifications } from '@/push';
 import { type StudentVerifyResult, StudentVerifyScreen } from '@/screens/student-verify';
 import {
   getPendingTeamInvite,
@@ -31,7 +32,11 @@ function requestCode(email: string) {
 
 async function verifyCode(email: string, code: string) {
   const result = await toVerifyResult(verifyUniversityEmailCode(email, code));
-  if (result.ok) void queryClient.invalidateQueries();
+  if (result.ok) {
+    void queryClient.invalidateQueries();
+    // 학교 인증 전에는 서버가 푸시 등록을 막아서(403), 인증이 끝나면 다시 등록해요
+    void registerForPushNotifications();
+  }
   return result;
 }
 

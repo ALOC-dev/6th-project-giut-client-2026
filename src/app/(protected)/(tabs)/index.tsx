@@ -8,6 +8,7 @@ import {
 } from '@/api';
 import { useMyInterests, useMyProfile, useUpdateMyInterests } from '@/api/profile';
 import { clearAuthTokens } from '@/auth';
+import { unregisterForPushNotifications } from '@/push';
 import type { ActivityType } from '@/screens/contests/contest';
 import { useToast } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
@@ -67,6 +68,8 @@ export default function HomeRoute() {
     });
   }, []);
   const openOnboarding = useCallback(async () => {
+    // 로그인 토큰을 지우기 전에 이 기기로 푸시를 그만 보내게 해요
+    await unregisterForPushNotifications();
     await clearAuthTokens().catch(() => undefined);
     router.replace('/onboarding');
   }, []);

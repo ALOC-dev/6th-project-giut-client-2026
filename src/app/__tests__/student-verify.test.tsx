@@ -1,11 +1,14 @@
 import { act, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
+import { verifyUniversityEmailCode } from '@/api';
+import { registerForPushNotifications } from '@/push';
 import { getPendingTeamInvite, setPendingTeamInvite } from '@/utils/teamInviteLink';
 
 import StudentVerifyRoute from '../(protected)/student-verify';
 
 const mockCalls: string[] = [];
+jest.mock('@/push', () => ({ registerForPushNotifications: jest.fn() }));
 jest.mock('expo-router', () => ({
   router: {
     canGoBack: () => true,
@@ -25,9 +28,17 @@ jest.mock('@/api', () => ({
 jest.mock('@/api/queryClient', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
 
 let mockOnLater: () => void = () => undefined;
+let mockOnVerify: (email: string, code: string) => Promise<unknown> = async () => undefined;
 jest.mock('@/screens/student-verify', () => ({
-  StudentVerifyScreen: ({ onLater }: { onLater: () => void }) => {
+  StudentVerifyScreen: ({
+    onLater,
+    onVerify,
+  }: {
+    onLater: () => void;
+    onVerify: (email: string, code: string) => Promise<unknown>;
+  }) => {
     mockOnLater = onLater;
+    mockOnVerify = onVerify;
     return null;
   },
 }));
@@ -62,5 +73,18 @@ describe('StudentVerifyRoute later', () => {
 
     expect(mockCalls).toEqual(['back']);
     expect(getPendingTeamInvite()).toBeNull();
+  });
+});
+
+describe('StudentVerifyRoute verify', () => {
+  it('registers for push once the school is verified', async () => {
+    jest.mocked(verifyUniversityEmailCode).mockResolvedValue(undefined as never);
+    await render(<StudentVerifyRoute />);
+
+    await act(async () => {
+      await mockOnVerify('me@school.ac.kr', '123456');
+    });
+
+    expect(registerForPushNotifications).toHaveBeenCalledTimes(1);
   });
 });
