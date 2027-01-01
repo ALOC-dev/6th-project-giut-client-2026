@@ -17,6 +17,7 @@ import {
   useDecideInvitation,
 } from '@/api/team';
 import { useToast } from '@/components/ui';
+import { confirmApplicationDecision } from '@/screens/myteam/confirmApplicationDecision';
 import {
   getNotificationAction,
   getNotificationTarget,
@@ -141,6 +142,20 @@ export default function NotificationsRoute() {
     }
   };
 
+  // 지원자에게 답할 때는 되돌릴 수 없어서 먼저 물어봐요
+  const confirmRespond = (notification: AppNotification, answer: NotificationAnswer) => {
+    const send = () => void respond(notification, answer);
+    if (getNotificationAction(notification)?.kind !== 'application') {
+      send();
+      return;
+    }
+    confirmApplicationDecision(
+      answer === 'ACCEPT' ? 'accepted' : 'rejected',
+      { notice: notification.title },
+      send,
+    );
+  };
+
   return (
     <NotificationScreen
       notifications={notifications}
@@ -154,7 +169,7 @@ export default function NotificationsRoute() {
       onLoadMore={() => void pages.fetchNextPage({ cancelRefetch: false })}
       onReadAll={() => readAll()}
       onPressNotification={open}
-      onRespond={(notification, answer) => void respond(notification, answer)}
+      onRespond={confirmRespond}
       toast={toastProps}
     />
   );

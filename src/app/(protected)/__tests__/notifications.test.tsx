@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { AxiosError, AxiosHeaders } from 'axios';
 import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { NotificationPage, NotificationResponse } from '@/api/notification';
@@ -113,6 +114,16 @@ const conflict = () =>
     data: {},
     headers: {},
     config: { headers: new AxiosHeaders() },
+  });
+
+const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+// 마지막 확인창에서 버튼을 눌러요
+const pressAlert = (label: string) =>
+  act(async () => {
+    alertSpy.mock.calls
+      .at(-1)?.[2]
+      ?.find((button) => button.text === label)
+      ?.onPress?.();
   });
 
 const queryClients: QueryClient[] = [];
@@ -254,6 +265,7 @@ describe('NotificationsRoute', () => {
 
       expect(await findByText('팀에 합류했어요.')).toBeTruthy();
       expect(mockAcceptInvitation).toHaveBeenCalledWith(7, 2);
+      expect(alertSpy).not.toHaveBeenCalled();
       expect(mockRead).toHaveBeenCalledWith(9);
       expect(getAllByRole('button', { name: '수락하기' })).toHaveLength(1);
       expect(await findByText('수락했어요')).toBeTruthy();
@@ -273,6 +285,13 @@ describe('NotificationsRoute', () => {
       const { findAllByRole, findByText } = await renderRoute();
 
       await fireEvent.press((await findAllByRole('button', { name: '수락하기' }))[APPLICANT_CARD]);
+      expect(alertSpy).toHaveBeenCalledWith(
+        '이 지원을 수락할까요?',
+        expect.stringContaining('이하은님이 내 팀에 지원했어요'),
+        expect.any(Array),
+      );
+      expect(mockApprove).not.toHaveBeenCalled();
+      await pressAlert('수락');
 
       expect(await findByText('지원을 수락했어요.')).toBeTruthy();
       expect(mockGetTeamApplications).toHaveBeenCalledWith(4);
@@ -283,9 +302,27 @@ describe('NotificationsRoute', () => {
       const { findAllByRole, findByText } = await renderRoute();
 
       await fireEvent.press((await findAllByRole('button', { name: '거절' }))[APPLICANT_CARD]);
+      expect(alertSpy).toHaveBeenCalledWith(
+        '이 지원을 거절할까요?',
+        expect.stringContaining('이하은님이 내 팀에 지원했어요'),
+        expect.any(Array),
+      );
+      expect(mockRejectApplication).not.toHaveBeenCalled();
+      await pressAlert('거절');
 
       expect(await findByText('지원을 거절했어요.')).toBeTruthy();
       expect(mockRejectApplication).toHaveBeenCalledWith(4, 3);
+    });
+
+    it('does nothing when the confirmation is canceled', async () => {
+      const { findAllByRole, getAllByRole } = await renderRoute();
+
+      await fireEvent.press((await findAllByRole('button', { name: '수락하기' }))[APPLICANT_CARD]);
+      await pressAlert('취소');
+
+      expect(mockGetTeamApplications).not.toHaveBeenCalled();
+      expect(mockApprove).not.toHaveBeenCalled();
+      expect(getAllByRole('button', { name: '수락하기' })).toHaveLength(2);
     });
 
     it('tells, hides the buttons and refreshes when the applicant was already handled', async () => {
@@ -298,6 +335,7 @@ describe('NotificationsRoute', () => {
       mockGetNotifications.mockResolvedValue({ ...PAGE, notifications: [INVITED, handled] });
 
       await fireEvent.press(buttons[APPLICANT_CARD]);
+      await pressAlert('수락');
 
       expect(await findByText('이미 처리됐거나 더 이상 처리할 수 없어요.')).toBeTruthy();
       expect(mockApprove).not.toHaveBeenCalled();
