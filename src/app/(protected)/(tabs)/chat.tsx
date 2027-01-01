@@ -30,7 +30,6 @@ export default function ChatScreen() {
       onOpen={openRoom}
       onLeave={leave}
       onLeft={removeRoom}
-      onBrowse={() => router.navigate('/contest')}
     />
   );
 }

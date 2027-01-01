@@ -34,7 +34,6 @@ type Props = {
   onRefresh?: () => Promise<boolean>;
   onRetry?: () => void;
   onOpen?: (room: OpenedRoom) => void;
-  onBrowse?: () => void;
   onMuteChange?: (id: string, muted: boolean) => void;
   onLeave?: (id: string) => Promise<void>;
   onLeft?: (id: string) => void;
@@ -48,7 +47,6 @@ const LEAVE_COLLAPSE_DELAY_MS = 320;
 const MESSAGE_FLASH_DURATION_MS = 1200;
 const EMPTY_BOB_DURATION_MS = 3400;
 const EMPTY_DOT_DURATION_MS = 1200;
-const EMPTY_CONTENT_TOP_OFFSET = 110;
 
 export default function ChatListScreen({
   rooms,
@@ -57,7 +55,6 @@ export default function ChatListScreen({
   onRefresh,
   onRetry,
   onOpen,
-  onBrowse,
   onMuteChange,
   onLeave,
   onLeft,
@@ -170,7 +167,10 @@ export default function ChatListScreen({
         data={list}
         keyExtractor={(room) => room.id}
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: space[1], paddingBottom: space[4] }}
+        // 목록이 비면 안내를 헤더와 탭 바 사이 가운데에 둬요
+        contentContainerStyle={
+          list.length > 0 ? { paddingTop: space[1], paddingBottom: space[4] } : { flexGrow: 1 }
+        }
         showsVerticalScrollIndicator={false}
         renderItem={({ item: room }) => (
           <RoomRow
@@ -204,7 +204,7 @@ export default function ChatListScreen({
           ) : status === 'error' ? (
             <ListError onRetry={onRetry} />
           ) : (
-            <Empty onBrowse={onBrowse} />
+            <Empty />
           )
         }
       />
@@ -451,7 +451,7 @@ const BOB_Y = bake([0, 50, 100], [0, -8, 0], easing.inOut);
 const BOB_R = bake([0, 50, 100], [-3, 2, -3], easing.inOut);
 const BLINK = bake([0, 50, 100], [0.35, 1, 0.35], easing.inOut);
 
-function Empty({ onBrowse }: { onBrowse?: () => void }) {
+function Empty() {
   const bob = useLoop(EMPTY_BOB_DURATION_MS);
   const d0 = useLoop(EMPTY_DOT_DURATION_MS, 0);
   const d1 = useLoop(EMPTY_DOT_DURATION_MS, duration.d1);
@@ -460,8 +460,9 @@ function Empty({ onBrowse }: { onBrowse?: () => void }) {
   return (
     <View
       style={{
+        flex: 1,
         alignItems: 'center',
-        paddingTop: EMPTY_CONTENT_TOP_OFFSET,
+        justifyContent: 'center',
         paddingHorizontal: space[8],
       }}
     >
@@ -504,30 +505,15 @@ function Empty({ onBrowse }: { onBrowse?: () => void }) {
           { marginTop: space[2] },
         ]}
       >
-        {'마음에 드는 팀에 문의하거나\n팀 제안을 받으면 대화가 시작돼요.'}
+        {'팀장에게 문의하거나\n프로필에서 메시지를 보내보세요.'}
       </Text>
-      <Pressable
-        onPress={onBrowse}
-        accessibilityRole="button"
-        style={{
-          marginTop: space[5],
-          height: layout.minimumTouchTargetSize,
-          paddingHorizontal: space[4.5],
-          borderRadius: radius.control,
-          backgroundColor: color.brandTint,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text style={[text.bodyStrong, { color: color.brandStrong }]}>공모전 둘러보기</Text>
-      </Pressable>
     </View>
   );
 }
 
 function ListLoading() {
   return (
-    <View style={{ alignItems: 'center', paddingTop: EMPTY_CONTENT_TOP_OFFSET }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
       <ActivityIndicator color={color.textMuted} accessibilityLabel="채팅 목록을 불러오는 중" />
     </View>
   );
@@ -537,8 +523,9 @@ function ListError({ onRetry }: { onRetry?: () => void }) {
   return (
     <View
       style={{
+        flex: 1,
         alignItems: 'center',
-        paddingTop: EMPTY_CONTENT_TOP_OFFSET,
+        justifyContent: 'center',
         paddingHorizontal: space[8],
       }}
     >

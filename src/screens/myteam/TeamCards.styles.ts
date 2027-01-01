@@ -203,9 +203,9 @@ export const styles = StyleSheet.create({
   },
   emptyWrap: {
     flex: 1,
-    paddingTop: 96,
     paddingHorizontal: space[3],
     alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyVisual: {
     width: 120,
