@@ -5,6 +5,7 @@ import { BottomSheet, Button, ErrorView, LoadingView, Text } from '@/components/
 
 import { ApplicantDetail } from './ApplicantDetail';
 import { ApplicationPanel, ProgressSteps } from './ApplicationPanel';
+import { confirmApplicationDecision } from './confirmApplicationDecision';
 import { styles } from './MyTeamScreen.styles';
 import { ApplicantCards, MemberStrip, NoApplicants } from './TeamCards';
 import type { Applicant, ApplicantDecision, Application, Member, Team } from './types';
@@ -140,7 +141,13 @@ export function MyTeamDetail({
         deciding={deciding}
         onIndexChange={setApplicantIndex}
         onClose={closeApplicants}
-        onDecide={decide}
+        onDecide={(applicant, decision) =>
+          confirmApplicationDecision(
+            decision,
+            { name: applicant.name },
+            () => void decide(applicant, decision),
+          )
+        }
       />
 
       <BottomSheet
