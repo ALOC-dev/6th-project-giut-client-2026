@@ -23,6 +23,9 @@ const COPY = {
   },
 } as const;
 
+// iOS는 확인창을 겹쳐 띄울 수 있어서, 두 버튼을 함께 눌러도 하나만 뜨게 해요
+let isOpen = false;
+
 // 팀장이 지원을 수락하거나 거절하기 전에 물어봐요. 확인하면 onConfirm을 불러요
 // 웹에서는 Alert가 뜨지 않아서 브라우저 확인 창을 써요
 export function confirmApplicationDecision(
@@ -39,8 +42,26 @@ export function confirmApplicationDecision(
     return;
   }
 
-  Alert.alert(title, message, [
-    { text: '취소', style: 'cancel' },
-    { text: copy.confirm, style: copy.style, onPress: onConfirm },
-  ]);
+  if (isOpen) return;
+  isOpen = true;
+  const close = () => {
+    isOpen = false;
+  };
+
+  Alert.alert(
+    title,
+    message,
+    [
+      { text: '취소', style: 'cancel', onPress: close },
+      {
+        text: copy.confirm,
+        style: copy.style,
+        onPress: () => {
+          close();
+          onConfirm();
+        },
+      },
+    ],
+    { onDismiss: close }, // 안드로이드에서 버튼을 누르지 않고 닫혔을 때
+  );
 }

@@ -289,6 +289,7 @@ describe('NotificationsRoute', () => {
         '이 지원을 수락할까요?',
         expect.stringContaining('이하은님이 내 팀에 지원했어요'),
         expect.any(Array),
+        expect.any(Object),
       );
       expect(mockApprove).not.toHaveBeenCalled();
       await pressAlert('수락');
@@ -306,6 +307,7 @@ describe('NotificationsRoute', () => {
         '이 지원을 거절할까요?',
         expect.stringContaining('이하은님이 내 팀에 지원했어요'),
         expect.any(Array),
+        expect.any(Object),
       );
       expect(mockRejectApplication).not.toHaveBeenCalled();
       await pressAlert('거절');

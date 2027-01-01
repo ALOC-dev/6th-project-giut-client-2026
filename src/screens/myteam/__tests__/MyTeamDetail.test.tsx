@@ -62,11 +62,32 @@ describe('MyTeamDetail applicant decision', () => {
     const { getByRole, onDecide } = await openApplicant();
 
     await fireEvent.press(getByRole('button', { name: button }));
-    expect(alertSpy).toHaveBeenCalledWith(title, expect.any(String), expect.any(Array));
+    expect(alertSpy).toHaveBeenCalledWith(
+      title,
+      expect.any(String),
+      expect.any(Array),
+      expect.any(Object),
+    );
     expect(onDecide).not.toHaveBeenCalled();
 
     await pressAlert(confirm);
     expect(onDecide).toHaveBeenCalledWith(APPLICANT, decision);
+  });
+
+  it('opens only one confirmation at a time', async () => {
+    const { getByRole, onDecide } = await openApplicant();
+
+    await fireEvent.press(getByRole('button', { name: '팀원으로 수락하기' }));
+    await fireEvent.press(getByRole('button', { name: '거절하기' }));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+
+    await pressAlert('취소');
+    await fireEvent.press(getByRole('button', { name: '거절하기' }));
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+
+    await pressAlert('거절');
+    expect(onDecide).toHaveBeenCalledTimes(1);
+    expect(onDecide).toHaveBeenCalledWith(APPLICANT, 'rejected');
   });
 
   it('does nothing when canceled', async () => {
