@@ -319,7 +319,7 @@ export default function StudentVerifyScreen({
               {'학교 이메일로\n재학생 인증하기'}
             </Text>
             <Text style={styles.description}>
-              {'인증하면 프로필에 학교 인증 배지가 붙고,\n우리 학교 팀 매칭을 이용할 수 있어요.'}
+              {'인증하면 프로필을 만들고,\n우리 학교 팀 매칭을 이용할 수 있어요.'}
             </Text>
 
             <View style={styles.privacyNote}>
