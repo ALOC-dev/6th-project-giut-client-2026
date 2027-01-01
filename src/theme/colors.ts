@@ -58,7 +58,6 @@ export const color = {
   onboardingGlowPurple: '#ECE4FF',
   onboardingLogoGradientMiddle: '#6C8CFF',
   onboardingLogoGradientEnd: '#8B6CFF',
-  onboardingDemoBanner: '#FFE6B5',
   onboardingPhoneFrame: '#2A2C33',
   onboardingPointerRing: 'rgba(47,91,255,0.68)',
   authKakao: '#FEE500',

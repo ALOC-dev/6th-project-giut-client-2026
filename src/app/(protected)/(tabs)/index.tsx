@@ -15,6 +15,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { HomeScreen, toInterestOptions } from '@/screens/home';
 import { useHomeGuide } from '@/screens/home-guide';
 import { useHasUnreadNotification } from '@/screens/notification';
+import { resetIntroSeen } from '@/screens/onboarding/introStorage';
 
 export default function HomeRoute() {
   const { data, refetch: refetchProfile } = useMyProfile();
@@ -71,6 +72,8 @@ export default function HomeRoute() {
     // 로그인 토큰을 지우기 전에 이 기기로 푸시를 그만 보내게 해요
     await unregisterForPushNotifications();
     await clearAuthTokens().catch(() => undefined);
+    // 개발용 버튼이라 인트로부터 다시 보여줘요
+    await resetIntroSeen();
     router.replace('/onboarding');
   }, []);
 

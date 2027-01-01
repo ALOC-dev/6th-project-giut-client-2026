@@ -4,42 +4,10 @@ import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BottomNavigation, type BottomNavigationItem } from '@/components/ui';
+import { MAIN_TAB_ITEMS, type MainTabKey } from '@/components/navigation/mainTabItems';
+import { BottomNavigation } from '@/components/ui';
 import { guideTargetRef } from '@/screens/home-guide/guideTargets';
 import { color, layout, space } from '@/theme';
-
-type TabKey = 'home' | 'team' | 'giuthub' | 'chat' | 'my';
-
-const TAB_ITEMS = [
-  {
-    key: 'home',
-    label: '홈',
-    icon: { ios: 'house', android: 'home', web: 'home' },
-    activeIcon: { ios: 'house.fill', android: 'home', web: 'home' },
-  },
-  {
-    key: 'team',
-    label: '팀',
-    icon: { phosphor: 'circles-three' },
-  },
-  {
-    key: 'giuthub',
-    label: '기웃허브',
-    icon: { image: require('../../../../assets/images/giut-symbol.png') },
-  },
-  {
-    key: 'chat',
-    label: '채팅',
-    icon: { ios: 'text.bubble', android: 'chat', web: 'chat' },
-    activeIcon: { ios: 'text.bubble.fill', android: 'chat', web: 'chat' },
-  },
-  {
-    key: 'my',
-    label: '마이',
-    icon: { ios: 'person', android: 'person_outline', web: 'person_outline' },
-    activeIcon: { ios: 'person.fill', android: 'person', web: 'person' },
-  },
-] satisfies BottomNavigationItem[];
 
 // 홈 첫 방문 안내가 짚는 탭
 const GUIDE_TAB_REFS = {
@@ -47,7 +15,7 @@ const GUIDE_TAB_REFS = {
   team: guideTargetRef('tab.team'),
 };
 
-const TAB_PATHS: Record<TabKey, Href> = {
+const TAB_PATHS: Record<MainTabKey, Href> = {
   home: '/',
   team: '/team',
   giuthub: '/giuthub',
@@ -68,7 +36,7 @@ export default function TabsLayout() {
   };
 
   const currentTab =
-    (Object.keys(TAB_PATHS) as TabKey[]).find((key) => TAB_PATHS[key] === pathname) ?? 'home';
+    (Object.keys(TAB_PATHS) as MainTabKey[]).find((key) => TAB_PATHS[key] === pathname) ?? 'home';
 
   return (
     <Tabs style={{ flex: 1, backgroundColor: color.surface }}>
@@ -103,11 +71,11 @@ export default function TabsLayout() {
         }}
       >
         <BottomNavigation
-          items={TAB_ITEMS}
+          items={MAIN_TAB_ITEMS}
           value={currentTab}
           style={{ marginHorizontal: space[6] }}
           tabRefs={GUIDE_TAB_REFS}
-          onChange={(key) => router.navigate(TAB_PATHS[key as TabKey])}
+          onChange={(key) => router.navigate(TAB_PATHS[key as MainTabKey])}
         />
       </View>
     </Tabs>

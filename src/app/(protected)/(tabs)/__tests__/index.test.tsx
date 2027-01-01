@@ -14,6 +14,7 @@ jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => n
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('@/auth', () => ({ clearAuthTokens: jest.fn() }));
 jest.mock('@/screens/notification', () => ({ useHasUnreadNotification: () => false }));
+jest.mock('@/screens/onboarding/introStorage', () => ({ resetIntroSeen: jest.fn() }));
 jest.mock('@/screens/home-guide', () => ({
   useHomeGuide: () => ({ visible: false, show: jest.fn(), finish: jest.fn() }),
 }));
