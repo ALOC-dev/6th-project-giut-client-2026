@@ -3,13 +3,15 @@ import type { ComponentType } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ActivityHistoryModifyRoute from '../activity-history/modify/[id]';
+import PortfolioEditRoute from '../portfolio/edit';
 import PortfolioModifyRoute from '../portfolio/modify/[id]';
 import PortfolioNewRoute from '../portfolio/new';
 import ProfileCreateRoute from '../profile-create';
 import ProfileEditRoute from '../profile-edit';
+import UserProfileRoute from '../profile/[userId]';
 import TeamCreateRoute from '../team/create';
 
-// 입력 화면들이 로딩, 오류 때도 버튼으로 나갈 수 있는지 봐요
+// 화면들이 로딩, 오류 때도 버튼으로 나갈 수 있는지 봐요
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 
@@ -23,6 +25,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => mockCanGoBack,
   },
   useLocalSearchParams: () => mockParams,
+  useNavigation: () => ({ isFocused: () => true }),
   Stack: { Screen: () => null },
 }));
 let mockParams: Record<string, string>;
@@ -36,6 +39,9 @@ let mockQuery: {
 const mockMutation = { mutateAsync: jest.fn() };
 jest.mock('@/api/profile', () => ({
   useMyProfile: () => mockQuery,
+  usePublicProfile: () => mockQuery,
+  useRecommendProfile: () => mockMutation,
+  useBlockUser: () => mockMutation,
   useAllProfileRoles: () => mockQuery,
   useSkillTags: () => mockQuery,
   useDepartments: () => mockQuery,
@@ -47,7 +53,13 @@ jest.mock('@/api/activity-history', () => ({
   useUpdateActivityHistory: () => mockMutation,
   useDeleteActivityHistory: () => mockMutation,
 }));
+jest.mock('@tanstack/react-query', () => ({
+  ...jest.requireActual('@tanstack/react-query'),
+  useMutationState: () => [],
+}));
 jest.mock('@/api/portfolio', () => ({
+  portfolioKeys: { create: () => ['portfolio', 'create'] },
+  useSavePortfolioShowcase: () => mockMutation,
   useMyPortfolioItems: () => mockQuery,
   useCreatePortfolioItem: () => mockMutation,
   useUpdatePortfolioItem: () => mockMutation,
@@ -56,11 +68,17 @@ jest.mock('@/api/portfolio', () => ({
 jest.mock('@/api/team', () => ({ useCreateTeam: () => mockMutation }));
 jest.mock('@/api/upload', () => ({ uploadImage: jest.fn() }));
 // 입력 화면은 따로 테스트해요
+jest.mock('@/api/chatApi', () => ({ createPersonalChatRoom: jest.fn() }));
+jest.mock('@/hooks/useShareProfile', () => ({ useShareProfile: () => jest.fn() }));
+jest.mock('@/screens/chat', () => ({}));
+jest.mock('@/screens/mypage', () => ({}));
+jest.mock('@/screens/user-profile', () => ({ parseUserId: Number }));
 jest.mock('@/screens/activity-history-form', () => ({}));
 jest.mock('@/screens/profile-create', () => ({}));
 jest.mock('@/screens/team-create', () => ({}));
 jest.mock('@/screens/profile-edit', () => ({}));
 jest.mock('@/screens/profile-edit/roles', () => ({}));
+jest.mock('@/screens/portfolio-edit', () => ({}));
 jest.mock('@/screens/portfolio-form', () => ({}));
 jest.mock('@/screens/portfolio-detail', () => ({}));
 
@@ -79,7 +97,7 @@ const renderRoute = (Route: ComponentType) =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockCanGoBack = true;
-  mockParams = { id: '7', contestId: '3' };
+  mockParams = { id: '7', contestId: '3', userId: '12' };
 });
 
 // 이름, 화면, 나가기 버튼, 돌아갈 화면이 없을 때 갈 곳
@@ -90,6 +108,8 @@ describe.each<[string, ComponentType, string, string]>([
   ['프로필 만들기', ProfileCreateRoute, '닫기', '/'],
   ['팀 만들기', TeamCreateRoute, '뒤로 가기', '/'],
   ['활동 이력 수정', ActivityHistoryModifyRoute, '뒤로 가기', '/my'],
+  ['포트폴리오 편집', PortfolioEditRoute, '뒤로 가기', '/my'],
+  ['다른 사람 프로필', UserProfileRoute, '뒤로 가기', '/'],
 ])('%s', (_name, Route, button, fallback) => {
   it('불러오는 중에 닫을 수 있어요', async () => {
     mockQuery = { data: undefined, isError: false, refetch: jest.fn() };
@@ -101,7 +121,12 @@ describe.each<[string, ComponentType, string, string]>([
   });
 
   it('실패하면 다시 시도하거나 닫을 수 있어요. 돌아갈 화면이 없어도 나가져요', async () => {
-    mockQuery = { data: undefined, isError: true, refetch: jest.fn() };
+    mockQuery = {
+      data: undefined,
+      isFetchedAfterMount: true,
+      isError: true,
+      refetch: jest.fn(),
+    };
     mockCanGoBack = false;
     const { getByRole, getByText } = await renderRoute(Route);
 

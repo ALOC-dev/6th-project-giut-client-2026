@@ -3,12 +3,15 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { createPersonalChatRoom } from '@/api/chatApi';
 import { getApiErrorStatus } from '@/api/errors';
 import { useBlockUser, usePublicProfile, useRecommendProfile } from '@/api/profile';
-import { ErrorView, LoadingView } from '@/components/ui';
+import { ErrorView, LoadingView, StatusScreen } from '@/components/ui';
 import { useShareProfile } from '@/hooks/useShareProfile';
 import { toChatField } from '@/screens/chat';
 import { getPrimaryRoleKey } from '@/screens/mypage';
 
 import { parseUserId, UserProfileNotFoundScreen, UserProfileScreen } from '@/screens/user-profile';
+
+// 돌아갈 화면이 없으면(주소로 바로 연 경우) 홈으로 가요
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export default function UserProfileRoute() {
   const params = useLocalSearchParams<{ userId?: string | string[] }>();
@@ -29,15 +32,20 @@ function UserProfile({ userId }: { userId: number }) {
 
   // 아직 데이터가 없을 때만 로딩 / 실패 화면
   if (!detail) {
-    if (!isError) return <LoadingView accessibilityLabel="프로필 불러오는 중" />;
     // 없는 사용자, 비공개 프로필, 차단 관계는 서버가 404를 줘요. 다시 시도해도 같아서 없는 프로필로 보여줘요
     if (getApiErrorStatus(error) === 404) return <UserProfileNotFoundScreen />;
     return (
-      <ErrorView
-        title="프로필을 불러오지 못했어요"
-        onRetry={() => void refetch()}
-        retryAccessibilityLabel="프로필 다시 불러오기"
-      />
+      <StatusScreen button="caretLeft" onClose={leave}>
+        {!isError ? (
+          <LoadingView accessibilityLabel="프로필 불러오는 중" />
+        ) : (
+          <ErrorView
+            title="프로필을 불러오지 못했어요"
+            onRetry={() => void refetch()}
+            retryAccessibilityLabel="프로필 다시 불러오기"
+          />
+        )}
+      </StatusScreen>
     );
   }
 
