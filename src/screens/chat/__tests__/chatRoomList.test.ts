@@ -48,6 +48,8 @@ const previous: ChatRoom = {
   id: '5',
   name: '김기웃',
   field: '개발',
+  imageUrl: 'https://cdn.giut.store/old.jpg',
+  userId: 12,
   last: '이전 메시지',
   at: Date.parse('2026-09-07T10:00:00Z'),
   unread: 3,
@@ -78,6 +80,25 @@ describe('toChatRoom', () => {
       at: Date.parse(message.createdAt),
       unread: 4,
     });
+  });
+
+  it('shows the latest photo, even when it was removed', async () => {
+    mockedMessages.mockResolvedValue(page([message]));
+    mockedUnread.mockResolvedValue(0);
+    const withPhoto = { ...previous, imageUrl: 'https://cdn.giut.store/old.jpg' };
+
+    mockedPartner.mockResolvedValue({
+      name: '김기웃',
+      field: '개발',
+      imageUrl: 'https://cdn.giut.store/new.jpg',
+    });
+    await expect(toChatRoom(room, withPhoto)).resolves.toMatchObject({
+      userId: 12,
+      imageUrl: 'https://cdn.giut.store/new.jpg',
+    });
+
+    mockedPartner.mockResolvedValue({ name: '김기웃', field: '개발', imageUrl: null });
+    await expect(toChatRoom(room, withPhoto)).resolves.toMatchObject({ imageUrl: null });
   });
 
   it('keeps previous values when requests fail', async () => {

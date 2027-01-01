@@ -23,6 +23,8 @@ export type ChatRoom = {
   id: string;
   name: string;
   field: ChatField;
+  imageUrl?: string | null;
+  userId?: number; // 1:1 채팅 상대. 팀 채팅은 없어요
   last: string;
   at: number;
   unread: number;

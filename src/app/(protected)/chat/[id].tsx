@@ -3,12 +3,14 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatRoomScreen, DEFAULT_CHAT_FIELD, isChatField, useChatRoom } from '@/screens/chat';
+import { parseUserId } from '@/screens/user-profile';
 import { color, space } from '@/theme';
 
 type ChatRoomParams = {
   id?: string | string[];
   name?: string | string[];
   field?: string | string[];
+  userId?: string | string[];
 };
 
 const firstParam = (value: string | string[] | undefined) =>
@@ -28,6 +30,7 @@ function ChatRoomContent({ id, params }: { id: string; params: ChatRoomParams })
   const room = useChatRoom(
     Number(id),
     name ? { name, field: isChatField(fieldParam) ? fieldParam : DEFAULT_CHAT_FIELD } : undefined,
+    parseUserId(params.userId),
   );
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -54,6 +57,7 @@ function ChatRoomContent({ id, params }: { id: string; params: ChatRoomParams })
       <ChatRoomScreen
         partner={room.partner?.name ?? ''}
         partnerField={room.partner?.field ?? DEFAULT_CHAT_FIELD}
+        partnerImageUrl={room.partner?.imageUrl}
         messages={room.messages}
         status={room.status}
         hasOlder={room.hasOlder}

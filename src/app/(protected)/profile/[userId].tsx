@@ -76,6 +76,7 @@ function UserProfile({ userId }: { userId: number }) {
             id: String(room.chatRoomId),
             name: detail.nickname,
             field: toChatField(getPrimaryRoleKey(detail.profile)),
+            userId: String(userId),
           },
         });
       }}

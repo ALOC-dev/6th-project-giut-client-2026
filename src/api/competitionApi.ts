@@ -138,6 +138,20 @@ const pickSourceUrl = (urls: CompetitionUrlResponse[] | null) => {
 const toHostName = (url: string) =>
   url.match(/^https?:\/\/([^/?#:]+)/i)?.[1]?.replace(/^www\./i, '') ?? '';
 
+// AI로 등록한 공모전은 참여 대상이 문장이 아니라 코드로 와요
+const TARGET_LABELS = new Map([
+  ['UNIV_ONLY', ['대학생']],
+  ['ALL', ['대학생', '일반인']],
+  ['NONE', ['대학생 참여 불가']],
+]);
+
+// 관리자가 직접 쓴 문장('전국 대학생')은 그대로 보여줘요
+const toTargets = (targetParticipants: string | null) => {
+  const target = targetParticipants?.trim();
+  if (!target) return [];
+  return TARGET_LABELS.get(target) ?? [target];
+};
+
 export type CompetitionDetail = {
   contest: ContestDetailView;
   scrapped: boolean;
@@ -153,7 +167,7 @@ export function toContestDetail(response: PublicCompetitionDetailResponse): Comp
       participationType: response.participationType
         ? PARTICIPATION_TYPE[response.participationType]
         : undefined,
-      targets: response.targetParticipants?.trim() ? [response.targetParticipants.trim()] : [],
+      targets: toTargets(response.targetParticipants),
       benefit: response.prizeInfo?.trim() ?? '',
       sourceUrl,
       sourceName: toHostName(sourceUrl),

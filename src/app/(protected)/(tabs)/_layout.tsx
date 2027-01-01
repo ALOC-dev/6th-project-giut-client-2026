@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { router, usePathname, type Href } from 'expo-router';
-import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
+import { router, type Href } from 'expo-router';
+import { TabList, TabSlot, TabTrigger, Tabs, useTabTrigger } from 'expo-router/ui';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,8 +23,25 @@ const TAB_PATHS: Record<MainTabKey, Href> = {
   my: '/my',
 };
 
+// 지금 열린 탭은 주소가 아니라 탭 화면의 상태로 알아내요
+// 주소로 찾으면 채팅방 같은 상세 화면이 위에 떠 있는 동안 홈으로 바뀌어서, 쓸어서 뒤로 갈 때 홈이 선택돼 보여요
+// 탭 상태는 Tabs 안쪽에서만 읽을 수 있어서 따로 나눴어요
+function MainBottomNavigation() {
+  const { getTrigger } = useTabTrigger({ name: 'home' });
+  const currentTab = MAIN_TAB_ITEMS.find(({ key }) => getTrigger(key)?.isFocused)?.key ?? 'home';
+
+  return (
+    <BottomNavigation
+      items={MAIN_TAB_ITEMS}
+      value={currentTab}
+      style={{ marginHorizontal: space[6] }}
+      tabRefs={GUIDE_TAB_REFS}
+      onChange={(key) => router.navigate(TAB_PATHS[key as MainTabKey])}
+    />
+  );
+}
+
 export default function TabsLayout() {
-  const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const bottomNavigationOffset = Math.max(insets.bottom - space[4], 0);
   const [bottomNavigationHeight, setBottomNavigationHeight] = useState(
@@ -34,9 +51,6 @@ export default function TabsLayout() {
   const handleBottomNavigationLayout = (event: LayoutChangeEvent) => {
     setBottomNavigationHeight(event.nativeEvent.layout.height);
   };
-
-  const currentTab =
-    (Object.keys(TAB_PATHS) as MainTabKey[]).find((key) => TAB_PATHS[key] === pathname) ?? 'home';
 
   return (
     <Tabs style={{ flex: 1, backgroundColor: color.surface }}>
@@ -70,13 +84,7 @@ export default function TabsLayout() {
           paddingBottom: bottomNavigationOffset,
         }}
       >
-        <BottomNavigation
-          items={MAIN_TAB_ITEMS}
-          value={currentTab}
-          style={{ marginHorizontal: space[6] }}
-          tabRefs={GUIDE_TAB_REFS}
-          onChange={(key) => router.navigate(TAB_PATHS[key as MainTabKey])}
-        />
+        <MainBottomNavigation />
       </View>
     </Tabs>
   );

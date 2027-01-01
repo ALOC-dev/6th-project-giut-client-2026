@@ -20,7 +20,12 @@ import {
   toChatMessage,
   type ChatMessage,
 } from './chatModel';
-import { getChatPartner, UNKNOWN_PARTNER_NAME, type ChatPartner } from './chatPartner';
+import {
+  getCachedChatPartner,
+  getChatPartner,
+  UNKNOWN_PARTNER_NAME,
+  type ChatPartner,
+} from './chatPartner';
 import { fetchChatSyncPage, type ChatSyncMode } from './chatSync';
 import type { ChatLoadStatus } from './useChatRooms';
 
@@ -37,10 +42,19 @@ const latestMessageId = (messages: ChatMessage[]) =>
     undefined,
   );
 
-export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
+// initialPartner: 이전 화면에서 이미 아는 이름과 역할. partnerUserId: 1:1 채팅 상대 (알 때만)
+export function useChatRoom(
+  chatRoomId: number,
+  initialPartner?: ChatPartner,
+  partnerUserId?: number,
+) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<ChatLoadStatus>('loading');
-  const [partner, setPartner] = useState<ChatPartner | undefined>(initialPartner);
+  const [partner, setPartner] = useState<ChatPartner | undefined>(() => {
+    // 목록에서 본 사진이 채팅방에서도 처음부터 보이게 저장해 둔 프로필을 먼저 써요
+    const cached = partnerUserId === undefined ? undefined : getCachedChatPartner(partnerUserId);
+    return initialPartner ? { ...initialPartner, imageUrl: cached?.imageUrl } : cached;
+  });
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadKey, setLoadKey] = useState(0);
@@ -116,23 +130,33 @@ export function useChatRoom(chatRoomId: number, initialPartner?: ChatPartner) {
   }, [applyPage, chatRoomId, loadKey, markRead]);
 
   useEffect(() => {
-    if (initialPartnerRef.current) return;
     let cancelled = false;
 
-    fetchChatRoom(chatRoomId)
-      .then((room) => (room.targetUserId != null ? getChatPartner(room.targetUserId) : null))
+    const loadPartner = async () => {
+      const userId = partnerUserId ?? (await fetchChatRoom(chatRoomId)).targetUserId;
+      return userId != null ? getChatPartner(userId) : null;
+    };
+
+    loadPartner()
+      .catch(() => null)
       .then((found) => {
-        if (!cancelled)
-          setPartner(found ?? { name: UNKNOWN_PARTNER_NAME, field: DEFAULT_CHAT_FIELD });
-      })
-      .catch(() => {
-        if (!cancelled) setPartner({ name: UNKNOWN_PARTNER_NAME, field: DEFAULT_CHAT_FIELD });
+        if (cancelled) return;
+        const initial = initialPartnerRef.current;
+        if (!initial) {
+          setPartner(
+            (current) =>
+              found ?? current ?? { name: UNKNOWN_PARTNER_NAME, field: DEFAULT_CHAT_FIELD },
+          );
+          return;
+        }
+        // 이름과 역할은 이미 보이는 값을 두고 사진만 채워요. 프로필을 못 받았으면 그대로 둬요
+        if (found) setPartner({ ...initial, imageUrl: found.imageUrl });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [chatRoomId]);
+  }, [chatRoomId, partnerUserId]);
 
   const catchUp = useCallback(async () => {
     if (status !== 'ready') return;
