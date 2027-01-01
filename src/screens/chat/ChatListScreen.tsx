@@ -167,9 +167,11 @@ export default function ChatListScreen({
         data={list}
         keyExtractor={(room) => room.id}
         style={{ flex: 1 }}
-        // 목록이 비면 안내를 헤더와 탭 바 사이 가운데에 둬요
+        // 목록이 비면 안내를 가운데에 두고, 내 팀 빈 화면처럼 헤더 높이만큼 비워서 올려요
         contentContainerStyle={
-          list.length > 0 ? { paddingTop: space[1], paddingBottom: space[4] } : { flexGrow: 1 }
+          list.length > 0
+            ? { paddingTop: space[1], paddingBottom: space[4] }
+            : { flexGrow: 1, paddingBottom: layout.appHeaderHeight }
         }
         showsVerticalScrollIndicator={false}
         renderItem={({ item: room }) => (
