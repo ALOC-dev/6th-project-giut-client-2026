@@ -17,6 +17,7 @@ type DetailHeaderProps = {
   title?: string;
   background?: 'surface' | 'surfaceSunken'; // 화면 배경색과 맞춰요
   bookmarked?: boolean;
+  bookmarkCount?: number; // 저장 아이콘 아래에 작게 보여줄 수. 없으면 아이콘만 보여요
   onPressBookmark?: () => void; // 없으면 버튼 숨김
   onPressShare?: () => void; // 없으면 버튼 숨김
   onPressEdit?: () => void; // 없으면 버튼 숨김
@@ -30,6 +31,7 @@ export function DetailHeader({
   title,
   background = 'surfaceSunken',
   bookmarked = false,
+  bookmarkCount,
   onPressBookmark,
   onPressShare,
   onPressEdit,
@@ -38,6 +40,7 @@ export function DetailHeader({
   onPressMore,
 }: DetailHeaderProps) {
   const insets = useSafeAreaInsets();
+  const bookmarkLabel = bookmarked ? '저장 취소' : '저장';
 
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: color[background] }}>
@@ -63,11 +66,20 @@ export function DetailHeader({
             <Press
               onPress={onPressBookmark}
               accessibilityRole="button"
-              accessibilityLabel={bookmarked ? '저장 취소' : '저장'}
+              accessibilityLabel={
+                bookmarkCount === undefined
+                  ? bookmarkLabel
+                  : `${bookmarkLabel}, 스크랩 ${bookmarkCount.toLocaleString()}개`
+              }
               accessibilityState={{ selected: bookmarked }}
               style={S.iconButton}
             >
               <AnimatedBookmarkIcon saved={bookmarked} size={24} idleColor={color.ink} />
+              {bookmarkCount !== undefined && (
+                <Text variant="micro" color="textMuted" numberOfLines={1} style={S.count}>
+                  {bookmarkCount.toLocaleString()}
+                </Text>
+              )}
             </Press>
           )}
           {onPressShare && (
@@ -148,5 +160,13 @@ const S = StyleSheet.create({
     height: ICON_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // 아이콘은 옆 공유 아이콘과 같은 높이에 그대로 두고, 그 바로 아래에 붙여요
+  count: {
+    position: 'absolute',
+    top: (ICON_BUTTON_SIZE + 24) / 2,
+    left: 0,
+    right: 0,
+    textAlign: 'center',
   },
 });

@@ -39,6 +39,7 @@ type ContestDetailScreenProps = {
   onToggleTeamBookmark: (team: Team) => void;
   onApplyOwnTeam: () => void;
   bookmarked: boolean;
+  scrapCount: number;
   toast?: ToastProps;
   onToggleBookmark: () => void;
   onCreateTeam: () => void;
@@ -55,6 +56,7 @@ export function ContestDetailScreen({
   onToggleTeamBookmark,
   onApplyOwnTeam,
   bookmarked,
+  scrapCount,
   toast,
   onToggleBookmark,
   onCreateTeam,
@@ -134,6 +136,7 @@ export function ContestDetailScreen({
     <View style={S.screen}>
       <DetailHeader
         bookmarked={bookmarked}
+        bookmarkCount={scrapCount}
         onPressBookmark={onToggleBookmark}
         onPressShare={handleShare}
       />

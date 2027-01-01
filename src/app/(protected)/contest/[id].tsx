@@ -22,7 +22,8 @@ type DetailState =
   | { status: 'loading' }
   | { status: 'notFound' }
   | { status: 'error' }
-  | { status: 'ready'; contest: ContestDetailView };
+  // scrapped: 받았을 때 내가 스크랩했는지. contest.scraps에 내 것이 들어 있는지 알 때 써요
+  | { status: 'ready'; contest: ContestDetailView; scrapped: boolean };
 
 const NOT_FOUND_STATUSES = new Set([400, 404]);
 const EMPTY_ROLES = { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] };
@@ -79,7 +80,7 @@ function ContestDetailContent({ id }: { id: string }) {
 
     getCompetitionDetail(id, controller.signal)
       .then(({ contest, scrapped }) => {
-        setState({ status: 'ready', contest });
+        setState({ status: 'ready', contest, scrapped });
         setBookmarked(scrapped);
       })
       .catch((error: unknown) => {
@@ -138,6 +139,12 @@ function ContestDetailContent({ id }: { id: string }) {
   if (state.status === 'notFound') return <ContestNotFoundScreen />;
   if (state.status === 'error') return <ContestDetailErrorScreen onRetry={retry} />;
 
+  // 서버가 센 수에서 그 뒤로 내가 바꾼 것만 더하거나 빼요. 실패해서 되돌리면 수도 함께 돌아와요
+  const scrapCount = Math.max(
+    0,
+    state.contest.scraps + Number(bookmarked) - Number(state.scrapped),
+  );
+
   return (
     <ContestDetailScreen
       contest={state.contest}
@@ -148,6 +155,7 @@ function ContestDetailContent({ id }: { id: string }) {
       onToggleTeamBookmark={toggleTeamBookmark}
       onApplyOwnTeam={() => showToast('내가 만든 팀에는 지원할 수 없어요.')}
       bookmarked={bookmarked}
+      scrapCount={scrapCount}
       toast={toastProps}
       onToggleBookmark={toggleBookmark}
       onCreateTeam={createTeam}
