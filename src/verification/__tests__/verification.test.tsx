@@ -9,7 +9,8 @@ import {
   LockedTab,
   LockedTabTitle,
   showVerifyRequired,
-  useVerificationLock,
+  useVerificationStatus,
+  VerifiedTab,
   VerifyRequiredHost,
 } from '..';
 
@@ -22,7 +23,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 function LockProbe() {
-  return <Text>{useVerificationLock() ? 'locked' : 'open'}</Text>;
+  return <Text>{useVerificationStatus()}</Text>;
 }
 
 let client: QueryClient;
@@ -50,15 +51,52 @@ describe('useVerificationLock', () => {
   it('does not lock a verified user', async () => {
     jest.mocked(getUniversityVerified).mockResolvedValue(true);
     await renderProbe();
-    await waitFor(() => expect(client.isFetching()).toBe(0));
-    expect(screen.getByText('open')).toBeTruthy();
+    expect(await screen.findByText('open')).toBeTruthy();
   });
 
   it('does not lock when the status could not be checked', async () => {
     jest.mocked(getUniversityVerified).mockRejectedValue(new Error('offline'));
     await renderProbe();
-    await waitFor(() => expect(client.isFetching()).toBe(0));
-    expect(screen.getByText('open')).toBeTruthy();
+    expect(await screen.findByText('open')).toBeTruthy();
+  });
+});
+
+describe('VerifiedTab', () => {
+  const Content = jest.fn(() => <Text>내용</Text>);
+  const renderTab = async () => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    await render(
+      <QueryClientProvider client={client}>
+        <VerifiedTab tab="chat" header={<LockedTabTitle title="채팅" />}>
+          <Content />
+        </VerifiedTab>
+      </QueryClientProvider>,
+    );
+  };
+  afterEach(() => client.clear());
+
+  it('never mounts the content while checking or when the user is not verified', async () => {
+    let answer!: (verified: boolean) => void;
+    jest.mocked(getUniversityVerified).mockReturnValue(new Promise((done) => (answer = done)));
+    await renderTab();
+    expect(screen.getByText('채팅')).toBeTruthy();
+    expect(screen.queryByText('학생 인증하기')).toBeNull();
+
+    await act(async () => answer(false));
+
+    expect(await screen.findByText('학생 인증하기')).toBeTruthy();
+    expect(Content).not.toHaveBeenCalled();
+  });
+
+  it('keeps the content open while checking again after a failure', async () => {
+    jest.mocked(getUniversityVerified).mockRejectedValueOnce(new Error('offline'));
+    await renderTab();
+    expect(await screen.findByText('내용')).toBeTruthy();
+
+    jest.mocked(getUniversityVerified).mockReturnValue(new Promise(() => undefined));
+    await act(async () => void client.refetchQueries());
+
+    expect(screen.getByText('내용')).toBeTruthy();
   });
 });
 

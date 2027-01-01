@@ -15,7 +15,7 @@ jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => n
 let mockLocked = false;
 const mockShowVerifyRequired = jest.fn();
 jest.mock('@/verification', () => ({
-  useVerificationLock: () => mockLocked,
+  useVerificationStatus: () => (mockLocked ? 'locked' : 'open'),
   showVerifyRequired: () => mockShowVerifyRequired(),
   VerifyLockCard: () => null,
 }));

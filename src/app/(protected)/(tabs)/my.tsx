@@ -25,7 +25,7 @@ import {
   useScrapToggle,
 } from '@/screens/mypage';
 import { MyPageHeader } from '@/screens/mypage/MyPageHeader';
-import { LockedTab, useVerificationLock } from '@/verification';
+import { VerifiedTab } from '@/verification';
 
 function openScrap(scrap: Scrap) {
   if (scrap.kind === 'post') {
@@ -56,12 +56,10 @@ function openPortfolio(item: PortfolioItem) {
 const openSettings = () => router.push('/settings');
 
 export default function MyPageRoute() {
-  // 학생 인증 전에는 서버가 데이터를 주지 않아서, 화면을 띄우지 않고 안내만 보여줘요
-  const locked = useVerificationLock();
-  return locked ? (
-    <LockedTab tab="my" header={<MyPageHeader onPressMenu={openSettings} />} />
-  ) : (
-    <MyPageContent />
+  return (
+    <VerifiedTab tab="my" header={<MyPageHeader onPressMenu={openSettings} />}>
+      <MyPageContent />
+    </VerifiedTab>
   );
 }
 

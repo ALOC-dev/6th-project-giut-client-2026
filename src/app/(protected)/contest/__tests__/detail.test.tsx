@@ -23,7 +23,9 @@ jest.mock('@/api/team', () => ({
   useSetTeamScrap: () => ({ mutateAsync: jest.fn() }),
 }));
 let mockLocked = false;
-jest.mock('@/verification', () => ({ useVerificationLock: () => mockLocked }));
+jest.mock('@/verification', () => ({
+  useVerificationStatus: () => (mockLocked ? 'locked' : 'open'),
+}));
 const mockShowToast = jest.fn();
 jest.mock('@/components/ui', () => ({ useToast: () => ({ show: mockShowToast, props: {} }) }));
 jest.mock('@/screens/team-apply', () => ({ hasPendingApplication: () => false }));

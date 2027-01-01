@@ -9,8 +9,8 @@ jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 let mockLocked = false;
 jest.mock('@/verification', () => ({
-  useVerificationLock: () => mockLocked,
-  LockedTab: ({ header }: { header: ReactNode }) => header,
+  VerifiedTab: ({ header, children }: { header: ReactNode; children: ReactNode }) =>
+    mockLocked ? header : children,
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 

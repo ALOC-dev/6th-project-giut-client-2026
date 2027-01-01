@@ -2,15 +2,13 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatListScreen, useChatRooms, type OpenedRoom } from '@/screens/chat';
-import { LockedTab, LockedTabTitle, useVerificationLock } from '@/verification';
+import { LockedTabTitle, VerifiedTab } from '@/verification';
 
 export default function ChatScreen() {
-  // 학생 인증 전에는 서버가 데이터를 주지 않아서, 화면을 띄우지 않고 안내만 보여줘요
-  const locked = useVerificationLock();
-  return locked ? (
-    <LockedTab tab="chat" header={<LockedTabTitle title="채팅" />} />
-  ) : (
-    <ChatContent />
+  return (
+    <VerifiedTab tab="chat" header={<LockedTabTitle title="채팅" />}>
+      <ChatContent />
+    </VerifiedTab>
   );
 }
 

@@ -17,7 +17,7 @@ import {
 import type { ContestDetailView } from '@/screens/contests/contestDetail';
 import { hasPendingApplication } from '@/screens/team-apply';
 import type { Team } from '@/screens/teams';
-import { useVerificationLock } from '@/verification';
+import { useVerificationStatus } from '@/verification';
 
 type DetailState =
   | { status: 'loading' }
@@ -39,7 +39,7 @@ export default function ContestDetailRoute() {
 }
 
 function ContestDetailContent({ id }: { id: string }) {
-  const locked = useVerificationLock();
+  const verification = useVerificationStatus();
   const [state, setState] = useState<DetailState>({ status: 'loading' });
   const [bookmarked, setBookmarked] = useState(false);
   const [loadKey, setLoadKey] = useState(0);
@@ -48,14 +48,16 @@ function ContestDetailContent({ id }: { id: string }) {
 
   const contest = state.status === 'ready' ? state.contest : null;
   const isTeamable = Boolean(contest) && contest?.participationType !== 'individual';
+  // 인증 여부를 확인한 뒤에 팀 정보를 요청해요
+  const canLoadTeams = isTeamable && verification === 'open';
 
-  const teamsQuery = useCompetitionTeams(Number(id), { enabled: isTeamable && !locked });
-  const roles = useAllProfileRoles({ enabled: isTeamable && !locked });
+  const teamsQuery = useCompetitionTeams(Number(id), { enabled: canLoadTeams });
+  const roles = useAllProfileRoles({ enabled: canLoadTeams });
   const roleLookup = useMemo(() => toRoleLookup(roles.data ?? EMPTY_ROLES), [roles.data]);
   const waitingRoles = !roles.data && !roles.isError;
   const myUserId = useMyProfile().data?.profile?.userId ?? null;
   // 이미 지원한 팀의 카드는 '지원 완료'로 보여줘요. 목록을 받기 전이나 못 받으면 그냥 지원하기예요
-  const myApplications = useMyApplications({ enabled: isTeamable && !locked }).data;
+  const myApplications = useMyApplications({ enabled: canLoadTeams }).data;
   const { mutateAsync: setTeamScrap } = useSetTeamScrap();
   const teamScrapPendingRef = useRef(new Set<string>());
 
@@ -149,7 +151,7 @@ function ContestDetailContent({ id }: { id: string }) {
 
   return (
     <ContestDetailScreen
-      verificationLocked={locked}
+      verificationLocked={verification === 'locked'}
       contest={state.contest}
       teams={teams}
       teamCount={teamsQuery.data?.totalElements ?? 0}

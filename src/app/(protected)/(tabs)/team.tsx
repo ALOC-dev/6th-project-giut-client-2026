@@ -1,14 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { LockedTeamHeader, MyTeamTab } from '@/screens/myteam';
-import { LockedTab, useVerificationLock } from '@/verification';
+import { VerifiedTab } from '@/verification';
 
 const firstParam = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
 
 export default function TeamRoute() {
-  // 학생 인증 전에는 서버가 데이터를 주지 않아서, 화면을 띄우지 않고 안내만 보여줘요
-  const locked = useVerificationLock();
-  return locked ? <LockedTab tab="team" header={<LockedTeamHeader />} /> : <TeamContent />;
+  return (
+    <VerifiedTab tab="team" header={<LockedTeamHeader />}>
+      <TeamContent />
+    </VerifiedTab>
+  );
 }
 
 function TeamContent() {

@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@/components/ui';
+import { LoadingView, Text } from '@/components/ui';
 import { color, layout, space } from '@/theme';
 
+import { useVerificationStatus } from './useVerificationLock';
 import { VerifyLockCard } from './VerifyLockCard';
 
 // 디자인에서 상태바 아래부터 카드까지의 거리. 헤더 높이가 달라도 네 탭의 카드가 같은 자리에 있어요
@@ -26,6 +27,20 @@ type LockedTabProps = {
   tab: LockedTabKey;
   header: ReactNode; // 상태바 여백까지 포함해요
 };
+
+// 학생 인증이 필요한 탭. 인증 여부를 알기 전에는 내용을 띄우지 않아요
+// 먼저 띄우면 인증 전인 사람에게 서버가 막은 요청의 오류 화면이 잠깐 보여요
+export function VerifiedTab({ children, ...tab }: LockedTabProps & { children: ReactNode }) {
+  const status = useVerificationStatus();
+  if (status === 'open') return children;
+  if (status === 'locked') return <LockedTab {...tab} />;
+  return (
+    <View style={[S.screen, tab.tab === 'team' && S.teamScreen]}>
+      {tab.header}
+      <LoadingView accessibilityLabel="학생 인증 확인하는 중" />
+    </View>
+  );
+}
 
 // 학생 인증 전의 탭 화면: 제목은 그대로 두고, 흐린 배경 위에 안내 카드를 띄워요
 export function LockedTab({ tab, header }: LockedTabProps) {
