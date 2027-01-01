@@ -512,8 +512,8 @@ function formatSeconds(seconds: number) {
 function StepEntrance({ children }: { children: React.ReactNode }) {
   const { reduced } = useMotion();
   const [progress] = useState(() => new Animated.Value(reduced ? 1 : 0));
-  // 등장 애니메이션이 끝나면 애니메이션 스타일을 떼어내요. 키보드가 바로 뜨는 코드 단계에서
-  // 네이티브 애니메이션 값이 다시 그려질 때 투명도 0으로 남아 화면이 하얗게 보이는 걸 막아요
+  // 투명도는 애니메이션하지 않아요. 키보드가 바로 뜨는 코드 단계에서 투명도가 0으로 남으면
+  // 본문이 하얗게 비어서 인증을 끝낼 수 없어요. 위치만 움직이고, 끝나면 제자리에 고정해요
   const [entered, setEntered] = useState(false);
   const settled = reduced || entered;
 
@@ -531,7 +531,7 @@ function StepEntrance({ children }: { children: React.ReactNode }) {
     animation.start(({ finished }) => {
       if (finished) setEntered(true);
     });
-    // 애니메이션이 끝나지 못해도 내용은 반드시 보이게 해요
+    // 애니메이션이 끝나지 못해도 제자리에 오게 해요
     const fallback = setTimeout(() => setEntered(true), STEP_ENTER_DURATION + 200);
     return () => {
       clearTimeout(fallback);
@@ -544,9 +544,8 @@ function StepEntrance({ children }: { children: React.ReactNode }) {
       style={[
         styles.step,
         settled
-          ? { opacity: 1, transform: [{ translateX: 0 }] }
+          ? { transform: [{ translateX: 0 }] }
           : {
-              opacity: progress,
               transform: [
                 { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
               ],
