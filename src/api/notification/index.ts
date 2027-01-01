@@ -7,9 +7,10 @@ export {
 } from './notificationApi';
 export {
   notificationKeys,
+  setTeamRequestStatus,
   useNotificationPages,
   useReadAllNotifications,
   useReadNotification,
   useUnreadNotificationCount,
 } from './notificationQueries';
-export type { NotificationPage, NotificationResponse } from './types';
+export type { NotificationPage, NotificationResponse, TeamRequestStatus } from './types';

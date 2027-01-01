@@ -2,7 +2,7 @@ import type { AppNotification } from '../notification';
 import {
   getNotificationAction,
   getNotificationTarget,
-  toInvitationAnswers,
+  getTeamRequestStatus,
 } from '../notificationTarget';
 
 const notification = (overrides: Partial<AppNotification>): AppNotification => ({
@@ -110,34 +110,41 @@ describe('getNotificationAction', () => {
   });
 });
 
-describe('toInvitationAnswers', () => {
-  const invited = (id: number, invitationId: number) =>
-    notification({ id, type: 'TEAM_INVITED', payload: { teamId: 7, invitationId } });
+describe('getTeamRequestStatus', () => {
+  it.each(['PENDING', 'APPROVED', 'REJECTED', 'CANCELED'])(
+    'reads the server status (%s) of an applicant and an invitation',
+    (status) => {
+      expect(
+        getTeamRequestStatus(
+          notification({
+            type: 'TEAM_APPLICATION_RECEIVED',
+            payload: { teamId: 1, applicationId: 3, status },
+          }),
+        ),
+      ).toBe(status);
+      expect(
+        getTeamRequestStatus(
+          notification({ type: 'TEAM_INVITED', payload: { teamId: 1, invitationId: 2, status } }),
+        ),
+      ).toBe(status);
+    },
+  );
 
-  it('turns each invitation status into the card result', () => {
-    const answers = toInvitationAnswers(
-      [invited(1, 11), invited(2, 12), invited(3, 13), invited(4, 14), invited(5, 15)],
-      [
-        { applicationId: 11, status: 'PENDING' },
-        { applicationId: 12, status: 'APPROVED' },
-        { applicationId: 13, status: 'REJECTED' },
-        { applicationId: 14, status: 'CANCELED' },
-      ],
-    );
-
-    // 대기 중(1)과 목록에 없는 제안(5)은 버튼을 그대로 보여줘요
-    expect(answers).toEqual({ 2: 'ACCEPT', 3: 'REJECT', 4: 'UNAVAILABLE' });
-  });
-
-  it('leaves other kinds alone', () => {
-    const applicant = notification({
-      id: 6,
-      type: 'TEAM_APPLICATION_RECEIVED',
-      payload: { teamId: 7, applicationId: 12 },
-    });
-
-    expect(toInvitationAnswers([applicant], [{ applicationId: 12, status: 'REJECTED' }])).toEqual(
-      {},
-    );
+  it.each([
+    ['no status', { type: 'TEAM_INVITED', payload: { teamId: 1, invitationId: 2 } }],
+    [
+      'a status it does not know',
+      { type: 'TEAM_INVITED', payload: { teamId: 1, invitationId: 2, status: 'EXPIRED' } },
+    ],
+    ['no id to answer', { type: 'TEAM_INVITED', payload: { teamId: 1, status: 'PENDING' } }],
+    [
+      'a kind without buttons',
+      {
+        type: 'TEAM_APPLICATION_ACCEPTED',
+        payload: { teamId: 1, applicationId: 3, status: 'PENDING' },
+      },
+    ],
+  ])('gives nothing for %s', (_label, overrides) => {
+    expect(getTeamRequestStatus(notification(overrides))).toBeNull();
   });
 });

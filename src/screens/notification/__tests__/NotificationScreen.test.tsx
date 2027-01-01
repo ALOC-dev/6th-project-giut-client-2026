@@ -180,17 +180,6 @@ describe('NotificationScreen', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the buttons without a result for notifications whose state is unknown yet', async () => {
-    const { queryByRole, queryByText } = await renderScreen({
-      onRespond: jest.fn(),
-      hiddenActionIds: new Set([1]),
-    });
-
-    expect(queryByRole('button', { name: '수락하기' })).toBeNull();
-    expect(queryByText('수락했어요')).toBeNull();
-    expect(queryByText('거절했어요')).toBeNull();
-  });
-
   it('shows a guide for an empty tab', async () => {
     const { getByRole, getByText } = await renderScreen({
       notifications: [list[0]],

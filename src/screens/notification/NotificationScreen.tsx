@@ -14,16 +14,9 @@ import {
   type AppNotification,
   type NotificationTab,
 } from './notification';
-import {
-  NotificationItem,
-  type NotificationAnswer,
-  type NotificationResult,
-} from './NotificationItem';
+import { NotificationItem, type NotificationAnswer } from './NotificationItem';
 import { S } from './NotificationScreen.styles';
 import { NotificationTabs } from './NotificationTabs';
-
-// 답을 마친 알림. UNAVAILABLE은 이미 처리됐거나 처리할 수 없어서 버튼을 숨긴 알림이에요
-export type NotificationAnswers = Readonly<Record<number, NotificationResult>>;
 
 type NotificationScreenProps = {
   notifications: AppNotification[] | undefined; // 받은 페이지를 이어 붙인 최신순 목록. 아직 못 받았으면 undefined
@@ -36,16 +29,10 @@ type NotificationScreenProps = {
   loadMoreError?: boolean; // 다음 페이지 받기에 실패했는지
   onLoadMore?: () => void;
   onReadAll: () => void;
-  answers?: NotificationAnswers; // 수락/거절을 마친 알림
-  // 처리 상태를 아직 모르는 알림. 결과 없이 버튼만 숨겨요
-  hiddenActionIds?: ReadonlySet<number>;
   onPressNotification?: (notification: AppNotification) => void;
   onRespond?: (notification: AppNotification, answer: NotificationAnswer) => void;
   toast?: ToastProps;
 };
-
-const NO_ANSWERS: NotificationAnswers = {};
-const NO_HIDDEN: ReadonlySet<number> = new Set();
 
 const EMPTY_TEXT: Record<NotificationTab, string> = {
   ALL: '아직 받은 알림이 없어요',
@@ -64,8 +51,6 @@ export function NotificationScreen({
   loadMoreError = false,
   onLoadMore,
   onReadAll,
-  answers = NO_ANSWERS,
-  hiddenActionIds = NO_HIDDEN,
   onPressNotification,
   onRespond,
   toast,
@@ -145,8 +130,6 @@ export function NotificationScreen({
             <NotificationItem
               notification={item}
               now={now}
-              responded={item.id in answers || hiddenActionIds.has(item.id)}
-              result={answers[item.id]}
               onPress={onPressNotification}
               onRespond={onRespond}
             />

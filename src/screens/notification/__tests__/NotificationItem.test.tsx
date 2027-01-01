@@ -18,7 +18,7 @@ const notification = (overrides: Partial<AppNotification> = {}): AppNotification
   title: '이하은님이 내 팀에 지원했어요',
   body: '내 팀 · 청년 정책 숏폼 영상 공모전',
   actionPath: '/team/16',
-  payload: {},
+  payload: { teamId: 16, applicationId: 3, status: 'PENDING' },
   read: false,
   readAt: null,
   createdAt: new Date(NOW.getTime() - 5 * 60_000).toISOString(),
@@ -28,7 +28,7 @@ const notification = (overrides: Partial<AppNotification> = {}): AppNotification
 describe('NotificationItem', () => {
   it('shows the kind, time, title, body and the unread state', async () => {
     const { getByText, getByLabelText } = await render(
-      <NotificationItem notification={notification()} now={NOW} responded={false} />,
+      <NotificationItem notification={notification()} now={NOW} />,
     );
 
     expect(getByText('내 팀 지원자')).toBeTruthy();
@@ -47,7 +47,6 @@ describe('NotificationItem', () => {
       <NotificationItem
         notification={notification({ type: 'COMPETITION_DEADLINE_SOON', title: '마감 알림' })}
         now={NOW}
-        responded={false}
       />,
     );
 
@@ -58,7 +57,7 @@ describe('NotificationItem', () => {
     const onPress = jest.fn();
     const item = notification({ read: true });
     const { getByRole } = await render(
-      <NotificationItem notification={item} now={NOW} responded={false} onPress={onPress} />,
+      <NotificationItem notification={item} now={NOW} onPress={onPress} />,
     );
 
     await fireEvent.press(
@@ -74,7 +73,7 @@ describe('NotificationItem', () => {
     const onRespond = jest.fn();
     const item = notification();
     const { getByRole } = await render(
-      <NotificationItem notification={item} now={NOW} responded={false} onRespond={onRespond} />,
+      <NotificationItem notification={item} now={NOW} onRespond={onRespond} />,
     );
 
     await fireEvent.press(getByRole('button', { name: '수락하기' }));
@@ -86,17 +85,20 @@ describe('NotificationItem', () => {
     ]);
   });
 
-  it('hides the buttons once answered, and for kinds without them', async () => {
+  it('hides the buttons for kinds without them and when the server gave no status', async () => {
     const { queryByRole, rerender } = await render(
-      <NotificationItem notification={notification()} now={NOW} responded onRespond={jest.fn()} />,
+      <NotificationItem
+        notification={notification({ type: 'TEAM_APPLICATION_ACCEPTED' })}
+        now={NOW}
+        onRespond={jest.fn()}
+      />,
     );
     expect(queryByRole('button', { name: '수락하기' })).toBeNull();
 
     await rerender(
       <NotificationItem
-        notification={notification({ type: 'TEAM_APPLICATION_ACCEPTED' })}
+        notification={notification({ payload: { teamId: 16, applicationId: 3 } })}
         now={NOW}
-        responded={false}
         onRespond={jest.fn()}
       />,
     );
@@ -104,16 +106,14 @@ describe('NotificationItem', () => {
   });
 
   it.each([
-    ['ACCEPT', '수락했어요'],
-    ['REJECT', '거절했어요'],
-    ['UNAVAILABLE', '이미 처리된 요청이에요'],
-  ] as const)('shows what I answered (%s) where the buttons were', async (result, text) => {
+    ['APPROVED', '수락했어요'],
+    ['REJECTED', '거절했어요'],
+    ['CANCELED', '이미 처리된 요청이에요'],
+  ])('shows the server status (%s) where the buttons were', async (status, text) => {
     const { getByText, queryByRole } = await render(
       <NotificationItem
-        notification={notification()}
+        notification={notification({ payload: { teamId: 16, applicationId: 3, status } })}
         now={NOW}
-        responded
-        result={result}
         onRespond={jest.fn()}
       />,
     );
