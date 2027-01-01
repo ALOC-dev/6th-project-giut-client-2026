@@ -6,15 +6,16 @@ import { AnimatedBookmarkIcon, EyeIcon, TeamIcon } from '@/components/icons';
 import { ErrorView, LoadingView, Press, Text, Toast, type ToastProps } from '@/components/ui';
 import type { Contest } from '@/screens/contests/contest';
 import { color } from '@/theme';
-import { formatShortDate, formatWeekday, toLocalIsoDate } from '@/utils/date';
+import { formatShortDate, toLocalIsoDate } from '@/utils/date';
 
-import { PIN, PIN_TODAY, S } from './ClosingSoonScreen.styles';
+import { S } from './ClosingSoonScreen.styles';
 import {
   formatClosingSoonPeriod,
   groupByDeadline,
   toTimelineRows,
   type TimelineRow,
 } from './closingSoon';
+import { DatePin } from './DatePin';
 import { useToday } from './useToday';
 
 type ClosingSoonScreenProps = {
@@ -236,33 +237,5 @@ function ScrapCount({
     >
       {content}
     </Press>
-  );
-}
-
-// 날짜 말풍선. 오늘만 파랗고 조금 더 크게
-function DatePin({ date, isToday }: { date: string; isToday: boolean }) {
-  const textColor = isToday ? 'surface' : 'ink';
-  const P = isToday ? PIN_TODAY : PIN;
-  return (
-    <View
-      style={[S.pin, P.pin, isToday && S.pinTodayOffset]}
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-    >
-      {/* 뒤 겹: 윤곽선과 그림자 */}
-      <View style={[P.circle, isToday && S.pinOutlineToday]} />
-      <View style={[P.tip, isToday && S.pinOutlineToday]} />
-      {/* 앞 겹: 안쪽을 덮어 동그라미와 마름모 사이 선을 지워요 */}
-      <View style={[P.circleFill, isToday && S.pinFillToday]} />
-      <View style={[P.tipFill, isToday && S.pinFillToday]} />
-      <View style={P.text}>
-        <Text variant="titleSm" color={textColor} style={S.pinDay}>
-          {Number(date.slice(8, 10))}
-        </Text>
-        <Text variant="micro" color={textColor}>
-          {formatWeekday(date)}
-        </Text>
-      </View>
-    </View>
   );
 }

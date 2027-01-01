@@ -136,18 +136,6 @@ export type ProfileTagList = {
   tags: ProfileTagOption[];
 };
 
-// 직접 입력한 기술 스택 추가 요청 (POST /api/profile/tags/skills)
-export type CreateSkillTagRequest = {
-  name: string; // 서버는 최대 80자, 앱에서는 20자로 막아요
-  relatedRoleCodes: string[]; // 세부 역할 코드 (1~3개. Swagger는 0개부터지만 서버가 1개 이상을 요구해요)
-};
-
-// 같은 이름이 이미 있으면 created가 false이고 기존 태그가 와요
-export type CreateSkillTagResponse = {
-  created: boolean;
-  skill: ProfileTagOption;
-};
-
 // 단과대 하나와 그 안의 학과들
 export type CollegeDepartments = {
   code: string; // 예: 'ARTIFICIAL_INTELLIGENCE'

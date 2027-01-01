@@ -1,12 +1,11 @@
 export { useBlockedUsers, useUnblockUser } from './blockedUserQueries';
 export { getMyInterests, updateMyInterests } from './interestApi';
 export { createMyProfile, getMyProfile, updateMyProfile } from './profileApi';
-export { createSkillTag, getDepartments, getProfileRoles, getSkillTags } from './profileOptionsApi';
+export { getDepartments, getProfileRoles, getSkillTags } from './profileOptionsApi';
 export {
   profileOptionKeys,
   profileRolesQueryOptions,
   useAllProfileRoles,
-  useCreateSkillTag,
   useDepartmentNames,
   useDepartments,
   useProfileRoles,
@@ -59,8 +58,6 @@ export type {
   CollegeDepartments,
   CreateMyProfileRequest,
   CreateProfileReportRequest,
-  CreateSkillTagRequest,
-  CreateSkillTagResponse,
   DepartmentList,
   MyInterests,
   MyProfile,

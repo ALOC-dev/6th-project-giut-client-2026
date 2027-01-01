@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { competitionKeys, useCompetitionSchedules } from '@/api';
+import { createPersonalChatRoom } from '@/api/chatApi';
 import { getApiErrorStatus } from '@/api/errors';
 import { useAllProfileRoles, useMyProfile } from '@/api/profile';
 import {
@@ -17,6 +18,7 @@ import {
   useTeamMembers,
 } from '@/api/team';
 import { useToast } from '@/components/ui';
+import { toChatField } from '@/screens/chat';
 import { toRecruitingTeam, toRoleLookup } from '@/screens/contest-detail';
 import { hasPendingApplication } from '@/screens/team-apply';
 import {
@@ -61,6 +63,10 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
   const leaveTeam = useLeaveTeam();
   const { mutateAsync: setTeamScrap } = useSetTeamScrap();
   const scrapPendingRef = useRef(false);
+  // 채팅방을 기다리는 사이 화면을 떠났으면, 다른 화면에서 갑자기 이동하지 않게 멈춰요
+  const navigation = useNavigation();
+  const inquiryPendingRef = useRef(false);
+  const [inquiring, setInquiring] = useState(false);
 
   // 팀장도 팀원도 아니면, 이 팀이 나에게 보낸 대기 중인 합류 제안이 있는지 봐요
   const isLeader = myUserId !== null && detail.data?.leaderUserId === myUserId;
@@ -202,8 +208,31 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
     );
   };
 
-  // TODO: 문의(채팅)는 다른 이슈에서 연결해요. 그전까지는 눌렀을 때 준비 중이라고 알려요
-  const showComingSoon = () => showToast('준비 중인 기능이에요.');
+  // 팀장과의 개인 채팅방을 열어요. 이미 있는 방이면 서버가 같은 방을 줘서 대화가 이어져요
+  const handleInquiry = async () => {
+    if (!detail.data || inquiryPendingRef.current) return;
+    inquiryPendingRef.current = true;
+    setInquiring(true);
+    try {
+      const room = await createPersonalChatRoom(detail.data.leaderUserId);
+      if (!navigation.isFocused()) return;
+      // 팀장 정보를 못 찾으면 이름 없이 열어요. 채팅방이 상대 프로필을 직접 받아요
+      const leader = team.members.find((member) => member.isLeader);
+      router.push({
+        pathname: '/chat/[id]',
+        params: {
+          id: String(room.chatRoomId),
+          ...(leader && { name: leader.name, field: toChatField(leader.role) }),
+          offer: 'false',
+        },
+      });
+    } catch {
+      showToast('채팅방을 열지 못했어요.');
+    } finally {
+      inquiryPendingRef.current = false;
+      setInquiring(false);
+    }
+  };
   const viewer: TeamBottomBarProps['viewer'] = isLeader
     ? 'leader'
     : isMember || answered === 'accept'
@@ -226,7 +255,8 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
       <TeamBottomBar
         viewer="invited"
         deciding={deciding}
-        onPressInquiry={showComingSoon}
+        inquiring={inquiring}
+        onPressInquiry={() => void handleInquiry()}
         onPressReject={() => handleDecide('reject')}
         onPressAccept={() => handleDecide('accept')}
       />
@@ -234,15 +264,17 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
       <TeamBottomBar
         viewer="member"
         leaving={leaveTeam.isPending}
-        onPressInquiry={showComingSoon}
+        inquiring={inquiring}
+        onPressInquiry={() => void handleInquiry()}
         onPressLeave={handleLeave}
       />
     ) : (
       <TeamBottomBar
         viewer="other"
         closed={team.closed}
+        inquiring={inquiring}
         applied={hasPendingApplication(myApplications.data ?? [], teamId)}
-        onPressInquiry={showComingSoon}
+        onPressInquiry={() => void handleInquiry()}
         onPressApply={() =>
           router.push({ pathname: '/team/[id]/apply', params: { id: String(teamId) } })
         }

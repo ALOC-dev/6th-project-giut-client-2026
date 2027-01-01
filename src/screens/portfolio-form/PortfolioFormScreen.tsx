@@ -82,9 +82,6 @@ const TEXT = {
   },
 };
 
-const alertNeedDetailRole = () =>
-  Alert.alert('세부 역할을 먼저 골라 주세요', '직접 입력한 기술은 고른 세부 역할과 함께 등록돼요');
-
 type PortfolioFormScreenProps = {
   title: string; // 예: 새 포트폴리오 추가, 포트폴리오 수정
   submitLabel: string; // 예: 등록 완료, 수정 완료
@@ -92,9 +89,6 @@ type PortfolioFormScreenProps = {
   initialForm?: PortfolioForm;
   roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
   skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
-  // 직접 입력한 기술 스택을 서버에 만들고 받은 태그를 돌려줘요
-  // relatedRoleCodes: 지금 고른 세부 역할 코드 (서버가 1개 이상을 요구해요)
-  onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
   onClose: () => void; // 닫기(X). 입력한 게 있으면 화면이 나가기 확인 창을 먼저 띄워요
   // 사진 한 장을 압축해서 올리고 받은 주소를 돌려줘요
   onUploadPhoto: (localUri: string) => Promise<string>;
@@ -115,7 +109,6 @@ export function PortfolioFormScreen({
   initialForm,
   roleOptions,
   skillOptions,
-  onCreateSkill,
   onClose,
   onUploadPhoto,
   onSubmit,
@@ -339,14 +332,6 @@ export function PortfolioFormScreen({
               value={form.skills}
               onChange={(skills) => update({ skills })}
               max={MAX_PORTFOLIO_SKILLS}
-              onCreate={async (skillName) => {
-                // 서버가 연결할 세부 역할을 1개 이상 요구해요
-                if (form.roleSelection.roles.length === 0) {
-                  alertNeedDetailRole();
-                  return null;
-                }
-                return onCreateSkill(skillName, form.roleSelection.roles);
-              }}
             />
           </FormField>
 

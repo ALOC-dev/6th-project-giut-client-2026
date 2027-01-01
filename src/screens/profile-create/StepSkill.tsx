@@ -9,11 +9,10 @@ type StepSkillProps = {
   options: ProfileTag[];
   value: ProfileTag[];
   onChange: (skills: ProfileTag[]) => void;
-  onCreate: (name: string) => Promise<ProfileTag>; // 직접 입력한 기술 스택 추가
 };
 
 // 4단계: 기술 스택. 프로필 편집의 기술 스택 선택을 그대로 써요
-export function StepSkill({ options, value, onChange, onCreate }: StepSkillProps) {
+export function StepSkill({ options, value, onChange }: StepSkillProps) {
   return (
     <ScrollView
       contentContainerStyle={S.content}
@@ -28,7 +27,7 @@ export function StepSkill({ options, value, onChange, onCreate }: StepSkillProps
           {value.length}/{MAX_SKILLS}개 선택
         </Text>
       </View>
-      <SkillField options={options} value={value} onChange={onChange} onCreate={onCreate} />
+      <SkillField options={options} value={value} onChange={onChange} />
     </ScrollView>
   );
 }

@@ -46,9 +46,6 @@ type ProfileEditScreenProps = {
   profile: Profile;
   roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
   skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
-  // 직접 입력한 기술 스택을 서버에 만들고 받은 태그를 돌려줘요
-  // relatedRoleCodes: 지금 고른 세부 역할 코드 (서버가 1개 이상을 요구해요)
-  onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
   onClose: () => void;
   // 휴대폰 안의 사진을 압축해서 올리고 저장할 imageUrl을 돌려줘요. 저장하기를 눌렀을 때만 불러요
   onUploadPhoto: (localUri: string) => Promise<string>;
@@ -67,14 +64,10 @@ function showAlert(title: string, message: string) {
 
 const alertSaveFailed = () => showAlert('저장하지 못했어요', '잠시 후 다시 시도해 주세요');
 
-const alertNeedDetailRole = () =>
-  showAlert('세부 역할을 먼저 골라 주세요', '직접 입력한 기술은 고른 세부 역할과 함께 등록돼요');
-
 export function ProfileEditScreen({
   profile,
   roleOptions,
   skillOptions,
-  onCreateSkill,
   onClose,
   onUploadPhoto,
   onSave,
@@ -256,19 +249,7 @@ export function ProfileEditScreen({
           </FormField>
 
           <FormField label="기술 스택" hint={`${skills.length}/${MAX_SKILLS}개 선택`}>
-            <SkillField
-              options={skillOptions}
-              value={skills}
-              onChange={setSkills}
-              onCreate={async (skillName) => {
-                // 서버가 연결할 세부 역할을 1개 이상 요구해요
-                if (roleSelection.roles.length === 0) {
-                  alertNeedDetailRole();
-                  return null;
-                }
-                return onCreateSkill(skillName, roleSelection.roles);
-              }}
-            />
+            <SkillField options={skillOptions} value={skills} onChange={setSkills} />
           </FormField>
 
           <FormField label="자기소개">

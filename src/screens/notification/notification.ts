@@ -57,7 +57,6 @@ export type NotificationKind = {
   Icon: typeof UserPlusIcon;
   tone: Tone;
   tab: Exclude<NotificationTab, 'ALL'> | null; // null이면 전체 탭에만 나와요
-  actionable: boolean; // 수락하기 / 거절 버튼이 있는지
 };
 
 const NOTIFICATION_KIND: Record<NotificationType, NotificationKind> = {
@@ -66,42 +65,36 @@ const NOTIFICATION_KIND: Record<NotificationType, NotificationKind> = {
     Icon: UserPlusIcon,
     tone: { tint: role.plan.tint, text: role.plan.text },
     tab: 'TEAM',
-    actionable: true,
   },
   TEAM_INVITED: {
     label: '팀 초대',
     Icon: UserPlusIcon,
     tone: BRAND,
     tab: 'TEAM',
-    actionable: true,
   },
   TEAM_APPLICATION_ACCEPTED: {
     label: '팀 지원 수락',
     Icon: UserCheckIcon,
     tone: BRAND,
     tab: 'TEAM',
-    actionable: false,
   },
   TEAM_APPLICATION_REJECTED: {
     label: '팀 지원 거절',
     Icon: UserMinusIcon,
     tone: NEUTRAL,
     tab: 'TEAM',
-    actionable: false,
   },
   TEAM_INVITATION_ACCEPTED: {
     label: '초대 수락',
     Icon: UserCheckIcon,
     tone: BRAND,
     tab: 'TEAM',
-    actionable: false,
   },
   TEAM_INVITATION_REJECTED: {
     label: '초대 거절',
     Icon: UserMinusIcon,
     tone: NEUTRAL,
     tab: 'TEAM',
-    actionable: false,
   },
   COMPETITION_DEADLINE_SOON: {
     label: '스크랩한 공모전',
@@ -109,14 +102,12 @@ const NOTIFICATION_KIND: Record<NotificationType, NotificationKind> = {
     // 시안에서 종류 이름은 검정이에요
     tone: { tint: color.dangerTint, text: color.danger, label: color.ink },
     tab: 'COMPETITION',
-    actionable: false,
   },
   SYSTEM: {
     label: '공지',
     Icon: InfoIcon,
     tone: NEUTRAL,
     tab: null,
-    actionable: false,
   },
 };
 

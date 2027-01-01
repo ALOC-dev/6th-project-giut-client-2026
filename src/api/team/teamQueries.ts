@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 
 import { getApiErrorStatus } from '../errors';
+import { setTeamRequestStatus } from '../notification/notificationQueries';
 import { profileKeys } from '../profile/profileQueries';
 
 import {
@@ -382,7 +383,12 @@ export function useDecideApplication() {
       decision === 'approve'
         ? approveApplication(teamId, applicationId, roleCode)
         : rejectApplication(teamId, applicationId),
-    onSuccess: (_data, { teamId, decision }) => {
+    onSuccess: (_data, { teamId, applicationId, decision }) => {
+      void setTeamRequestStatus(
+        queryClient,
+        { kind: 'application', id: applicationId },
+        decision === 'approve' ? 'APPROVED' : 'REJECTED',
+      );
       void queryClient.invalidateQueries({ queryKey: teamKeys.mine() });
       if (decision === 'approve') {
         void queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) });
@@ -423,7 +429,12 @@ export function useDecideInvitation() {
       decision === 'accept'
         ? acceptInvitation(teamId, invitationId)
         : rejectInvitation(teamId, invitationId),
-    onSuccess: (_data, { teamId, decision }) => {
+    onSuccess: (_data, { teamId, invitationId, decision }) => {
+      void setTeamRequestStatus(
+        queryClient,
+        { kind: 'invitation', id: invitationId },
+        decision === 'accept' ? 'APPROVED' : 'REJECTED',
+      );
       void queryClient.invalidateQueries({ queryKey: teamKeys.myInvitations() });
       if (decision === 'accept') {
         // 초대 링크로 합류할 때와 같아요. 내 팀, 팀원, 팀 상세, 공모전 팀 목록의 인원 수,

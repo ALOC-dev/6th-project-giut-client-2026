@@ -2,87 +2,8 @@ import { StyleSheet } from 'react-native';
 
 import { color, radius, shadow, space } from '@/theme';
 
-// 왼쪽 타임라인 칸 너비와 날짜 말풍선 크기
+// 왼쪽 타임라인 칸 너비
 export const TIMELINE_WIDTH = 78;
-const PIN_SIZE = 40;
-const PIN_TIP = 11; // 꼬리(마름모)가 되는 정사각형 한 변
-// 오늘 핀은 조금 더 크게
-const PIN_TODAY_SIZE = 46;
-const PIN_TODAY_TIP = 13;
-const PIN_BORDER = 1;
-
-// 날짜 말풍선 모양 (동그라미 + 아래 뾰족한 꼬리). 크기만 받아서 같은 계산으로 그려요
-// 두 겹으로 그려요. 뒤 겹: 동그라미와 마름모 각각에 윤곽선과 그림자
-// 앞 겹: 윤곽선 안쪽만큼 작은 같은 색 도형으로 덮어서, 둘이 만나는 안쪽 선을 지워요
-// 그러면 윤곽선과 그림자가 한 덩어리 모양의 바깥에만 남아요
-function createPinStyles(size: number, tip: number) {
-  // 마름모 중심을 동그라미 바닥 바로 위에 둬요 (아래 꼭짓점이 동그라미 밖으로 나와요)
-  const tipTop = size - 1 - tip / 2 - 1;
-  // 마름모 아래 꼭짓점까지 높이 (정사각형 대각선의 절반)
-  const height = Math.ceil(size - 1 + (tip * Math.SQRT2) / 2);
-
-  return StyleSheet.create({
-    pin: {
-      width: size,
-      height,
-    },
-    circle: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      width: size,
-      height: size,
-      borderRadius: size / 2,
-      borderWidth: PIN_BORDER,
-      borderColor: color.lineSoft,
-      backgroundColor: color.surface,
-      ...shadow.control,
-    },
-    tip: {
-      position: 'absolute',
-      top: tipTop,
-      left: (size - tip) / 2,
-      width: tip,
-      height: tip,
-      transform: [{ rotate: '45deg' }],
-      borderWidth: PIN_BORDER,
-      borderColor: color.lineSoft,
-      backgroundColor: color.surface,
-      ...shadow.control,
-    },
-    circleFill: {
-      position: 'absolute',
-      top: PIN_BORDER,
-      left: PIN_BORDER,
-      width: size - PIN_BORDER * 2,
-      height: size - PIN_BORDER * 2,
-      borderRadius: size / 2,
-      backgroundColor: color.surface,
-    },
-    tipFill: {
-      position: 'absolute',
-      top: tipTop + PIN_BORDER,
-      left: (size - tip) / 2 + PIN_BORDER,
-      width: tip - PIN_BORDER * 2,
-      height: tip - PIN_BORDER * 2,
-      transform: [{ rotate: '45deg' }],
-      backgroundColor: color.surface,
-    },
-    // 날짜와 요일 글자 (맨 앞)
-    text: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      width: size,
-      height: size,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-  });
-}
-
-export const PIN = createPinStyles(PIN_SIZE, PIN_TIP);
-export const PIN_TODAY = createPinStyles(PIN_TODAY_SIZE, PIN_TODAY_TIP);
 
 export const S = StyleSheet.create({
   screen: {
@@ -137,27 +58,6 @@ export const S = StyleSheet.create({
   },
   todayLabel: {
     marginTop: space[1],
-  },
-
-  // 날짜 말풍선 자리 (모양은 위의 PIN, PIN_TODAY)
-  pin: {
-    marginTop: space[4],
-  },
-  pinTodayOffset: {
-    // 오늘은 카드 위에 "오늘 마감" 글자가 있어서 그만큼 내려요
-    marginTop: space[4] + 26,
-  },
-  pinOutlineToday: {
-    borderColor: color.brand,
-    backgroundColor: color.brand,
-    ...shadow.brand,
-  },
-  pinFillToday: {
-    backgroundColor: color.brand,
-  },
-  pinDay: {
-    fontSize: 15,
-    lineHeight: 17,
   },
 
   // 공모전 카드

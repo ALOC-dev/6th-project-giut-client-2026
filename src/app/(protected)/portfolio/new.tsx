@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { PortfolioOrderError, useCreatePortfolioItem } from '@/api/portfolio';
-import { useAllProfileRoles, useCreateSkillTag, useSkillTags } from '@/api/profile';
+import { useAllProfileRoles, useSkillTags } from '@/api/profile';
 import { uploadImage } from '@/api/upload';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { PortfolioFormScreen } from '@/screens/portfolio-form';
@@ -17,7 +17,6 @@ export default function PortfolioNewRoute() {
   // 선택지는 한 번 받으면 1시간 동안 저장소에 있어서 프로필 편집을 열어 봤다면 바로 보여요
   const roles = useAllProfileRoles();
   const skills = useSkillTags();
-  const { mutateAsync: createSkill } = useCreateSkillTag();
   const { mutateAsync: createPortfolio } = useCreatePortfolioItem();
 
   // 세부 역할과 기술 스택 선택지가 있어야 입력할 수 있어요
@@ -45,11 +44,6 @@ export default function PortfolioNewRoute() {
       submitLabel="등록 완료"
       roleOptions={toRoleOptions(roles.data)}
       skillOptions={skills.data}
-      // 새 기술은 지금 고른 세부 역할과 연결돼요 (같은 이름이 있으면 서버가 기존 태그를 돌려줘요)
-      onCreateSkill={async (name, relatedRoleCodes) => {
-        const { skill } = await createSkill({ name, relatedRoleCodes });
-        return skill;
-      }}
       onClose={leave}
       // 등록 완료를 누르면 고른 사진을 압축해서 올리고 받은 주소로 등록해요
       onUploadPhoto={(localUri) => uploadImage(localUri, 'PORTFOLIO')}

@@ -1,5 +1,5 @@
 import { ChatCircleIcon } from 'phosphor-react-native';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press } from '@/components/ui';
@@ -7,9 +7,9 @@ import { color, radius, space } from '@/theme';
 
 // 보는 사람에 따라 버튼이 달라져요
 // leader: 모집 마감하기 / 팀 정보 수정하기
-// member: 팀장에게 문의 / 팀 탈퇴하기
-// other: 문의하기 / 지원하기
-// invited: (팀장에게 문의 아이콘) / 거절하기 / 수락하기. 이 팀이 나에게 합류 제안을 보냈을 때예요
+// member: 팀장에게 문의하기 / 팀 탈퇴하기
+// other: 팀장에게 문의하기 / 지원하기
+// invited: (팀장에게 문의하기 아이콘) / 거절하기 / 수락하기. 이 팀이 나에게 합류 제안을 보냈을 때예요
 export type TeamBottomBarProps =
   | {
       viewer: 'leader';
@@ -21,6 +21,7 @@ export type TeamBottomBarProps =
   | {
       viewer: 'member';
       leaving: boolean;
+      inquiring: boolean; // 팀장과의 채팅방을 여는 중
       onPressInquiry: () => void;
       onPressLeave: () => void;
     }
@@ -29,12 +30,14 @@ export type TeamBottomBarProps =
       closed: boolean;
       // 결과를 기다리는 내 지원서가 있으면 다시 지원하지 못하게 막아요
       applied?: boolean;
+      inquiring: boolean;
       onPressInquiry: () => void;
       onPressApply: () => void;
     }
   | {
       viewer: 'invited';
       deciding: 'accept' | 'reject' | null; // 보내는 중인 답
+      inquiring: boolean;
       onPressInquiry: () => void;
       onPressReject: () => void;
       onPressAccept: () => void;
@@ -68,11 +71,12 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
         <>
           <Button
             variant="secondary"
-            label="팀장에게 문의"
+            label="팀장에게 문의하기"
             left={<ChatCircleIcon size={18} color={color.ink} />}
+            loading={props.inquiring}
             full={false}
             onPress={props.onPressInquiry}
-            style={[S.button, S.left]}
+            style={[S.button, S.half]}
           />
           <Button
             variant="dangerTint"
@@ -80,18 +84,24 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
             loading={props.leaving}
             full={false}
             onPress={props.onPressLeave}
-            style={[S.button, S.right]}
+            style={[S.button, S.half]}
           />
         </>
       ) : props.viewer === 'invited' ? (
         <>
           <Press
+            disabled={props.inquiring}
             onPress={props.onPressInquiry}
             accessibilityRole="button"
-            accessibilityLabel="팀장에게 문의"
+            accessibilityLabel="팀장에게 문의하기"
+            accessibilityState={{ disabled: props.inquiring, busy: props.inquiring }}
             style={S.iconButton}
           >
-            <ChatCircleIcon size={22} color={color.ink} />
+            {props.inquiring ? (
+              <ActivityIndicator color={color.textDisabled} />
+            ) : (
+              <ChatCircleIcon size={22} color={color.ink} />
+            )}
           </Press>
           <Button
             variant="secondary"
@@ -115,18 +125,19 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
         <>
           <Button
             variant="secondary"
-            label="문의하기"
+            label="팀장에게 문의하기"
             left={<ChatCircleIcon size={18} color={color.ink} />}
+            loading={props.inquiring}
             full={false}
             onPress={props.onPressInquiry}
-            style={[S.button, S.left]}
+            style={[S.button, S.half]}
           />
           <Button
             label={props.closed ? '모집 마감' : props.applied ? '지원 완료' : '지원하기'}
             disabled={props.closed || props.applied}
             full={false}
             onPress={props.onPressApply}
-            style={[S.button, S.right]}
+            style={[S.button, S.half]}
           />
         </>
       )}
@@ -155,6 +166,7 @@ const S = StyleSheet.create({
   right: {
     flex: 3,
   },
+  // '팀장에게 문의하기'가 한 줄에 들어가게 두 버튼을 같은 폭으로 나눠요
   half: {
     flex: 1,
   },

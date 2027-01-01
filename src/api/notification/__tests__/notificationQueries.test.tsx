@@ -10,6 +10,7 @@ import {
 } from '../notificationApi';
 import {
   notificationKeys,
+  setTeamRequestStatus,
   useNotificationPages,
   useReadAllNotifications,
   useReadNotification,
@@ -280,5 +281,70 @@ describe('useReadAllNotifications', () => {
       [3, false],
     ]);
     expect(unreadCount(queryClient)).toBe(2);
+  });
+});
+
+describe('setTeamRequestStatus', () => {
+  const request = (id: number, type: string, payload: Record<string, unknown>) => ({
+    ...notification(id),
+    type,
+    payload: { ...payload, status: 'PENDING' },
+  });
+  const PAGE: NotificationPage = {
+    notifications: [
+      request(3, 'TEAM_APPLICATION_RECEIVED', { applicationId: 12 }),
+      request(2, 'TEAM_APPLICATION_RECEIVED', { applicationId: 11 }),
+      request(1, 'TEAM_INVITED', { invitationId: 12 }),
+    ],
+    nextCursor: null,
+    hasNext: false,
+  };
+  const statuses = (queryClient: QueryClient) =>
+    queryClient
+      .getQueryData<InfiniteData<NotificationPage>>(notificationKeys.pages())
+      ?.pages.flatMap((page) => page.notifications.map((item) => item.payload.status));
+
+  it('changes only the card of that application or invitation', async () => {
+    const { queryClient } = createWrapper();
+    queryClient.setQueryData(notificationKeys.pages(), { pages: [PAGE], pageParams: [null] });
+
+    await setTeamRequestStatus(queryClient, { kind: 'application', id: 12 }, 'REJECTED');
+    expect(statuses(queryClient)).toEqual(['REJECTED', 'PENDING', 'PENDING']);
+
+    await setTeamRequestStatus(queryClient, { kind: 'invitation', id: 12 }, 'APPROVED');
+    expect(statuses(queryClient)).toEqual(['REJECTED', 'PENDING', 'APPROVED']);
+  });
+
+  it('does nothing when the notifications were never loaded', async () => {
+    const { queryClient } = createWrapper();
+    await setTeamRequestStatus(queryClient, { kind: 'application', id: 12 }, 'REJECTED');
+    expect(statuses(queryClient)).toBeUndefined();
+  });
+
+  it('is not undone by a list requested before the answer, and loads the list again', async () => {
+    const { queryClient, wrapper } = createWrapper();
+    mockedGetNotifications.mockReset();
+    mockedGetNotifications.mockResolvedValueOnce(PAGE);
+    const { result } = await renderHook(() => useNotificationPages(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    let finishOld!: (page: NotificationPage) => void;
+    mockedGetNotifications.mockReturnValueOnce(new Promise((resolve) => (finishOld = resolve)));
+    const answered = {
+      ...PAGE,
+      notifications: PAGE.notifications.map((item) =>
+        item.id === 3 ? { ...item, payload: { ...item.payload, status: 'REJECTED' } } : item,
+      ),
+    };
+    mockedGetNotifications.mockResolvedValue(answered);
+    await act(async () => void result.current.refetch());
+
+    await act(async () => {
+      await setTeamRequestStatus(queryClient, { kind: 'application', id: 12 }, 'REJECTED');
+      finishOld(PAGE);
+    });
+
+    await waitFor(() => expect(mockedGetNotifications).toHaveBeenCalledTimes(3));
+    expect(statuses(queryClient)).toEqual(['REJECTED', 'PENDING', 'PENDING']);
   });
 });

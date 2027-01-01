@@ -8,7 +8,7 @@ export type DeadlineGroup = {
   contests: Contest[];
 };
 
-// 타임라인 한 줄. 날짜의 첫 공모전에만 날짜 말풍선을 그려요
+// 타임라인 한 줄. 날짜의 첫 공모전에만 날짜 핀을 그려요
 export type TimelineRow = {
   contest: Contest;
   date: string;

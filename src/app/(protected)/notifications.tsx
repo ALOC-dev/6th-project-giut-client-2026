@@ -15,15 +15,12 @@ import {
   teamKeys,
   useDecideApplication,
   useDecideInvitation,
-  useMyInvitations,
 } from '@/api/team';
 import { useToast } from '@/components/ui';
 import {
   getNotificationAction,
   getNotificationTarget,
   NotificationScreen,
-  toInvitationAnswers,
-  useNotificationAnswers,
   type AppNotification,
   type NotificationAction,
   type NotificationAnswer,
@@ -48,9 +45,6 @@ export default function NotificationsRoute() {
   const { mutate: readAll } = useReadAllNotifications();
   const { mutateAsync: decideApplication } = useDecideApplication();
   const { mutateAsync: decideInvitation } = useDecideInvitation();
-  const { answers: rememberedAnswers, setAnswer } = useNotificationAnswers();
-  // 팀 초대는 받은 제안 목록에 처리 상태가 있어서, 그 상태로 결과를 보여줘요
-  const invitations = useMyInvitations();
   const { show: showToast, props: toastProps } = useToast();
   // 답을 보내는 중인 알림. 다시 눌러도 한 번만 보내요
   const respondingRef = useRef(new Set<number>());
@@ -59,30 +53,6 @@ export default function NotificationsRoute() {
   const notifications = useMemo(
     () => pages.data?.pages.flatMap((page) => page.notifications),
     [pages.data],
-  );
-
-  // 앱이 기억한 답 위에 서버 상태를 덮어써요. 서버가 더 정확해요
-  // (지원자 알림은 아직 서버 상태가 없어서 앱이 기억한 답만 써요)
-  const answers = useMemo(
-    () => ({
-      ...rememberedAnswers,
-      ...toInvitationAnswers(notifications ?? [], invitations.data ?? []),
-    }),
-    [rememberedAnswers, notifications, invitations.data],
-  );
-
-  // 받은 제안 목록을 받는 동안에는 초대 알림의 처리 상태를 몰라서 버튼을 숨겨요
-  // (이미 처리한 초대에 버튼이 잠깐 보이지 않게). 목록을 못 받으면 버튼을 보여주고, 누르면 409로 안내해요
-  const hiddenActionIds = useMemo(
-    () =>
-      invitations.isPending && notifications
-        ? new Set(
-            notifications
-              .filter((item) => getNotificationAction(item)?.kind === 'invitation')
-              .map((item) => item.id),
-          )
-        : undefined,
-    [invitations.isPending, notifications],
   );
 
   // 읽으면 종 버튼과 알림 목록이 함께 바뀌어요. 실패하면 되돌려요
@@ -149,7 +119,6 @@ export default function NotificationsRoute() {
           decision: answer === 'ACCEPT' ? 'accept' : 'reject',
         });
       }
-      setAnswer(notification.id, answer);
       read(notification);
       showToast(DONE_MESSAGE[action.kind][answer]);
     } catch (error) {
@@ -157,11 +126,13 @@ export default function NotificationsRoute() {
         error instanceof OutdatedAnswerError ||
         OUTDATED_STATUSES.has(getApiErrorStatus(error) ?? 0)
       ) {
-        // 버튼을 숨기고 알림 목록을 새로 받아요 (백엔드 안내대로)
-        setAnswer(notification.id, 'UNAVAILABLE');
-        read(notification);
         showToast('이미 처리됐거나 더 이상 처리할 수 없어요.');
-        void queryClient.invalidateQueries({ queryKey: notificationKeys.pages() });
+        // 알림 목록을 새로 받아서 지금 상태로 바꿔요 (백엔드 안내대로)
+        // 읽음 처리는 받던 목록을 멈추기 때문에 목록을 받은 뒤에 해요. 읽음 요청이 느려도 버튼은 바로 바뀌어요
+        // 둘 다 기다리지 않아서, 그동안 다시 누르면 막히지 않고 안내가 다시 나와요
+        void queryClient
+          .invalidateQueries({ queryKey: notificationKeys.pages() })
+          .finally(() => read(notification));
       } else {
         showToast('처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }
@@ -181,8 +152,6 @@ export default function NotificationsRoute() {
       loadMoreError={pages.isFetchNextPageError}
       // 이미 받는 중이면 같은 요청을 다시 보내지 않아요
       onLoadMore={() => void pages.fetchNextPage({ cancelRefetch: false })}
-      answers={answers}
-      hiddenActionIds={hiddenActionIds}
       onReadAll={() => readAll()}
       onPressNotification={open}
       onRespond={(notification, answer) => void respond(notification, answer)}

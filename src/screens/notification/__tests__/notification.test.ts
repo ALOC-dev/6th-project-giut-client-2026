@@ -6,7 +6,6 @@ import {
   formatNotificationTime,
   getNotificationKind,
   groupNotificationsByDay,
-  NOTIFICATION_TYPES,
   type AppNotification,
 } from '../notification';
 
@@ -32,12 +31,6 @@ describe('getNotificationKind', () => {
     expect(getNotificationKind('TEAM_INVITED').label).toBe('팀 초대');
     expect(getNotificationKind('TEAM_APPLICATION_ACCEPTED').label).toBe('팀 지원 수락');
     expect(getNotificationKind('COMPETITION_DEADLINE_SOON').label).toBe('스크랩한 공모전');
-  });
-
-  it('shows accept and reject buttons only for applicants and invitations', () => {
-    const actionable = NOTIFICATION_TYPES.filter((type) => getNotificationKind(type).actionable);
-
-    expect(actionable).toEqual(['TEAM_INVITED', 'TEAM_APPLICATION_RECEIVED']);
   });
 
   it('falls back to the notice card for an unknown type', () => {

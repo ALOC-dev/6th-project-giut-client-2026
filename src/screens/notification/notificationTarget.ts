@@ -1,5 +1,6 @@
+import type { TeamRequestStatus } from '@/api/notification';
+
 import type { AppNotification } from './notification';
-import type { NotificationAnswers } from './NotificationScreen';
 
 // 알림을 눌렀을 때 갈 곳
 export type NotificationTarget =
@@ -66,30 +67,17 @@ export function getNotificationAction(notification: AppNotification): Notificati
   return null;
 }
 
-// 받은 제안의 처리 상태 (서버의 TeamApplicationStatus와 같아요)
-type InvitationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+const REQUEST_STATUSES: readonly unknown[] = [
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+  'CANCELED',
+] satisfies TeamRequestStatus[];
 
-const INVITATION_RESULT: Record<InvitationStatus, NotificationAnswers[number] | null> = {
-  PENDING: null, // 아직 답하지 않았어요. 버튼을 보여줘요
-  APPROVED: 'ACCEPT',
-  REJECTED: 'REJECT',
-  CANCELED: 'UNAVAILABLE',
-};
-
-// 팀 초대 알림의 결과를 받은 제안 목록의 상태로 정해요
-// 앱이 기억한 답과 달리 로그아웃하거나 앱을 다시 켜도 맞아요
-export function toInvitationAnswers(
-  notifications: AppNotification[],
-  invitations: { applicationId: number; status: InvitationStatus }[],
-): NotificationAnswers {
-  const statusById = new Map(invitations.map((item) => [item.applicationId, item.status]));
-  const answers: Record<number, NotificationAnswers[number]> = {};
-  for (const notification of notifications) {
-    const action = getNotificationAction(notification);
-    if (action?.kind !== 'invitation') continue;
-    const status = statusById.get(action.invitationId);
-    const result = status ? INVITATION_RESULT[status] : null;
-    if (result) answers[notification.id] = result;
-  }
-  return answers;
+// 지원이나 제안이 지금 어떻게 됐는지. 답할 수 없는 알림이거나 모르는 상태면 null
+// 상태가 아예 없으면(푸시로 온 알림 등) 대기 중으로 봐요. 이미 처리된 것이면 답할 때 서버가 409로 알려줘요
+export function getTeamRequestStatus(notification: AppNotification): TeamRequestStatus | null {
+  const status = notification.payload.status ?? 'PENDING';
+  if (!getNotificationAction(notification) || !REQUEST_STATUSES.includes(status)) return null;
+  return status as TeamRequestStatus;
 }

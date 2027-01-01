@@ -95,11 +95,6 @@ async function renderScreen({
   const onDeleted = jest.fn();
   const onClose = jest.fn();
   const onDone = jest.fn();
-  const onCreateSkill = jest.fn(async (name: string) => ({
-    id: 100,
-    type: 'SKILL' as const,
-    name,
-  }));
   const screen = await render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
       <PortfolioFormScreen
@@ -108,7 +103,6 @@ async function renderScreen({
         initialForm={initialForm}
         roleOptions={roleOptions}
         skillOptions={skillOptions}
-        onCreateSkill={onCreateSkill}
         onClose={onClose}
         onUploadPhoto={onUploadPhoto}
         onSubmit={onSubmit}
@@ -118,7 +112,7 @@ async function renderScreen({
       />
     </SafeAreaProvider>,
   );
-  return { ...screen, onClose, onSubmit, onCreateSkill, onUploadPhoto, onDone, onDeleted };
+  return { ...screen, onClose, onSubmit, onUploadPhoto, onDone, onDeleted };
 }
 
 async function pickDate(
@@ -278,35 +272,6 @@ describe('PortfolioFormScreen', () => {
       expect(getByText('5/5개 선택')).toBeTruthy();
       expect(getByRole('checkbox', { name: 'Go' }).props.accessibilityState).toMatchObject({
         disabled: true,
-      });
-    });
-
-    it('asks for a detailed role before creating a new skill', async () => {
-      const { getByRole, getByLabelText, onCreateSkill } = await renderScreen();
-
-      await fireEvent.press(getByRole('button', { name: '기술 스택 직접 입력' }));
-      await fireEvent.changeText(getByLabelText('추가할 기술 이름'), 'Svelte');
-      await fireEvent.press(getByRole('button', { name: '기술 스택 추가' }));
-
-      expect(Alert.alert).toHaveBeenCalledWith(
-        '세부 역할을 먼저 골라 주세요',
-        '직접 입력한 기술은 고른 세부 역할과 함께 등록돼요',
-      );
-      expect(onCreateSkill).not.toHaveBeenCalled();
-    });
-
-    it('creates a new skill with the chosen detailed roles', async () => {
-      const { getByRole, getByLabelText, onCreateSkill } = await renderScreen();
-      await fireEvent.press(getByRole('checkbox', { name: '개발' }));
-      await fireEvent.press(getByRole('checkbox', { name: '백엔드' }));
-
-      await fireEvent.press(getByRole('button', { name: '기술 스택 직접 입력' }));
-      await fireEvent.changeText(getByLabelText('추가할 기술 이름'), 'Svelte');
-      await fireEvent.press(getByRole('button', { name: '기술 스택 추가' }));
-
-      expect(onCreateSkill).toHaveBeenCalledWith('Svelte', ['BACKEND_DEVELOPER']);
-      expect(getByRole('checkbox', { name: 'Svelte' }).props.accessibilityState).toMatchObject({
-        checked: true,
       });
     });
   });

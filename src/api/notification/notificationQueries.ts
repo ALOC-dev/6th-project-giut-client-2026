@@ -13,7 +13,7 @@ import {
   readAllNotifications,
   readNotification,
 } from './notificationApi';
-import type { NotificationPage, NotificationResponse } from './types';
+import type { NotificationPage, NotificationResponse, TeamRequestStatus } from './types';
 
 export const notificationKeys = {
   all: ['notifications'] as const,
@@ -92,6 +92,34 @@ async function cancelNotificationQueries(queryClient: QueryClient) {
         .catch(() => {});
     }
   };
+}
+
+type TeamRequest = { kind: 'application' | 'invitation'; id: number };
+
+// 지원이나 제안에 답하면, 받아 둔 알림의 처리 상태도 바로 바꿔요
+// 알림함, 내 팀, 팀 상세 어디에서 답해도 같은 알림이 바뀌어요
+export async function setTeamRequestStatus(
+  queryClient: QueryClient,
+  { kind, id }: TeamRequest,
+  status: TeamRequestStatus,
+) {
+  const queryKey = notificationKeys.pages();
+  const query = queryClient.getQueryCache().find({ queryKey });
+  const wasFetching = query?.state.fetchStatus === 'fetching';
+  // 답하기 전에 출발한 조회가 늦게 도착해서 옛 상태로 되돌리지 않게 멈춰요
+  await queryClient.cancelQueries({ queryKey });
+
+  const [type, idKey] =
+    kind === 'application'
+      ? ['TEAM_APPLICATION_RECEIVED', 'applicationId']
+      : ['TEAM_INVITED', 'invitationId'];
+  updateNotifications(queryClient, (item) =>
+    item.type === type && Number(item.payload[idKey]) === id
+      ? { ...item, payload: { ...item.payload, status } }
+      : item,
+  );
+  // 멈춘 조회는 다시 받아요
+  if (wasFetching) void queryClient.invalidateQueries({ queryKey });
 }
 
 // 알림 하나 읽음. 화면에 먼저 읽음으로 보여주고, 실패하면 그 알림만 되돌려요
