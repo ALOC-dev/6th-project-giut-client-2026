@@ -96,13 +96,24 @@ export default function DemoPhone({
           top={CUR_TOP[phase] * k}
           left={CUR_LEFT[phase] * k}
           clicking={CLICK.includes(phase)}
+          scale={k}
         />
       </View>
     </Animated.View>
   );
 }
 
-function PointerCursor({ top, left, clicking }: { top: number; left: number; clicking: boolean }) {
+function PointerCursor({
+  top,
+  left,
+  clicking,
+  scale,
+}: {
+  top: number;
+  left: number;
+  clicking: boolean;
+  scale: number;
+}) {
   const [x] = useState(() => new Animated.Value(left));
   const [y] = useState(() => new Animated.Value(top));
   useEffect(() => {
@@ -138,8 +149,8 @@ function PointerCursor({ top, left, clicking }: { top: number; left: number; cli
         left: 0,
         top: 0,
         zIndex: 12,
-        width: 22,
-        height: 27,
+        width: 22 * scale,
+        height: 27 * scale,
         ...POINTER_SHADOW,
         transform: [{ translateX: x }, { translateY: y }],
       }}
@@ -150,17 +161,17 @@ function PointerCursor({ top, left, clicking }: { top: number; left: number; cli
           transform: [{ scale: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) }],
         }}
       >
-        <Cursor />
+        <Cursor scale={scale} />
       </Animated.View>
       {clicking && (
         <Animated.View
           style={{
             position: 'absolute',
-            top: -5,
-            left: -5,
-            width: 14,
-            height: 14,
-            borderRadius: 7,
+            top: -5 * scale,
+            left: -5 * scale,
+            width: 14 * scale,
+            height: 14 * scale,
+            borderRadius: 7 * scale,
             borderWidth: 1.5,
             borderColor: color.onboardingPointerRing,
             opacity: ripple.interpolate({ inputRange: [0, 0.28, 1], outputRange: [0, 0.72, 0] }),

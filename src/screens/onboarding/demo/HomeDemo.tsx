@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { GiutMark } from '@/components/brand/GiutMark';
@@ -8,7 +8,7 @@ import { S as deadlineStyles } from '@/screens/home/DeadlineSection.styles';
 import { color, role, space } from '@/theme';
 import { formatDday, formatShortDate } from '@/utils/date';
 
-import { DEMO_CONTESTS, DEMO_DEADLINE } from './demoData';
+import { getDemoContests, getDemoDeadline } from './demoData';
 import { DemoContestCard, DemoHeader } from './DemoParts';
 import { DemoText, scaleStyle, useDemoScale } from './scale';
 import { DEMO_STATUS_BAR_HEIGHT } from './size';
@@ -30,6 +30,8 @@ export function HomeDemo() {
   const k = useDemoScale();
   const s = (value: StyleProp<ViewStyle>) => scaleStyle(value, k);
   const D = deadlineStyles;
+  const [deadline] = useState(getDemoDeadline);
+  const [contests] = useState(getDemoContests);
 
   return (
     <View style={s(styles.home)}>
@@ -49,7 +51,7 @@ export function HomeDemo() {
               <View style={s(D.topRow)}>
                 <View style={s([D.badge, D.badgeFallback])}>
                   <DemoText variant="badge" style={{ color: role.dev.text }}>
-                    {CATEGORY_LABEL[DEMO_DEADLINE.category]}
+                    {CATEGORY_LABEL[deadline.category]}
                   </DemoText>
                 </View>
                 <DemoText variant="meta" tone="textMuted">
@@ -57,7 +59,7 @@ export function HomeDemo() {
                 </DemoText>
               </View>
               <View style={s(D.ddayRow)}>
-                {formatDday(DEMO_DEADLINE.deadline)
+                {formatDday(deadline.deadline)
                   .split('')
                   .map((char, index) => (
                     <View
@@ -78,10 +80,10 @@ export function HomeDemo() {
               </View>
               <View style={s(D.bottom)}>
                 <DemoText variant="caption" tone="textMuted">
-                  {formatShortDate(DEMO_DEADLINE.deadline)} 마감
+                  {formatShortDate(deadline.deadline)} 마감
                 </DemoText>
                 <DemoText variant="titleMd" numberOfLines={1}>
-                  {DEMO_DEADLINE.title}
+                  {deadline.title}
                 </DemoText>
               </View>
             </View>
@@ -103,7 +105,7 @@ export function HomeDemo() {
 
       <View style={s(styles.recommendation)}>
         <SectionHeader title="기웃 사용자님을 위한 추천" more="더보기 ›" />
-        {DEMO_CONTESTS.slice(1, 3).map((contest, index) => (
+        {contests.slice(1, 3).map((contest, index) => (
           <Fragment key={contest.id}>
             {index > 0 && <View style={s(styles.separator)} />}
             <DemoContestCard contest={contest} />

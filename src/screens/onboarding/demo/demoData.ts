@@ -2,7 +2,8 @@ import type { Contest } from '@/screens/contests/contest';
 import type { Person } from '@/screens/giuthub/types';
 import { toLocalIsoDate } from '@/utils/date';
 
-// 온보딩 휴대폰 미리보기에 넣는 예시 데이터. 마감일은 오늘 기준이라 지난 날짜가 보이지 않아요
+// 온보딩 휴대폰 미리보기에 넣는 예시 데이터. 마감일은 화면을 그릴 때의 오늘 기준이라
+// 앱을 켜둔 채 날짜가 바뀌어도 지난 날짜가 보이지 않아요
 const daysLater = (days: number) => toLocalIsoDate(new Date(), days);
 
 const contest = (
@@ -18,13 +19,13 @@ const contest = (
   ...value,
 });
 
-export const DEMO_DEADLINE = {
+export const getDemoDeadline = () => ({
   title: '대학생 마케팅 아이디어 경진대회',
   deadline: daysLater(0),
-  category: 'ADVERTISING_MARKETING',
-} as const;
+  category: 'ADVERTISING_MARKETING' as const,
+});
 
-export const DEMO_CONTESTS: Contest[] = [
+export const getDemoContests = (): Contest[] => [
   contest({
     id: 'contest-1',
     org: 'OO문화재단',

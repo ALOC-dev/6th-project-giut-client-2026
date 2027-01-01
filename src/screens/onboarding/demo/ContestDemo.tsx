@@ -1,11 +1,11 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AnimatedFilterIcon, ChevronIcon } from '@/components/icons';
 import { ACTIVITY_LABEL, ACTIVITY_TABS } from '@/screens/contests/contest';
 import { screenStyles as C } from '@/screens/contests/ContestListScreen.styles';
 
-import { DEMO_CONTESTS } from './demoData';
+import { getDemoContests } from './demoData';
 import { DemoContestCard, DemoHeader } from './DemoParts';
 import { DemoText, scaleStyle, useDemoScale } from './scale';
 import { DEMO_STATUS_BAR_HEIGHT } from './size';
@@ -16,6 +16,7 @@ const SELECTED = 'COMPETITION';
 export function ContestDemo() {
   const k = useDemoScale();
   const s = (value: StyleProp<ViewStyle>) => scaleStyle(value, k);
+  const [contests] = useState(getDemoContests);
 
   return (
     <View style={s(styles.screen)}>
@@ -41,7 +42,7 @@ export function ContestDemo() {
       </View>
       <View style={s(C.countRow)}>
         <DemoText tone="textSecondary">
-          총 <DemoText variant="bodyStrong">{DEMO_CONTESTS.length}</DemoText>건
+          총 <DemoText variant="bodyStrong">{contests.length}</DemoText>건
         </DemoText>
         <View style={s(C.controls)}>
           <View style={s(C.control)}>
@@ -55,7 +56,7 @@ export function ContestDemo() {
           </View>
         </View>
       </View>
-      {DEMO_CONTESTS.map((contest, index) => (
+      {contests.map((contest, index) => (
         <Fragment key={contest.id}>
           {index > 0 && <View style={s(C.sepLine)} />}
           <DemoContestCard contest={contest} />

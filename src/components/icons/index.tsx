@@ -584,9 +584,9 @@ export const LogoMark = ({
   );
 };
 
-export const Cursor = () => {
+export const Cursor = ({ scale = 1 }: { scale?: number }) => {
   return (
-    <Svg width={22} height={27} viewBox="0 0 25 30" fill="none">
+    <Svg width={22 * scale} height={27 * scale} viewBox="0 0 25 30" fill="none">
       <Path
         d="M2.5 2.2V22.1L7.7 17.7L12 26.9L16 25L11.7 16L18.8 15.1L2.5 2.2Z"
         fill={color.onboardingPhoneFrame}

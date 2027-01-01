@@ -9,6 +9,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: { getItem: jest.fn(), setItem: jest.fn(() => Promise.resolve()), removeItem: jest.fn() },
 }));
+
 const SEEN_KEY = '@giut/onboarding-intro-seen';
 const INTRO_MS = 7400;
 const startButton = () => screen.getByRole('button', { name: '기웃 시작하기', hidden: true });
@@ -56,6 +57,13 @@ describe('OnboardingScreen intro', () => {
 });
 
 describe('DemoScreens', () => {
+  it('keeps the sample deadline on today even when the app stays open overnight', async () => {
+    jest.setSystemTime(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    await render(<DemoScreens page="contests" tab="home" width={234} />);
+
+    expect(screen.getByText('오늘 마감', { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it.each([
     ['home', '분야별로 둘러보기'],
     ['contests', '마감 임박 순'],
