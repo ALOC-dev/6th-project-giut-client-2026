@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
@@ -146,6 +146,24 @@ describe('usePushNotifications', () => {
 
     await waitFor(() => expect(findNotification).toHaveBeenCalledWith(4));
     expect(markNotificationRead).toHaveBeenCalledWith(4);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('does not open the screen when signed out while looking up the kind', async () => {
+    let finish: (value: null) => void = () => {};
+    jest
+      .mocked(findNotification)
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const view = await renderHook(({ on }: { on: boolean }) => usePushNotifications(on), {
+      initialProps: { on: true },
+    });
+
+    onResponse(response('push-6', { notificationId: 3, actionPath: '/chat-rooms/7' }));
+    await waitFor(() => expect(findNotification).toHaveBeenCalledWith(3));
+    await view.rerender({ on: false });
+    await act(async () => finish(null));
+
     expect(router.push).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
   });

@@ -39,8 +39,12 @@ export function configurePushNotifications() {
  * 푸시 알림을 눌렀을 때: 읽음으로 바꾸고 알림이 가리키는 화면을 열어요.
  * 알림함, 앱 안 알림 카드와 같은 화면을 열려고 알림 목록에서 종류를 찾아요 (내 팀 지원자 → 내 팀 탭).
  * 못 찾으면 푸시의 주소만 보고 열어요.
+ * isActive: 종류를 찾는 사이 로그아웃했는지 확인해요. 로그아웃했으면 화면을 열지 않아요.
  */
-export async function openPushNotification(response: Notifications.NotificationResponse) {
+export async function openPushNotification(
+  response: Notifications.NotificationResponse,
+  isActive: () => boolean = () => true,
+) {
   const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
   if (handledResponses.has(key)) return;
   handledResponses.add(key);
@@ -53,7 +57,7 @@ export async function openPushNotification(response: Notifications.NotificationR
       .catch(() => undefined);
   }
   const href = toNotificationHref(await findNotification(notificationId), actionPath);
-  if (href) openNotificationHref(href);
+  if (href && isActive()) openNotificationHref(href);
 }
 
 /**
@@ -75,11 +79,11 @@ export function usePushNotifications(enabled: boolean) {
     // 앱이 꺼진 상태에서 알림을 눌러 켜졌으면, 그 알림을 여기서 열어요
     void Notifications.getLastNotificationResponseAsync()
       .then((response) => {
-        if (active && response) void openPushNotification(response);
+        if (active && response) void openPushNotification(response, () => active);
       })
       .catch(() => undefined);
     const responseSubscription = Notifications.addNotificationResponseReceivedListener(
-      (response) => void openPushNotification(response),
+      (response) => void openPushNotification(response, () => active),
     );
     // 앱을 보고 있을 때 온 푸시: 종 버튼과 알림함을 새로 받고 앱 안 알림 카드를 띄워요
     const receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
