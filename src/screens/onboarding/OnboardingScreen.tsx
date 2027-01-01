@@ -206,7 +206,7 @@ function OnboardingContent({
               </CopyIn>
               <CopyIn delay={INTRO_TIMING.description.delay} ms={INTRO_TIMING.description.duration}>
                 <Text style={styles.introDescription}>
-                  {'관심 있는 공모전을 둘러보고,\n마음이 맞는 팀원과 연결해 보세요.'}
+                  {'관심 있는 공모전을 둘러보고,\n마음이 맞는 팀원과 함께하세요.'}
                 </Text>
               </CopyIn>
             </Animated.View>
