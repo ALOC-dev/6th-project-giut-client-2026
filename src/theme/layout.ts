@@ -27,6 +27,7 @@ export const layout = {
   teamCreateNameBottomPadding: 60,
   chatIncomingMessageMaxWidth: 236,
   chatMessageMaxWidth: 250,
+  settingsRowMinHeight: 56,
   notificationIconCircleSize: 40,
   notificationIconSize: 20,
   notificationCloseIconSize: 16,

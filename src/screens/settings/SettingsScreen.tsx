@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
 import { Text, Toast, type ToastProps } from '@/components/ui';
-import { color, space } from '@/theme';
+import { color, layout, space } from '@/theme';
 
 // 서버 응답을 기다리는 메뉴. 없으면 null
 export type SettingsBusy = 'logout' | 'withdraw' | null;
@@ -98,7 +98,7 @@ const S = StyleSheet.create({
     backgroundColor: color.surface,
   },
   row: {
-    minHeight: 56,
+    minHeight: layout.settingsRowMinHeight,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

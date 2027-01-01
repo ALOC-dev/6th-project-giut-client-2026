@@ -4,7 +4,7 @@ import { DetailHeader } from '@/components/header/DetailHeader';
 import { Button, Text, Toast, type ToastProps } from '@/components/ui';
 import type { PushSettingStatus } from '@/push';
 import { ChatSwitch } from '@/screens/chat/ChatMenu';
-import { color, space } from '@/theme';
+import { color, layout, space } from '@/theme';
 
 type NotificationSettingsScreenProps = {
   status: PushSettingStatus;
@@ -82,7 +82,7 @@ const S = StyleSheet.create({
     marginTop: space[4],
   },
   row: {
-    minHeight: 56,
+    minHeight: layout.settingsRowMinHeight,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[4],
