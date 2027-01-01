@@ -48,7 +48,6 @@ type StudentVerifyScreenProps = {
 const CODE_SECONDS = 300;
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 const EASE_STANDARD = Easing.bezier(0.25, 0.1, 0.25, 1);
-const STEP_ENTER_DURATION = 320;
 const CHECKBOX_TRANSITION_DURATION = 180;
 const CARET_BLINK_INTERVAL = 500;
 const DONE_CONTENT_ENTER_DURATION = 500;
@@ -312,14 +311,16 @@ export default function StudentVerifyScreen({
         </View>
       ) : null}
 
+      {/* 단계가 바뀔 때 등장 애니메이션을 넣지 않아요. 키보드가 바로 뜨는 코드 단계에서 애니메이션이
+          시작 값에 멈춰서, 본문이 하얗게 비거나 옆으로 밀려 보였어요 */}
       {step === 'email' ? (
-        <StepEntrance key="email">
+        <View key="email" style={styles.step}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             <Text accessibilityRole="header" style={styles.title}>
               {'학교 이메일로\n재학생 인증하기'}
             </Text>
             <Text style={styles.description}>
-              {'인증하면 프로필에 학교 인증 배지가 붙고,\n우리 학교 팀 매칭을 이용할 수 있어요.'}
+              {'인증하면 프로필을 만들고,\n우리 학교 팀 매칭을 이용할 수 있어요.'}
             </Text>
 
             <View style={styles.privacyNote}>
@@ -401,11 +402,11 @@ export default function StudentVerifyScreen({
               onPress={requestCode}
             />
           </ScrollView>
-        </StepEntrance>
+        </View>
       ) : null}
 
       {step === 'code' ? (
-        <StepEntrance key="code">
+        <View key="code" style={styles.step}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             <Text accessibilityRole="header" style={styles.title}>
               {'메일로 받은\n인증코드를 입력해주세요'}
@@ -495,7 +496,7 @@ export default function StudentVerifyScreen({
               onPress={verifyCode}
             />
           </ScrollView>
-        </StepEntrance>
+        </View>
       ) : null}
 
       {step === 'done' ? <DoneStep onStart={onDone} bottomInset={bottomInset} /> : null}
@@ -507,55 +508,6 @@ function formatSeconds(seconds: number) {
   const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
   const remainder = String(seconds % 60).padStart(2, '0');
   return `${minutes}:${remainder}`;
-}
-
-function StepEntrance({ children }: { children: React.ReactNode }) {
-  const { reduced } = useMotion();
-  const [progress] = useState(() => new Animated.Value(reduced ? 1 : 0));
-  // 등장 애니메이션이 끝나면 애니메이션 스타일을 떼어내요. 키보드가 바로 뜨는 코드 단계에서
-  // 네이티브 애니메이션 값이 다시 그려질 때 투명도 0으로 남아 화면이 하얗게 보이는 걸 막아요
-  const [entered, setEntered] = useState(false);
-  const settled = reduced || entered;
-
-  useEffect(() => {
-    if (reduced) {
-      progress.setValue(1);
-      return;
-    }
-    const animation = Animated.timing(progress, {
-      toValue: 1,
-      duration: STEP_ENTER_DURATION,
-      easing: EASE_OUT,
-      useNativeDriver: true,
-    });
-    animation.start(({ finished }) => {
-      if (finished) setEntered(true);
-    });
-    // 애니메이션이 끝나지 못해도 내용은 반드시 보이게 해요
-    const fallback = setTimeout(() => setEntered(true), STEP_ENTER_DURATION + 200);
-    return () => {
-      clearTimeout(fallback);
-      animation.stop();
-    };
-  }, [progress, reduced]);
-
-  return (
-    <Animated.View
-      style={[
-        styles.step,
-        settled
-          ? { opacity: 1, transform: [{ translateX: 0 }] }
-          : {
-              opacity: progress,
-              transform: [
-                { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
-              ],
-            },
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
 }
 
 function Shake({
