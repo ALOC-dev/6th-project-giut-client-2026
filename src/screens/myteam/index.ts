@@ -1,4 +1,5 @@
 export { InviteLinkSection, type InviteRoleOption } from './InviteLinkSection';
+export { LockedTeamHeader } from './LockedTeamHeader';
 export { MyTeamDetail, type MyTeamDetailProps } from './MyTeamDetail';
 export { MyTeamScreen, type MyTeamScreenProps } from './MyTeamScreen';
 export { MyTeamTab, type MyTeamTabProps } from './MyTeamTab';

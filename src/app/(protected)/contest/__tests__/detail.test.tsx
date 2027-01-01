@@ -13,10 +13,18 @@ jest.mock('@/api/profile', () => ({
   useAllProfileRoles: () => ({ data: undefined, isError: true }),
   useMyProfile: () => ({ data: undefined }),
 }));
+let mockTeamsEnabled: boolean;
 jest.mock('@/api/team', () => ({
-  useCompetitionTeams: () => ({ data: undefined, isError: false }),
+  useCompetitionTeams: (_id: number, options: { enabled: boolean }) => {
+    mockTeamsEnabled = options.enabled;
+    return { data: undefined, isError: false };
+  },
   useMyApplications: () => ({ data: [] }),
   useSetTeamScrap: () => ({ mutateAsync: jest.fn() }),
+}));
+let mockLocked = false;
+jest.mock('@/verification', () => ({
+  useVerificationStatus: () => (mockLocked ? 'locked' : 'open'),
 }));
 const mockShowToast = jest.fn();
 jest.mock('@/components/ui', () => ({ useToast: () => ({ show: mockShowToast, props: {} }) }));
@@ -48,6 +56,20 @@ async function renderWith(scraps: number, scrapped: boolean) {
 const shown = () => [mockScreen.bookmarked, mockScreen.scrapCount];
 
 beforeEach(() => jest.clearAllMocks());
+
+it.each([
+  [true, false],
+  [false, true],
+])('학생 인증 전(%s)이면 팀 목록을 받지 않아요', async (locked, enabled) => {
+  mockLocked = locked;
+  mockedDetail.mockResolvedValue({
+    contest: { id: '3', scraps: 1, participationType: 'both' },
+    scrapped: false,
+  } as Awaited<ReturnType<typeof getCompetitionDetail>>);
+  await render(<ContestDetailRoute />);
+  mockLocked = false;
+  expect(mockTeamsEnabled).toBe(enabled);
+});
 
 describe('공모전 상세의 스크랩 수', () => {
   it('누르자마자 하나 늘고, 다시 누르면 줄어요', async () => {

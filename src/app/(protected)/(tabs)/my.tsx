@@ -24,6 +24,8 @@ import {
   useRefreshScrapsOnFocus,
   useScrapToggle,
 } from '@/screens/mypage';
+import { MyPageHeader } from '@/screens/mypage/MyPageHeader';
+import { VerifiedTab } from '@/verification';
 
 function openScrap(scrap: Scrap) {
   if (scrap.kind === 'post') {
@@ -51,7 +53,17 @@ function openPortfolio(item: PortfolioItem) {
   router.push({ pathname: '/portfolio/[id]', params: { id: String(item.id) } });
 }
 
+const openSettings = () => router.push('/settings');
+
 export default function MyPageRoute() {
+  return (
+    <VerifiedTab tab="my" header={<MyPageHeader onPressMenu={openSettings} />}>
+      <MyPageContent />
+    </VerifiedTab>
+  );
+}
+
+function MyPageContent() {
   const { data: myProfile, isError, refetch } = useMyProfile();
   // 훅은 return보다 먼저 불러야 해서 프로필 확인 전에 불러요
   const portfolio = useMyPortfolioItems();
@@ -144,7 +156,7 @@ export default function MyPageRoute() {
         onLoadMore: () => void scrapQueries[scrapKind].fetchNextPage(),
         onToggleSaved: toggleScrap,
       }}
-      onPressMenu={() => router.push('/settings')}
+      onPressMenu={openSettings}
       onPressCreateProfile={() => router.push('/profile-create')}
       onPressEditProfile={() => router.push('/profile-edit')}
       onPressShareProfile={() => {

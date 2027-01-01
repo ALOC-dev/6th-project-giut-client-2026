@@ -2,8 +2,17 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatListScreen, useChatRooms, type OpenedRoom } from '@/screens/chat';
+import { LockedTabTitle, VerifiedTab } from '@/verification';
 
 export default function ChatScreen() {
+  return (
+    <VerifiedTab tab="chat" header={<LockedTabTitle title="채팅" />}>
+      <ChatContent />
+    </VerifiedTab>
+  );
+}
+
+function ChatContent() {
   const insets = useSafeAreaInsets();
   const { rooms, status, refreshing, refresh, retry, clearUnread, leave, removeRoom } =
     useChatRooms();

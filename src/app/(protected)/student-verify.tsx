@@ -10,6 +10,7 @@ import { queryClient } from '@/api/queryClient';
 import { registerForPushNotifications } from '@/push';
 import { type StudentVerifyResult, StudentVerifyScreen } from '@/screens/student-verify';
 import { getPendingLink, setPendingLink, toPendingLinkHref } from '@/utils/pendingLink';
+import { verificationKey } from '@/verification';
 
 async function toVerifyResult(request: Promise<unknown>): Promise<StudentVerifyResult> {
   try {
@@ -29,6 +30,8 @@ function requestCode(email: string) {
 async function verifyCode(email: string, code: string) {
   const result = await toVerifyResult(verifyUniversityEmailCode(email, code));
   if (result.ok) {
+    // 잠긴 화면이 조회를 기다리지 않고 바로 풀리게 해요
+    queryClient.setQueryData(verificationKey, true);
     void queryClient.invalidateQueries();
     // 학교 인증 전에는 서버가 푸시 등록을 막아서(403), 인증이 끝나면 다시 등록해요
     void registerForPushNotifications();
@@ -41,13 +44,14 @@ export default function StudentVerifyRoute() {
   const exitAlertOpenRef = useRef(false);
   // 인증 화면을 떠난 뒤 갈 곳. 정해지면 뒤로 가기 막기를 풀고 이동해요
   // link: 링크로 연 화면(초대장, 공유 프로필)에서 학교 인증하러 왔으면 그 화면으로 돌아가요
-  // backToLink: 링크로 연 화면에서 왔는데 인증을 미뤘으면, 홈을 새로 열지 않고 그 화면으로 돌아가요
-  //   (초대장 위에 홈을 열면 홈 → 초대장 → 홈으로 화면이 겹겹이 쌓여요)
-  const [nextRoute, setNextRoute] = useState<'/' | '/profile-create' | 'link' | 'backToLink'>();
+  // later: 인증을 미뤘으면 홈을 새로 열지 않고 보던 화면(초대장, 잠긴 기능이 있는 화면)으로 돌아가요
+  //   (그 위에 홈을 열면 홈 → 초대장 → 홈으로 화면이 겹겹이 쌓여요)
+  const [nextRoute, setNextRoute] = useState<'later' | '/profile-create' | 'link'>();
 
   useEffect(() => {
     if (!nextRoute) return;
-    if (nextRoute === 'backToLink') {
+    if (nextRoute === 'later') {
+      // 로그인 직후라 돌아갈 곳이 없으면 홈으로
       if (router.canGoBack()) router.back();
       else router.replace('/');
       return;
@@ -64,12 +68,10 @@ export default function StudentVerifyRoute() {
     else router.replace('/');
   }, [nextRoute]);
 
-  // 나중에 하기: 홈으로 (인증하지 않으면 프로필을 만들 수 없어요)
-  // 링크로 연 화면에서 왔으면 그 화면으로 돌아가요. 인증을 미뤘으니 로그인 후 이어가기용 기억은 지워요
+  // 나중에 하기: 인증을 미뤘으니 로그인 후 이어가기용 기억은 지워요
   const handleFinish = useCallback(() => {
-    const fromLink = getPendingLink() !== null;
     setPendingLink(null);
-    setNextRoute(fromLink ? 'backToLink' : '/');
+    setNextRoute('later');
   }, []);
   // 인증 완료 후 시작하기: 링크로 연 화면에서 왔으면 그 화면으로, 아니면 이어서 프로필 만들기로
   const handleVerifiedStart = useCallback(

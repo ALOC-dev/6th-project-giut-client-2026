@@ -15,6 +15,12 @@ jest.mock('@/api/client', () => ({ addAuthExpiredHandler: () => mockRemoveHandle
 jest.mock('@/push', () => ({ unregisterForPushNotifications: jest.fn() }));
 const mockShowToast = jest.fn();
 jest.mock('@/components/ui', () => ({ useToast: () => ({ show: mockShowToast, props: {} }) }));
+let mockLocked = false;
+const mockShowVerifyRequired = jest.fn();
+jest.mock('@/verification', () => ({
+  useVerificationLock: () => mockLocked,
+  showVerifyRequired: () => mockShowVerifyRequired(),
+}));
 const mockEndSession = jest.fn();
 type ScreenProps = {
   onPressNotificationSettings: () => void;
@@ -58,6 +64,15 @@ it('알림 설정을 누르면 알림 설정 화면을 열어요', async () => {
   await render(<SettingsRoute />);
   await act(async () => mockScreen.onPressNotificationSettings());
   expect(router.push).toHaveBeenCalledWith('/notification-settings');
+});
+
+it('학생 인증 전에 알림 설정을 누르면 인증이 필요하다고 알려요', async () => {
+  mockLocked = true;
+  await render(<SettingsRoute />);
+  mockLocked = false;
+  await act(async () => mockScreen.onPressNotificationSettings());
+  expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
+  expect(router.push).not.toHaveBeenCalled();
 });
 
 describe('SettingsRoute 로그아웃', () => {

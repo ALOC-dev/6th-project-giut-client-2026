@@ -7,11 +7,13 @@ import { useToast } from '@/components/ui';
 import {
   EMPTY_HUB_FILTER,
   HubScreen,
+  LockedHubHeader,
   toHubQuery,
   toPerson,
   type HubFilter,
   type Person,
 } from '@/screens/giuthub';
+import { VerifiedTab } from '@/verification';
 
 const NO_DEPARTMENTS: string[] = [];
 
@@ -20,6 +22,14 @@ function openProfile(person: Person) {
 }
 
 export default function GiutHubScreen() {
+  return (
+    <VerifiedTab tab="hub" header={<LockedHubHeader />}>
+      <GiutHubContent />
+    </VerifiedTab>
+  );
+}
+
+function GiutHubContent() {
   const [filter, setFilter] = useState<HubFilter>(EMPTY_HUB_FILTER);
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);

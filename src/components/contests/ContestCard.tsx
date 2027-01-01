@@ -2,7 +2,7 @@ import { memo, useEffect } from 'react';
 import { Pressable, StyleSheet, View, type TextStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { AnimatedBookmarkIcon, EyeIcon, TeamIcon } from '@/components/icons';
+import { AnimatedBookmarkIcon, LockedBookmarkIcon, EyeIcon, TeamIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { ddayLabel, formatDeadline, type Contest } from '@/screens/contests/contest';
 import { color, radius, space, text, useMotion, type ColorToken, type TextVariant } from '@/theme';
@@ -104,6 +104,7 @@ function DigitColumn({
 export type ContestCardProps = {
   contest: Contest;
   saved: boolean;
+  scrapLocked?: boolean; // 학생 인증 전이면 북마크에 자물쇠를 붙여요
   index?: number;
   onPress: (contest: Contest) => void;
   onToggleSave: (contest: Contest) => void;
@@ -111,20 +112,21 @@ export type ContestCardProps = {
 
 type ScrapButtonProps = {
   saved: boolean;
+  locked: boolean;
   count: number;
   onPress: () => void;
 };
 
-function ScrapButton({ saved, count, onPress }: ScrapButtonProps) {
+function ScrapButton({ saved, locked, count, onPress }: ScrapButtonProps) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={saved ? '스크랩 해제' : '스크랩'}
+      accessibilityLabel={locked ? '스크랩, 학생 인증 필요' : saved ? '스크랩 해제' : '스크랩'}
       accessibilityState={{ selected: saved }}
       style={styles.scrapButton}
     >
-      <AnimatedBookmarkIcon saved={saved} />
+      {locked ? <LockedBookmarkIcon /> : <AnimatedBookmarkIcon saved={saved} />}
       <Text variant="meta" color="textFaint">
         {count.toLocaleString()}
       </Text>
@@ -132,7 +134,14 @@ function ScrapButton({ saved, count, onPress }: ScrapButtonProps) {
   );
 }
 
-function ContestCardBase({ contest, saved, index = 0, onPress, onToggleSave }: ContestCardProps) {
+function ContestCardBase({
+  contest,
+  saved,
+  scrapLocked = false,
+  index = 0,
+  onPress,
+  onToggleSave,
+}: ContestCardProps) {
   const { enter } = useMotion();
   const deadlineLabel = contest.deadline ? ddayLabel(contest.deadline) : '';
 
@@ -178,7 +187,12 @@ function ContestCardBase({ contest, saved, index = 0, onPress, onToggleSave }: C
           </View>
         </View>
 
-        <ScrapButton saved={saved} count={contest.scraps} onPress={() => onToggleSave(contest)} />
+        <ScrapButton
+          saved={saved}
+          locked={scrapLocked}
+          count={contest.scraps}
+          onPress={() => onToggleSave(contest)}
+        />
       </Press>
     </Animated.View>
   );
@@ -188,6 +202,7 @@ function areContestCardPropsEqual(previous: ContestCardProps, next: ContestCardP
   return (
     previous.contest === next.contest &&
     previous.saved === next.saved &&
+    previous.scrapLocked === next.scrapLocked &&
     previous.onPress === next.onPress &&
     previous.onToggleSave === next.onToggleSave
   );

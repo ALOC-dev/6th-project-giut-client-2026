@@ -3,9 +3,11 @@ import { useCallback } from 'react';
 import { useClosingSoonCompetitions, useToggleClosingSoonScrap } from '@/api';
 import { useToast } from '@/components/ui';
 import { ClosingSoonScreen } from '@/screens/closing-soon';
+import { showVerifyRequired, useVerificationLock } from '@/verification';
 
 // 마감 임박 더보기 (홈의 "일주일 내 마감" 더보기에서 열려요)
 export default function ClosingSoonRoute() {
+  const locked = useVerificationLock();
   const {
     data,
     isError,
@@ -39,7 +41,12 @@ export default function ClosingSoonRoute() {
       isFetchingNextPage={isFetchingNextPage}
       loadMoreError={isFetchNextPageError}
       onLoadMore={() => void fetchNextPage()}
-      onToggleScrap={(contest) => toggleScrap(contest.id, !scrappedIds.has(contest.id))}
+      scrapLocked={locked}
+      onToggleScrap={
+        locked
+          ? showVerifyRequired
+          : (contest) => toggleScrap(contest.id, !scrappedIds.has(contest.id))
+      }
       toast={toastProps}
     />
   );

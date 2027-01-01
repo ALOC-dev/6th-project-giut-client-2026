@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
+import { LockIcon } from '@/components/icons';
 import { Text, Toast, type ToastProps } from '@/components/ui';
 import { color, layout, space } from '@/theme';
 
@@ -9,6 +10,7 @@ import { color, layout, space } from '@/theme';
 export type SettingsBusy = 'logout' | 'withdraw' | null;
 
 type SettingsScreenProps = {
+  notificationSettingsLocked?: boolean; // 학생 인증 전
   busy: SettingsBusy;
   onPressNotificationSettings: () => void;
   onPressBlockedUsers: () => void;
@@ -20,6 +22,7 @@ type SettingsScreenProps = {
 
 // 마이페이지 메뉴 버튼으로 여는 설정 및 더보기 화면
 export function SettingsScreen({
+  notificationSettingsLocked = false,
   busy,
   onPressNotificationSettings,
   onPressBlockedUsers,
@@ -36,6 +39,7 @@ export function SettingsScreen({
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }}>
         <SettingsRow
           label="알림 설정"
+          locked={notificationSettingsLocked}
           disabled={busy !== null}
           onPress={onPressNotificationSettings}
         />
@@ -63,6 +67,7 @@ export function SettingsScreen({
 type SettingsRowProps = {
   label: string;
   danger?: boolean; // 빨간 글자
+  locked?: boolean; // 글자 옆에 자물쇠
   disabled: boolean;
   loading?: boolean; // 오른쪽에 로딩 표시
   onPress: () => void;
@@ -71,6 +76,7 @@ type SettingsRowProps = {
 function SettingsRow({
   label,
   danger = false,
+  locked = false,
   disabled,
   loading = false,
   onPress,
@@ -80,13 +86,16 @@ function SettingsRow({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={locked ? `${label}, 학생 인증 필요` : label}
       accessibilityState={{ disabled, busy: loading }}
       style={({ pressed }) => [S.row, pressed && S.rowPressed]}
     >
-      <Text variant="menuItem" color={danger ? 'danger' : 'ink'}>
-        {label}
-      </Text>
+      <View style={S.labelRow}>
+        <Text variant="menuItem" color={danger ? 'danger' : 'ink'}>
+          {label}
+        </Text>
+        {locked && <LockIcon size={16} />}
+      </View>
       {loading && <ActivityIndicator color={color.brand} />}
     </Pressable>
   );
@@ -104,6 +113,7 @@ const S = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: space[5],
   },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: space[1.5] },
   rowPressed: {
     backgroundColor: color.surfaceMuted,
   },

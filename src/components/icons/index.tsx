@@ -466,6 +466,63 @@ export function BookmarkIcon({
   );
 }
 
+// 학생 인증 전이라 잠긴 기능에 붙이는 자물쇠. outline은 다른 아이콘 위에 겹칠 때 두르는 테두리 색이에요
+export function LockIcon({
+  size = 16,
+  color: iconColor = color.ink,
+  outline,
+}: IconProps & { outline?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {outline && (
+        <>
+          <Path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" stroke={outline} strokeWidth={7} />
+          <Rect x={2.5} y={8.5} width={19} height={15} rx={4.5} fill={outline} />
+        </>
+      )}
+      <Rect x={4.5} y={10.5} width={15} height={11} rx={2.5} fill={iconColor} />
+      <Path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" stroke={iconColor} strokeWidth={2.4} />
+    </Svg>
+  );
+}
+
+// 인증 안내 카드의 선 자물쇠
+export function LockOutlineIcon({ size = 24, color: iconColor = color.textMuted }: IconProps) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={iconColor}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <Rect x={5} y={11} width={14} height={10} rx={2} />
+      <Path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      <Path d="M12 15v2" />
+    </Svg>
+  );
+}
+
+// 잠긴 스크랩 버튼. 북마크 가운데에 작은 자물쇠가 있어요
+export function LockedBookmarkIcon({ size = 20, color: iconColor = color.textMuted }: IconProps) {
+  return (
+    <View style={lockedBookmarkStyles.wrap}>
+      <BookmarkIcon size={size} color={iconColor} />
+      <View style={lockedBookmarkStyles.lock}>
+        <LockIcon size={size * 0.45} color={iconColor} />
+      </View>
+    </View>
+  );
+}
+
+const lockedBookmarkStyles = StyleSheet.create({
+  wrap: { alignItems: 'center', justifyContent: 'center' },
+  lock: { position: 'absolute', top: '20%' },
+});
+
 export function ChevronIcon({
   size = 12,
   color: iconColor = color.ink,

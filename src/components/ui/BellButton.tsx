@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -10,12 +10,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
+import { LockIcon } from '@/components/icons';
 import { color, useMotion } from '@/theme';
 
 import { Press } from './Press';
 
 export type BellButtonProps = {
   unread?: boolean;
+  locked?: boolean; // 학생 인증 전이면 자물쇠를 붙여요
   onPress: () => void;
   size?: number;
   tint?: string;
@@ -41,13 +43,15 @@ const CLAP = [
 const easeOut = Easing.out(Easing.quad);
 
 export function BellButton({
-  unread = false,
+  unread: hasUnread = false,
+  locked = false,
   onPress,
   size = 24,
   tint = color.ink,
   style,
 }: BellButtonProps) {
   const { reduced } = useMotion();
+  const unread = hasUnread && !locked;
   const rotate = useSharedValue(0);
   const clapperX = useSharedValue(0);
   const dotScale = useSharedValue(unread ? 1 : 0);
@@ -107,7 +111,9 @@ export function BellButton({
     <Press
       onPress={ring}
       accessibilityRole="button"
-      accessibilityLabel={unread ? '알림, 안 읽은 알림 있음' : '알림'}
+      accessibilityLabel={
+        locked ? '알림, 학생 인증 필요' : unread ? '알림, 안 읽은 알림 있음' : '알림'
+      }
       scaleOnPress={false}
       style={[{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, style]}
     >
@@ -154,6 +160,11 @@ export function BellButton({
           dotStyle,
         ]}
       />
+      {locked && (
+        <View pointerEvents="none" style={{ position: 'absolute', right: 7, bottom: 8 }}>
+          <LockIcon size={13} outline={color.surface} />
+        </View>
+      )}
     </Press>
   );
 }

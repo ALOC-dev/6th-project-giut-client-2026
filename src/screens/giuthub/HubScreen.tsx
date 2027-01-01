@@ -1,12 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
-import { XCircleIcon } from 'phosphor-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
-  Platform,
-  TextInput,
   View,
   type AccessibilityActionEvent,
   type AccessibilityActionInfo,
@@ -22,13 +17,12 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { SearchIcon } from '@/components/icons';
-import { ErrorView, Press, Text, Toast, type ToastProps } from '@/components/ui';
-import { color, shadow, space } from '@/theme';
+import { ErrorView, Toast, type ToastProps } from '@/components/ui';
+import { color, space } from '@/theme';
 
-import { HubFilterButton } from './filter/HubFilterButton';
 import { HubFilterSheet } from './filter/HubFilterSheet';
 import { styles } from './HubScreen.styles';
+import { HubHeader } from './HubHeader';
 import { HubEmpty } from './HubEmpty';
 import { HubLoading } from './HubLoading';
 import { CardEnter, PersonCard } from './PersonCard';
@@ -54,7 +48,6 @@ type HubScreenProps = {
 };
 
 const SEARCH_DEBOUNCE_MS = 300;
-const SEARCH_MAX_LENGTH = 100;
 const PULL_GUIDE_STORAGE_KEY = '@giut/hub/pull-refresh-guide:v2';
 const REFRESH_ACCESSIBILITY_ACTIONS: readonly AccessibilityActionInfo[] = [
   { name: 'refresh', label: '새로고침' },
@@ -273,96 +266,6 @@ export function HubScreen({
       />
 
       {toast && <Toast {...toast} />}
-    </View>
-  );
-}
-
-type HubHeaderProps = {
-  compact: boolean;
-  query: string;
-  onChangeQuery: (query: string) => void;
-  onClearQuery: () => void;
-  searching: boolean;
-  filterCount: number;
-  onOpenFilter: () => void;
-  topInset: number;
-  onLayout: (event: LayoutChangeEvent) => void;
-};
-
-function HubHeader({
-  compact,
-  query,
-  onChangeQuery,
-  onClearQuery,
-  searching,
-  filterCount,
-  onOpenFilter,
-  topInset,
-  onLayout,
-}: HubHeaderProps) {
-  const supportsLiquidGlass = Platform.OS === 'ios' && isGlassEffectAPIAvailable();
-
-  return (
-    <View onLayout={onLayout} style={[styles.header, { paddingTop: topInset }]}>
-      {!compact ? (
-        <View style={styles.titleRow}>
-          <Text variant="displayNumber" color="brand">
-            기웃허브
-          </Text>
-          <Image
-            source={require('../../../assets/images/giut-symbol.png')}
-            resizeMode="contain"
-            accessible={false}
-            style={styles.titleIcon}
-          />
-        </View>
-      ) : null}
-
-      <View style={styles.controls}>
-        <View style={[styles.search, shadow.card]}>
-          {supportsLiquidGlass ? (
-            <GlassView
-              colorScheme="light"
-              glassEffectStyle="regular"
-              tintColor={color.surfaceGlassTint}
-              pointerEvents="none"
-              style={styles.searchGlass}
-            />
-          ) : (
-            <View pointerEvents="none" style={[styles.searchGlass, styles.searchFallback]} />
-          )}
-          <View pointerEvents="none" style={styles.searchHighlight} />
-          <View style={styles.searchContent}>
-            {searching ? (
-              <ActivityIndicator
-                size="small"
-                color={color.textMuted}
-                accessibilityLabel="검색 중"
-                style={styles.searchIcon}
-              />
-            ) : (
-              <SearchIcon />
-            )}
-            <TextInput
-              value={query}
-              onChangeText={onChangeQuery}
-              placeholder="이름, 학과, 기술 스택으로 찾기"
-              placeholderTextColor={color.textFaint}
-              accessibilityLabel="기웃허브 사람 검색"
-              returnKeyType="search"
-              maxLength={SEARCH_MAX_LENGTH}
-              style={styles.searchInput}
-            />
-            {query.length > 0 ? (
-              <Press onPress={onClearQuery} touchSize={20} accessibilityLabel="검색어 지우기">
-                <XCircleIcon size={20} weight="fill" color={color.textFaint} />
-              </Press>
-            ) : null}
-          </View>
-        </View>
-
-        <HubFilterButton count={filterCount} onPress={onOpenFilter} />
-      </View>
     </View>
   );
 }

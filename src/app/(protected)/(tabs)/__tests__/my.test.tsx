@@ -1,11 +1,17 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MyPageRoute from '../my';
 
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
+let mockLocked = false;
+jest.mock('@/verification', () => ({
+  VerifiedTab: ({ header, children }: { header: ReactNode; children: ReactNode }) =>
+    mockLocked ? header : children,
+}));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 const summary = {
@@ -199,5 +205,17 @@ describe('MyPageRoute menu', () => {
     await fireEvent.press(getByRole('button', { name: '메뉴' }));
 
     expect(router.push).toHaveBeenCalledWith('/settings');
+  });
+
+  it('still opens the settings before verification, without loading my page', async () => {
+    mockLocked = true;
+    mockUseMyTeamScraps.mockClear();
+    const { getByRole } = await renderRoute();
+    mockLocked = false;
+
+    await fireEvent.press(getByRole('button', { name: '메뉴' }));
+
+    expect(router.push).toHaveBeenCalledWith('/settings');
+    expect(mockUseMyTeamScraps).not.toHaveBeenCalled();
   });
 });

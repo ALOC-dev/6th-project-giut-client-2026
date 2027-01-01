@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Contest } from '@/screens/contests/contest';
@@ -11,6 +12,13 @@ jest.mock('@/push', () => ({
 }));
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
+let mockLocked = false;
+const mockShowVerifyRequired = jest.fn();
+jest.mock('@/verification', () => ({
+  useVerificationStatus: () => (mockLocked ? 'locked' : 'open'),
+  showVerifyRequired: () => mockShowVerifyRequired(),
+  VerifyLockCard: () => null,
+}));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('@/auth', () => ({ clearAuthTokens: jest.fn() }));
 jest.mock('@/screens/notification', () => ({ useHasUnreadNotification: () => false }));
@@ -27,6 +35,7 @@ const options = [
 let mockInterests: { selectedTagIds: number[] } | undefined;
 const mockSave = jest.fn();
 
+const mockEnabled = { recommended: true, interests: true };
 const mockToggleScrap = jest.fn();
 let mockOnScrapFail: (scrapped: boolean) => void = () => {};
 
@@ -38,7 +47,10 @@ const mockRecommended = {
 
 jest.mock('@/api', () => ({
   useClosingSoonPreview: () => ({ data: { contests: [] }, isError: false, refetch: jest.fn() }),
-  useRecommendedCompetitions: () => mockRecommended,
+  useRecommendedCompetitions: (options: { enabled: boolean }) => {
+    mockEnabled.recommended = options.enabled;
+    return mockRecommended;
+  },
   useToggleRecommendedScrap: (onFail: (scrapped: boolean) => void) => {
     mockOnScrapFail = onFail;
     return mockToggleScrap;
@@ -46,10 +58,13 @@ jest.mock('@/api', () => ({
 }));
 jest.mock('@/api/profile', () => ({
   useMyProfile: () => ({ data: undefined, refetch: jest.fn() }),
-  useMyInterests: () => ({
-    data: mockInterests && { maxCount: 3, options, ...mockInterests },
-    refetch: jest.fn(),
-  }),
+  useMyInterests: (queryOptions: { enabled: boolean }) => {
+    mockEnabled.interests = queryOptions.enabled;
+    return {
+      data: mockInterests && { maxCount: 3, options, ...mockInterests },
+      refetch: jest.fn(),
+    };
+  },
   useUpdateMyInterests: () => ({ mutate: mockSave, isPending: false }),
 }));
 
@@ -82,6 +97,26 @@ const renderRoute = () =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockLocked = false;
+});
+
+describe('HomeRoute before student verification', () => {
+  it('hides the recommendations, and asks for verification from the bell and more buttons', async () => {
+    mockLocked = true;
+    mockInterests = { selectedTagIds: [] };
+    mockRecommended.data = { pages: [{ contests: [contestOf(1)], scrappedIds: [] }] };
+    const { getByRole, queryByText } = await renderRoute();
+
+    expect(mockEnabled).toEqual({ recommended: false, interests: false });
+    expect(queryByText('추천 공모전 1')).toBeNull();
+    expect(queryByText('관심 분야만 골라두면')).toBeNull();
+    await fireEvent.press(getByRole('button', { name: '알림, 학생 인증 필요' }));
+    await fireEvent.press(getByRole('button', { name: '추천 공모전 더보기, 학생 인증 필요' }));
+
+    expect(mockShowVerifyRequired).toHaveBeenCalledTimes(2);
+    expect(router.push).not.toHaveBeenCalled();
+    mockRecommended.data = undefined;
+  });
 });
 
 describe('HomeRoute interest banner', () => {

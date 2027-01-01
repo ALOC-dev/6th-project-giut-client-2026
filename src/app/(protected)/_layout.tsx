@@ -6,6 +6,7 @@ import { addAuthExpiredHandler } from '@/api/client';
 import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
 import { InAppNotificationHost, usePushNotifications } from '@/push';
 import { color, layout, radius, space, text } from '@/theme';
+import { VerifyRequiredHost } from '@/verification';
 
 // 링크로 팀 상세 같은 화면에 바로 들어와도 맨 아래에 탭 화면을 깔아요
 // 없으면 dismissTo('/team')나 dismiss(2)가 내려갈 곳을 못 찾아, 닫았어야 할 화면이 뒤로 가기에 남아요
@@ -138,6 +139,7 @@ export default function ProtectedLayout() {
       </Stack>
       {/* 앱을 보는 중에 온 푸시를 화면 위에 카드로 띄워요 */}
       <InAppNotificationHost />
+      <VerifyRequiredHost />
     </>
   );
 }

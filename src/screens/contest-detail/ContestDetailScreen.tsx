@@ -1,3 +1,4 @@
+import { LockKeyIcon } from 'phosphor-react-native';
 import { useEffect, useRef, useState } from 'react';
 import {
   ScrollView,
@@ -16,6 +17,7 @@ import type { ContestDetailView } from '@/screens/contests/contestDetail';
 import type { Team } from '@/screens/teams';
 import { color, space } from '@/theme';
 import { openExternalUrl } from '@/utils/link';
+import { openStudentVerify, showVerifyRequired } from '@/verification';
 
 import { ContestBottomCTA } from './ContestBottomCTA';
 import { ContestDescription } from './ContestDescription';
@@ -44,6 +46,7 @@ type ContestDetailScreenProps = {
   onToggleBookmark: () => void;
   onCreateTeam: () => void;
   onPressAllTeams: () => void; // 모집 중인 팀 전체보기
+  verificationLocked?: boolean; // 학생 인증 전이면 스크랩과 팀 기능을 잠가요
 };
 
 // 공모전 상세 화면 (데이터는 라우트 파일 app/contest/[id].tsx에서 받아와요)
@@ -61,6 +64,7 @@ export function ContestDetailScreen({
   onToggleBookmark,
   onCreateTeam,
   onPressAllTeams,
+  verificationLocked = false,
 }: ContestDetailScreenProps) {
   const [tab, setTab] = useState<DetailTab>('detail');
 
@@ -93,6 +97,10 @@ export function ContestDetailScreen({
       : panelY.current + teamsY.current - tabBarHeight.current;
 
   const handlePressTab = (key: DetailTab) => {
+    if (verificationLocked) {
+      if (key === 'teams') showVerifyRequired();
+      return;
+    }
     setTab(key);
 
     // 위치를 재기 전이면 이동하지 않아요
@@ -136,8 +144,9 @@ export function ContestDetailScreen({
     <View style={S.screen}>
       <DetailHeader
         bookmarked={bookmarked}
+        bookmarkLocked={verificationLocked}
         bookmarkCount={scrapCount}
-        onPressBookmark={onToggleBookmark}
+        onPressBookmark={verificationLocked ? showVerifyRequired : onToggleBookmark}
         onPressShare={handleShare}
       />
 
@@ -145,7 +154,7 @@ export function ContestDetailScreen({
         ref={scrollRef}
         contentContainerStyle={S.content}
         stickyHeaderIndices={isTeamable ? [1] : undefined}
-        onScroll={isTeamable ? handleScroll : undefined}
+        onScroll={isTeamable && !verificationLocked ? handleScroll : undefined}
         scrollEventThrottle={16}
         onScrollBeginDrag={endJump}
         onMomentumScrollEnd={endJump}
@@ -162,9 +171,11 @@ export function ContestDetailScreen({
           <FolderTabBar<DetailTab>
             tabs={[
               { key: 'detail', label: '상세 내용' },
-              { key: 'teams', label: '모집 중인 팀', count: teamCount },
+              verificationLocked
+                ? { key: 'teams', label: '모집 중인 팀', locked: true }
+                : { key: 'teams', label: '모집 중인 팀', count: teamCount },
             ]}
-            value={tab}
+            value={verificationLocked ? 'detail' : tab}
             onChange={handlePressTab}
             onLayout={(e) => {
               tabBarHeight.current = e.nativeEvent.layout.height;
@@ -174,7 +185,7 @@ export function ContestDetailScreen({
 
         {isTeamable ? (
           <ContestDetailPanel
-            joinLeftTab={tab === 'detail'}
+            joinLeftTab={verificationLocked || tab === 'detail'}
             onLayout={(e) => {
               panelY.current = e.nativeEvent.layout.y;
             }}
@@ -185,31 +196,33 @@ export function ContestDetailScreen({
                 sourceName={contest.sourceName}
               />
             </ContestDetailSection>
-            <ContestDetailSection
-              title="모집 중인 팀"
-              count={teamCount}
-              onPressMore={teams.length > 0 ? onPressAllTeams : undefined}
-              onLayout={(e) => {
-                teamsY.current = e.nativeEvent.layout.y;
-              }}
-            >
-              {teamsStatus === 'loading' ? (
-                <LoadingView variant="section" accessibilityLabel="모집 중인 팀 불러오는 중" />
-              ) : teamsStatus === 'error' ? (
-                <ErrorView
-                  variant="section"
-                  title="모집 중인 팀을 불러오지 못했어요"
-                  onRetry={onRetryTeams}
-                  retryAccessibilityLabel="모집 중인 팀 다시 불러오기"
-                />
-              ) : (
-                <RecruitingTeamList
-                  teams={teams}
-                  onToggleBookmark={onToggleTeamBookmark}
-                  onApplyOwnTeam={onApplyOwnTeam}
-                />
-              )}
-            </ContestDetailSection>
+            {!verificationLocked && (
+              <ContestDetailSection
+                title="모집 중인 팀"
+                count={teamCount}
+                onPressMore={teams.length > 0 ? onPressAllTeams : undefined}
+                onLayout={(e) => {
+                  teamsY.current = e.nativeEvent.layout.y;
+                }}
+              >
+                {teamsStatus === 'loading' ? (
+                  <LoadingView variant="section" accessibilityLabel="모집 중인 팀 불러오는 중" />
+                ) : teamsStatus === 'error' ? (
+                  <ErrorView
+                    variant="section"
+                    title="모집 중인 팀을 불러오지 못했어요"
+                    onRetry={onRetryTeams}
+                    retryAccessibilityLabel="모집 중인 팀 다시 불러오기"
+                  />
+                ) : (
+                  <RecruitingTeamList
+                    teams={teams}
+                    onToggleBookmark={onToggleTeamBookmark}
+                    onApplyOwnTeam={onApplyOwnTeam}
+                  />
+                )}
+              </ContestDetailSection>
+            )}
           </ContestDetailPanel>
         ) : (
           <ContestDetailPanel title="상세 내용">
@@ -218,7 +231,13 @@ export function ContestDetailScreen({
         )}
       </ScrollView>
 
-      {isTeamable ? (
+      {isTeamable && verificationLocked ? (
+        <ContestBottomCTA
+          label="학생 인증하고 팀 구성하기"
+          left={<LockKeyIcon size={18} color={color.surface} weight="bold" />}
+          onPress={openStudentVerify}
+        />
+      ) : isTeamable ? (
         <ContestBottomCTA label="팀 구성하기" onPress={onCreateTeam} />
       ) : (
         <ContestBottomCTA

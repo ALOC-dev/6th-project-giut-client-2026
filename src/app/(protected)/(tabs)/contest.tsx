@@ -23,6 +23,7 @@ import {
 } from '@/screens/contests/contest';
 import { useHasUnreadNotification } from '@/screens/notification';
 import { normalizeKeyword } from '@/screens/search/recentSearches';
+import { showVerifyRequired, useVerificationLock } from '@/verification';
 
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
 
@@ -32,6 +33,7 @@ const toActivityType = (value?: string): ActivityType | null =>
 const toKeyword = (value?: string) => normalizeKeyword(value ?? '') || null;
 
 export default function ContestListRoute() {
+  const locked = useVerificationLock();
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [contests, setContests] = useState<Contest[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -393,6 +395,7 @@ export default function ContestListRoute() {
       activityRequest={activityRequest}
       keyword={keyword}
       savedIds={bookmarkedIds}
+      verificationLocked={locked}
       toast={toastProps}
       onRefresh={refresh}
       onLoadMore={loadMore}
@@ -405,9 +408,9 @@ export default function ContestListRoute() {
       onSortChange={changeSort}
       onPressHome={openHome}
       onPressSearch={openSearch}
-      onPressNotification={openNotifications}
+      onPressNotification={locked ? showVerifyRequired : openNotifications}
       hasUnreadNotification={hasUnreadNotification}
-      onToggleSave={toggleBookmark}
+      onToggleSave={locked ? showVerifyRequired : toggleBookmark}
       onPressContest={openContest}
     />
   );
