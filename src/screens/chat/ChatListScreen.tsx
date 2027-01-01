@@ -25,6 +25,7 @@ export type OpenedRoom = {
   id: string;
   name: string;
   field: ChatRoom['field'];
+  userId?: number;
 };
 
 type Props = {
@@ -185,6 +186,7 @@ export default function ChatListScreen({
                 id: room.id,
                 name: room.name,
                 field: room.field,
+                userId: room.userId,
               });
             }}
             onLongPress={() => openMenu(room.id)}
@@ -379,7 +381,7 @@ function RoomRow({
             paddingHorizontal: space[5],
           }}
         >
-          <ChatAvatar size={52} field={r.field} />
+          <ChatAvatar size={52} field={r.field} imageUrl={r.imageUrl} />
           <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
               <Text

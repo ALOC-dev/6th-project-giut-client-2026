@@ -47,6 +47,7 @@ import type { ChatLoadStatus } from './useChatRooms';
 type Props = {
   partner?: string;
   partnerField?: ChatField;
+  partnerImageUrl?: string | null;
   accent?: string;
   messages: ChatMessage[];
   status?: ChatLoadStatus;
@@ -80,6 +81,7 @@ const MAINTAIN_VISIBLE_CONTENT_POSITION = { minIndexForVisible: 0 };
 export default function ChatRoomScreen({
   partner = '',
   partnerField = '기획',
+  partnerImageUrl,
   accent = C.brand,
   messages,
   status = 'ready',
@@ -236,12 +238,13 @@ export default function ChatRoomScreen({
           isFresh={item.m.id === fresh}
           partner={partner}
           partnerField={partnerField}
+          partnerImageUrl={partnerImageUrl}
           accent={accent}
           swapped={item.m.id === swapped}
           onOpenMenu={openMsgMenu}
         />
       ),
-    [accent, fresh, openMsgMenu, partner, partnerField, swapped],
+    [accent, fresh, openMsgMenu, partner, partnerField, partnerImageUrl, swapped],
   );
 
   return (
@@ -274,7 +277,7 @@ export default function ChatRoomScreen({
         >
           <ChevronIcon size={24} dir="left" />
         </Pressable>
-        <ChatAvatar size={40} field={partnerField} />
+        <ChatAvatar size={40} field={partnerField} imageUrl={partnerImageUrl} />
         <View
           style={{
             flex: 1,
@@ -538,6 +541,7 @@ type ChatMessageRowProps = {
   isFresh: boolean;
   partner: string;
   partnerField: ChatField;
+  partnerImageUrl?: string | null;
   accent: string;
   swapped: boolean;
   onOpenMenu: (id: string) => void;
@@ -550,6 +554,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   isFresh,
   partner,
   partnerField,
+  partnerImageUrl,
   accent,
   swapped,
   onOpenMenu,
@@ -590,7 +595,11 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
           marginTop,
         }}
       >
-        {first ? <ChatAvatar size={36} field={partnerField} /> : <View style={{ width: 36 }} />}
+        {first ? (
+          <ChatAvatar size={36} field={partnerField} imageUrl={partnerImageUrl} />
+        ) : (
+          <View style={{ width: 36 }} />
+        )}
         <View style={{ flex: 1, minWidth: 0, gap: space[1] }}>
           {first && (
             <Text

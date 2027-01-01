@@ -15,6 +15,7 @@ export default function ChatScreen() {
         id: room.id,
         name: room.name,
         field: room.field,
+        ...(room.userId !== undefined && { userId: String(room.userId) }),
       },
     });
   };

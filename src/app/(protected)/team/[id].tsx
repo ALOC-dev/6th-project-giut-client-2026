@@ -222,6 +222,7 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
         pathname: '/chat/[id]',
         params: {
           id: String(room.chatRoomId),
+          userId: String(detail.data.leaderUserId),
           ...(leader && { name: leader.name, field: toChatField(leader.role) }),
         },
       });

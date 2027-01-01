@@ -33,6 +33,9 @@ export async function toChatRoom(
     id: String(dto.chatRoomId),
     name: partner?.name ?? previous?.name ?? fallbackName,
     field: partner?.field ?? previous?.field ?? DEFAULT_CHAT_FIELD,
+    // 이번에 프로필을 못 받았으면 전에 보이던 사진을 그대로 둬요
+    imageUrl: partner ? partner.imageUrl : previous?.imageUrl,
+    userId: dto.targetUserId ?? undefined,
     last: latest ? toMessagePreview(latest.message) : (previous?.last ?? ''),
     at: latest
       ? parseChatTime(latest.message?.createdAt ?? dto.createdAt)
