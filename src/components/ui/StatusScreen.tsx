@@ -8,6 +8,9 @@ import { color, layout, space } from '@/theme';
 
 import { Press } from './Press';
 
+const ICON_SIZE = 24; // 상세 화면 헤더, 입력 화면의 나가기 아이콘과 같은 크기
+const TEAM_CREATE_ICON_SIZE = 22;
+
 // 다 불러온 뒤 나오는 화면의 나가기 버튼과 같은 모양, 같은 자리를 골라요
 // - closeRight: 오른쪽 위 X (프로필 편집, 포트폴리오). 기본
 // - closeLeft: 왼쪽 위 X (프로필 만들기)
@@ -26,14 +29,18 @@ export type StatusScreenProps = {
 export function StatusScreen({ onClose, button = 'closeRight', children }: StatusScreenProps) {
   const insets = useSafeAreaInsets();
   const back = button === 'caretLeft' || button === 'backLeft';
-  // 팀 만들기는 버튼이 4 더 아래에 있어요
-  const top = insets.top + (button === 'backLeft' ? space[1] : 0);
+  const teamCreate = button === 'backLeft';
 
   return (
     <View style={S.screen}>
       {/* 안내가 화면 한가운데에 그대로 있게 위에 겹쳐 띄워요 */}
       <View
-        style={[S.topBar, button === 'closeRight' && S.right, { top }]}
+        style={[
+          S.topBar,
+          button === 'closeRight' && S.right,
+          teamCreate && S.teamCreateBar,
+          { top: insets.top },
+        ]}
         pointerEvents="box-none"
       >
         <Press
@@ -42,12 +49,12 @@ export function StatusScreen({ onClose, button = 'closeRight', children }: Statu
           accessibilityLabel={back ? '뒤로 가기' : '닫기'}
           style={S.closeButton}
         >
-          {button === 'backLeft' ? (
-            <ChevronIcon dir="left" size={22} />
+          {teamCreate ? (
+            <ChevronIcon dir="left" size={TEAM_CREATE_ICON_SIZE} />
           ) : button === 'caretLeft' ? (
-            <CaretLeftIcon size={24} color={color.ink} />
+            <CaretLeftIcon size={ICON_SIZE} color={color.ink} />
           ) : (
-            <XIcon size={24} color={color.ink} />
+            <XIcon size={ICON_SIZE} color={color.ink} />
           )}
         </Press>
       </View>
@@ -66,10 +73,15 @@ const S = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 1,
-    height: 52,
+    height: layout.appHeaderHeight,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: space[2],
+  },
+  // 팀 만들기 화면의 헤더(TeamCreateScreen의 header, topBar)와 같은 값이에요
+  teamCreateBar: {
+    marginTop: space[2],
+    height: layout.minimumTouchTargetSize,
   },
   right: {
     justifyContent: 'flex-end',

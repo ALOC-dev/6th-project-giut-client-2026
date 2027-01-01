@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedBookmarkIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
-import { color, space } from '@/theme';
+import { color, layout, space } from '@/theme';
 
 type DetailHeaderProps = {
   title?: string;
@@ -141,7 +141,7 @@ export function DetailHeader({
 }
 
 // 헤더 막대 높이 (안전 영역 제외). 헤더 아래에 붙여 띄우는 메뉴도 이 값을 써요
-export const DETAIL_HEADER_HEIGHT = 52;
+export const DETAIL_HEADER_HEIGHT = layout.appHeaderHeight;
 const ICON_BUTTON_SIZE = 44;
 
 const S = StyleSheet.create({

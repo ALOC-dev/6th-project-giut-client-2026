@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getImageUploadErrorText } from '@/api/upload';
 import { Button, Press, SegmentedControl, Text } from '@/components/ui';
 import type { Profile, ProfileTag } from '@/screens/mypage';
-import { color, shadow, space } from '@/theme';
+import { color, layout, shadow, space } from '@/theme';
 
 import { ActivityStatusField } from './ActivityStatusField';
 import { confirmLeave } from './confirmLeave';
@@ -304,7 +304,7 @@ const S = StyleSheet.create({
     flex: 1,
   },
   topBar: {
-    height: 52,
+    height: layout.appHeaderHeight,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',

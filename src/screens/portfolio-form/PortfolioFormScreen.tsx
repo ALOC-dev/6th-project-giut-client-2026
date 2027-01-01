@@ -24,7 +24,7 @@ import { FormField } from '@/screens/profile-edit/FormField';
 import { RoleField } from '@/screens/profile-edit/RoleField';
 import { MAX_DETAIL_ROLES, type RoleOptions } from '@/screens/profile-edit/roles';
 import { SkillField } from '@/screens/profile-edit/SkillField';
-import { color, shadow, space } from '@/theme';
+import { color, layout, shadow, space } from '@/theme';
 
 import { confirmDelete } from './confirmDelete';
 import { CountedTextInput } from './CountedTextInput';
@@ -428,7 +428,7 @@ const S = StyleSheet.create({
     flex: 1,
   },
   topBar: {
-    height: 52,
+    height: layout.appHeaderHeight,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
