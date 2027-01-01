@@ -44,7 +44,7 @@ export function DetailHeader({
 
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: color[background] }}>
-      <View style={S.bar}>
+      <View style={[S.bar, bookmarkCount !== undefined && S.barWithCount]}>
         {/* 제목은 버튼 개수와 상관없이 항상 가운데 */}
         {title && (
           <View style={S.titleWrap} pointerEvents="none">
@@ -76,7 +76,14 @@ export function DetailHeader({
             >
               <AnimatedBookmarkIcon saved={bookmarked} size={24} idleColor={color.ink} />
               {bookmarkCount !== undefined && (
-                <Text variant="micro" color="textMuted" numberOfLines={1} style={S.count}>
+                // 기기 글자 크기를 키워도 헤더 밖으로 나가지 않게 크기를 고정해요. 수는 버튼 라벨로도 읽어줘요
+                <Text
+                  variant="micro"
+                  color="textMuted"
+                  numberOfLines={1}
+                  allowFontScaling={false}
+                  style={S.count}
+                >
                   {bookmarkCount.toLocaleString()}
                 </Text>
               )}
@@ -145,6 +152,11 @@ const S = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: space[2],
   },
+  // 수가 막대 바닥에 닿지 않게 아래만 늘려요. 아이콘 위치는 그대로예요
+  barWithCount: {
+    height: DETAIL_HEADER_HEIGHT + space[1],
+    paddingBottom: space[1],
+  },
   titleWrap: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -161,10 +173,11 @@ const S = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // 아이콘은 옆 공유 아이콘과 같은 높이에 그대로 두고, 그 바로 아래에 붙여요
+  // 아이콘은 옆 공유 아이콘과 같은 높이에 그대로 두고, 그 아래로 조금 띄워요
+  // 버튼(44)보다 4 내려와서 원래 막대 높이(52)에 딱 닿아요. 그래서 barWithCount로 아래를 띄워요
   count: {
     position: 'absolute',
-    top: (ICON_BUTTON_SIZE + 24) / 2,
+    top: (ICON_BUTTON_SIZE + 24) / 2 + space[0.5],
     left: 0,
     right: 0,
     textAlign: 'center',
