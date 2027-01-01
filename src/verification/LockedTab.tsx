@@ -8,7 +8,7 @@ import { color, layout, space } from '@/theme';
 import { VerifyLockCard } from './VerifyLockCard';
 
 // 기웃허브 탭의 실제 제목에 있는 로고와 같은 크기
-const SYMBOL_SIZE = { width: 27, height: 24 };
+const SYMBOL_SIZE = { width: 30, height: 26 };
 
 type LockedTabKey = 'team' | 'hub' | 'chat' | 'my';
 
@@ -62,7 +62,7 @@ export function LockedHubTitle() {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: insets.top }}>
-      <View style={S.titleBar}>
+      <View style={[S.titleBar, S.hubTitleBar]}>
         <Text variant="displayNumber" color="brand" accessibilityRole="header">
           기웃허브
         </Text>
@@ -89,5 +89,7 @@ const S = StyleSheet.create({
     gap: space[1.5],
     paddingHorizontal: space[5],
   },
+  // 기웃허브 탭의 실제 제목 줄과 같은 높이와 여백
+  hubTitleBar: { height: 50, gap: space[2], paddingHorizontal: space[4] },
   symbol: SYMBOL_SIZE,
 });
