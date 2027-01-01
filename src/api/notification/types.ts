@@ -13,7 +13,7 @@ export type NotificationResponse = {
 };
 
 // 팀 초대(TEAM_INVITED)와 팀 지원 접수(TEAM_APPLICATION_RECEIVED) 알림의 payload.status
-// 그 제안이나 지원이 지금 어떻게 됐는지예요. 푸시로 온 알림에는 없어요
+// 그 제안이나 지원이 지금 어떻게 됐는지예요. 푸시로 온 알림에는 없고, 없으면 대기 중으로 봐요
 export type TeamRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
 
 // 알림 목록 한 페이지 (최신순 커서 방식)

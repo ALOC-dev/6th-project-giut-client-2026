@@ -85,7 +85,7 @@ describe('NotificationItem', () => {
     ]);
   });
 
-  it('hides the buttons for kinds without them and when the server gave no status', async () => {
+  it('hides the buttons for kinds without them, and keeps them when the status is missing', async () => {
     const { queryByRole, rerender } = await render(
       <NotificationItem
         notification={notification({ type: 'TEAM_APPLICATION_ACCEPTED' })}
@@ -102,7 +102,7 @@ describe('NotificationItem', () => {
         onRespond={jest.fn()}
       />,
     );
-    expect(queryByRole('button', { name: '수락하기' })).toBeNull();
+    expect(queryByRole('button', { name: '수락하기' })).toBeTruthy();
   });
 
   it.each([

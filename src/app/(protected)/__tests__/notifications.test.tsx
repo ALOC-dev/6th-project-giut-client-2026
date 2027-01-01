@@ -316,6 +316,34 @@ describe('NotificationsRoute', () => {
       await waitFor(() => expect(mockGetNotifications).toHaveBeenCalledTimes(2));
     });
 
+    it('refreshes the list without waiting for a slow read request', async () => {
+      mockAcceptInvitation.mockRejectedValue(conflict());
+      mockRead.mockReturnValue(new Promise(() => {}));
+      const { findAllByRole, getAllByRole, findByText } = await renderRoute();
+      const buttons = await findAllByRole('button', { name: '수락하기' });
+      const handled = { ...INVITED, payload: { ...INVITED.payload, status: 'CANCELED' } };
+      mockGetNotifications.mockResolvedValue({ ...PAGE, notifications: [handled, APPLICANT] });
+
+      await fireEvent.press(buttons[INVITED_CARD]);
+
+      expect(await findByText('이미 처리된 요청이에요')).toBeTruthy();
+      expect(getAllByRole('button', { name: '수락하기' })).toHaveLength(1);
+      await waitFor(() => expect(mockRead).toHaveBeenCalledWith(9));
+    });
+
+    it('can be pressed again while the list is still being refreshed', async () => {
+      mockAcceptInvitation.mockRejectedValue(conflict());
+      const { findAllByRole, findByText } = await renderRoute();
+      const accept = (await findAllByRole('button', { name: '수락하기' }))[INVITED_CARD];
+      mockGetNotifications.mockReturnValue(new Promise(() => {}));
+
+      await fireEvent.press(accept);
+      expect(await findByText('이미 처리됐거나 더 이상 처리할 수 없어요.')).toBeTruthy();
+      await fireEvent.press(accept);
+
+      await waitFor(() => expect(mockAcceptInvitation).toHaveBeenCalledTimes(2));
+    });
+
     it('keeps the buttons when answering fails for another reason', async () => {
       mockAcceptInvitation.mockRejectedValue(new Error('network'));
       const { findAllByRole, getAllByRole, findByText } = await renderRoute();

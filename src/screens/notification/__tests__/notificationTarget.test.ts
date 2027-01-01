@@ -111,6 +111,14 @@ describe('getNotificationAction', () => {
 });
 
 describe('getTeamRequestStatus', () => {
+  it.each([undefined, null])('waits for an answer when the status is missing (%s)', (status) => {
+    expect(
+      getTeamRequestStatus(
+        notification({ type: 'TEAM_INVITED', payload: { teamId: 1, invitationId: 2, status } }),
+      ),
+    ).toBe('PENDING');
+  });
+
   it.each(['PENDING', 'APPROVED', 'REJECTED', 'CANCELED'])(
     'reads the server status (%s) of an applicant and an invitation',
     (status) => {
@@ -131,7 +139,6 @@ describe('getTeamRequestStatus', () => {
   );
 
   it.each([
-    ['no status', { type: 'TEAM_INVITED', payload: { teamId: 1, invitationId: 2 } }],
     [
       'a status it does not know',
       { type: 'TEAM_INVITED', payload: { teamId: 1, invitationId: 2, status: 'EXPIRED' } },

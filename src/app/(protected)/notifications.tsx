@@ -41,7 +41,7 @@ export default function NotificationsRoute() {
   const queryClient = useQueryClient();
   const pages = useNotificationPages();
   const unreadCount = useUnreadNotificationCount();
-  const { mutate: readNotification, mutateAsync: readNotificationAsync } = useReadNotification();
+  const { mutate: readNotification } = useReadNotification();
   const { mutate: readAll } = useReadAllNotifications();
   const { mutateAsync: decideApplication } = useDecideApplication();
   const { mutateAsync: decideInvitation } = useDecideInvitation();
@@ -128,9 +128,11 @@ export default function NotificationsRoute() {
       ) {
         showToast('이미 처리됐거나 더 이상 처리할 수 없어요.');
         // 알림 목록을 새로 받아서 지금 상태로 바꿔요 (백엔드 안내대로)
-        // 읽음 처리가 받던 목록을 멈추기 때문에, 읽음 처리를 마친 뒤에 받아요
-        if (!notification.read) await readNotificationAsync(notification.id).catch(() => {});
-        void queryClient.invalidateQueries({ queryKey: notificationKeys.pages() });
+        // 읽음 처리는 받던 목록을 멈추기 때문에 목록을 받은 뒤에 해요. 읽음 요청이 느려도 버튼은 바로 바뀌어요
+        // 둘 다 기다리지 않아서, 그동안 다시 누르면 막히지 않고 안내가 다시 나와요
+        void queryClient
+          .invalidateQueries({ queryKey: notificationKeys.pages() })
+          .finally(() => read(notification));
       } else {
         showToast('처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
       }

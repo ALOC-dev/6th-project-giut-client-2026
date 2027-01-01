@@ -74,9 +74,10 @@ const REQUEST_STATUSES: readonly unknown[] = [
   'CANCELED',
 ] satisfies TeamRequestStatus[];
 
-// 지원이나 제안이 지금 어떻게 됐는지. 답할 수 없는 알림이거나 서버가 상태를 주지 않았으면 null
+// 지원이나 제안이 지금 어떻게 됐는지. 답할 수 없는 알림이거나 모르는 상태면 null
+// 상태가 아예 없으면(푸시로 온 알림 등) 대기 중으로 봐요. 이미 처리된 것이면 답할 때 서버가 409로 알려줘요
 export function getTeamRequestStatus(notification: AppNotification): TeamRequestStatus | null {
-  const { status } = notification.payload;
+  const status = notification.payload.status ?? 'PENDING';
   if (!getNotificationAction(notification) || !REQUEST_STATUSES.includes(status)) return null;
   return status as TeamRequestStatus;
 }
