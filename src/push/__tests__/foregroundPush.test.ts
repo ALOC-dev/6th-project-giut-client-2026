@@ -197,6 +197,30 @@ describe('handleForegroundPush', () => {
 
     expect(getInAppNotice()).not.toBeNull();
   });
+
+  it('keeps the newer card when an older lookup finishes late', async () => {
+    registerInAppNoticeHost();
+    let finishOlder: (page: Awaited<ReturnType<typeof getNotifications>>) => void = () => {};
+    jest
+      .mocked(getNotifications)
+      .mockImplementationOnce(() => new Promise((resolve) => (finishOlder = resolve)))
+      .mockResolvedValueOnce({
+        notifications: [serverNotification({ id: 10, title: '새 알림' })],
+        nextCursor: null,
+        hasNext: false,
+      });
+    const older = { request: { identifier: 'push-old', content: { data: { notificationId: 9 } } } };
+    const newer = {
+      request: { identifier: 'push-new', content: { data: { notificationId: 10 } } },
+    };
+
+    const olderDone = handleForegroundPush(older as unknown as Notifications.Notification);
+    await handleForegroundPush(newer as unknown as Notifications.Notification);
+    finishOlder({ notifications: [serverNotification()], nextCursor: null, hasNext: false });
+    await olderDone;
+
+    expect(getInAppNotice()).toMatchObject({ key: 'push-new', title: '새 알림' });
+  });
 });
 
 describe('openInAppNotice', () => {

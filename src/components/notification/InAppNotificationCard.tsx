@@ -9,6 +9,8 @@ import { color, layout, radius, shadowCompat, space, useMotion } from '@/theme';
 
 // 카드가 떠 있는 시간
 export const IN_APP_NOTIFICATION_MS = 4_000;
+// 스크린리더를 쓸 때는 카드를 찾아 누를 시간이 더 필요해서 길게 띄워요
+export const IN_APP_NOTIFICATION_SCREEN_READER_MS = 12_000;
 // 이만큼 위로 밀거나, 이보다 빠르게 위로 튕기면 닫아요
 const SWIPE_CLOSE_DISTANCE = 24;
 const SWIPE_CLOSE_VELOCITY = -0.3;
@@ -54,6 +56,7 @@ export function InAppNotificationCard({
   const closingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const screenReaderRef = useRef(false);
 
   const clearTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -76,7 +79,10 @@ export function InAppNotificationCard({
 
   const startTimer = () => {
     clearTimer();
-    timerRef.current = setTimeout(() => close(), IN_APP_NOTIFICATION_MS);
+    const time = screenReaderRef.current
+      ? IN_APP_NOTIFICATION_SCREEN_READER_MS
+      : IN_APP_NOTIFICATION_MS;
+    timerRef.current = setTimeout(() => close(), time);
   };
 
   // PanResponder는 한 번만 만들어서, 늘 최신 함수를 부르게 ref로 넘겨요
@@ -125,7 +131,17 @@ export function InAppNotificationCard({
     if (!reduced) y.set(withTiming(0, { duration: duration.d6, easing: easing.out }));
     AccessibilityInfo.announceForAccessibility(`${label}, ${title}`);
     actionsRef.current.startTimer();
+    let active = true;
+    void AccessibilityInfo.isScreenReaderEnabled()
+      .then((enabled) => {
+        // 스크린리더가 켜져 있으면 떠 있는 시간을 다시 길게 잡아요 (밀고 있거나 닫히는 중이면 그대로)
+        if (!active || !enabled) return;
+        screenReaderRef.current = true;
+        if (timerRef.current && !closingRef.current) actionsRef.current.startTimer();
+      })
+      .catch(() => undefined);
     return () => {
+      active = false;
       actionsRef.current.clearTimer();
       if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
     };
@@ -142,11 +158,7 @@ export function InAppNotificationCard({
   };
 
   return (
-    <Animated.View
-      {...pan.panHandlers}
-      accessibilityLiveRegion="polite"
-      style={[S.wrap, { top: topInset + space[1] }, animated]}
-    >
+    <Animated.View {...pan.panHandlers} style={[S.wrap, { top: topInset + space[1] }, animated]}>
       <View style={S.card}>
         <Press
           onPress={handlePress}

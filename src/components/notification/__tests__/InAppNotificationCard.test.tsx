@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { UserPlusIcon } from 'phosphor-react-native';
+import { AccessibilityInfo } from 'react-native';
 
-import { IN_APP_NOTIFICATION_MS, InAppNotificationCard } from '../InAppNotificationCard';
+import {
+  IN_APP_NOTIFICATION_MS,
+  IN_APP_NOTIFICATION_SCREEN_READER_MS,
+  InAppNotificationCard,
+} from '../InAppNotificationCard';
 
 const onPress = jest.fn();
 const onDismiss = jest.fn();
@@ -23,6 +28,7 @@ const renderCard = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -67,6 +73,17 @@ describe('InAppNotificationCard', () => {
     expect(onDismiss).not.toHaveBeenCalled();
 
     await act(async () => jest.advanceTimersByTime(1_000));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays longer when a screen reader is on', async () => {
+    jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(true);
+    await renderCard();
+
+    await act(async () => jest.advanceTimersByTime(IN_APP_NOTIFICATION_MS + 1_000));
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    await act(async () => jest.advanceTimersByTime(IN_APP_NOTIFICATION_SCREEN_READER_MS));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

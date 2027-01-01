@@ -23,6 +23,9 @@ const NOTIFICATIONS_PATH = '/notifications';
 // 앱을 보는 중에는 카드를 띄우지 않는 알림. 급하지 않아서 종 버튼과 알림 센터로만 알려요
 const QUIET_TYPES: readonly string[] = ['COMPETITION_DEADLINE_SOON'];
 
+// 앱을 보는 중에 온 푸시의 순번. 조회가 늦게 끝난 옛 푸시가 새 카드를 덮지 않게 써요
+let latestPush = 0;
+
 /**
  * 푸시에는 알림 종류가 없어서, 그 알림을 목록 첫 페이지에서 찾아요.
  * 못 받거나(느린 인터넷, 오류) 첫 페이지에 없으면 null이에요.
@@ -77,12 +80,16 @@ export function toHrefPath(href: Href | null): string | null {
  * 알림함이나 알림이 가리키는 화면을 보고 있으면 카드는 띄우지 않아요 (이미 보고 있어서요).
  * 스크랩한 공모전 마감처럼 급하지 않은 알림도 카드를 띄우지 않아요.
  * 종류를 못 찾으면(목록을 못 받았을 때) 알 수 없어서 카드를 띄워요.
+ * 연달아 오면 마지막 푸시만 카드로 띄워요.
  */
 export async function handleForegroundPush(notification: Notifications.Notification) {
   const { content, identifier } = notification.request;
   const { notificationId, actionPath } = toPushData(content.data);
+  const order = ++latestPush;
   const found = isInAppNoticeHostActive() ? await findNotification(notificationId) : null;
   void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+  // 조회하는 사이 새 푸시가 왔으면 그 카드에 맡겨요 (옛 알림이 새 카드를 덮지 않게)
+  if (order !== latestPush) return;
   // 그사이 로그아웃했으면 띄우지 않아요
   if (!isInAppNoticeHostActive()) return;
   if (found && QUIET_TYPES.includes(found.type)) return;
