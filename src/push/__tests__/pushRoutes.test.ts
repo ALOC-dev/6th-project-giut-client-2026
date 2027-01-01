@@ -1,7 +1,7 @@
 import { toPushData, toPushHref } from '../pushRoutes';
 
 describe('toPushData', () => {
-  it('reads the notification id and path the server sends', () => {
+  it('reads what the server sends', () => {
     expect(
       toPushData({
         notificationId: 123,
@@ -9,19 +9,33 @@ describe('toPushData', () => {
         actionPath: '/teams/5',
         payload: { teamId: 5 },
       }),
-    ).toEqual({ notificationId: 123, actionPath: '/teams/5' });
+    ).toEqual({
+      notificationId: 123,
+      actionPath: '/teams/5',
+      type: 'TEAM_APPLICATION_RECEIVED',
+      payload: { teamId: 5 },
+    });
     expect(toPushData({ notificationId: '45', actionPath: null })).toEqual({
       notificationId: 45,
       actionPath: null,
+      type: null,
+      payload: null,
     });
   });
 
-  it('ignores missing or odd values', () => {
-    expect(toPushData(undefined)).toEqual({ notificationId: null, actionPath: null });
-    expect(toPushData({ notificationId: 1.5, actionPath: 3 })).toEqual({
-      notificationId: null,
-      actionPath: null,
+  it('reads a payload sent as text', () => {
+    expect(toPushData({ type: 'TEAM_INVITED', payload: '{"teamId":5}' }).payload).toEqual({
+      teamId: 5,
     });
+    expect(toPushData({ payload: 'not json' }).payload).toBeNull();
+  });
+
+  it('ignores missing or odd values', () => {
+    const empty = { notificationId: null, actionPath: null, type: null, payload: null };
+    expect(toPushData(undefined)).toEqual(empty);
+    expect(toPushData({ notificationId: 1.5, actionPath: 3, type: 7, payload: [1] })).toEqual(
+      empty,
+    );
   });
 });
 

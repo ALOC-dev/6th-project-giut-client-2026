@@ -5,7 +5,10 @@ import type { Contest } from '@/screens/contests/contest';
 
 import HomeRoute from '../index';
 
-jest.mock('@/push', () => ({ unregisterForPushNotifications: jest.fn() }));
+jest.mock('@/push', () => ({
+  previewInAppNotice: jest.fn(),
+  unregisterForPushNotifications: jest.fn(),
+}));
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));

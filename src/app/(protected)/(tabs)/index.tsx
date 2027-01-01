@@ -8,7 +8,7 @@ import {
 } from '@/api';
 import { useMyInterests, useMyProfile, useUpdateMyInterests } from '@/api/profile';
 import { clearAuthTokens } from '@/auth';
-import { unregisterForPushNotifications } from '@/push';
+import { previewInAppNotice, unregisterForPushNotifications } from '@/push';
 import type { ActivityType } from '@/screens/contests/contest';
 import { useToast } from '@/components/ui';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
@@ -102,6 +102,7 @@ export default function HomeRoute() {
       guideVisible={guide.visible}
       onFinishGuide={guide.finish}
       onOpenGuide={guide.show}
+      onPreviewInAppNotice={previewInAppNotice}
     />
   );
 }

@@ -62,6 +62,7 @@ type HomeScreenProps = {
   guideVisible?: boolean;
   onFinishGuide?: () => void;
   onOpenGuide?: () => void; // 개발 중 안내를 다시 보는 버튼
+  onPreviewInAppNotice?: () => void; // 개발 중 앱 안 알림 카드를 보는 버튼
 };
 
 export function HomeScreen({
@@ -88,6 +89,7 @@ export function HomeScreen({
   guideVisible = false,
   onFinishGuide,
   onOpenGuide,
+  onPreviewInAppNotice,
 }: HomeScreenProps) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -106,9 +108,19 @@ export function HomeScreen({
           hasUnreadNotification={hasUnreadNotification}
         />
       </View>
-      {/* 개발 중에만 보이는 버튼: 온보딩, 첫 방문 안내 다시 보기 */}
-      {__DEV__ && (onOpenOnboarding || onOpenGuide) && (
+      {/* 개발 중에만 보이는 버튼: 온보딩, 첫 방문 안내 다시 보기, 앱 안 알림 카드 보기 */}
+      {__DEV__ && (onOpenOnboarding || onOpenGuide || onPreviewInAppNotice) && (
         <View style={S.onboardingButtonRow}>
+          {onPreviewInAppNotice && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="앱 안 알림 카드 보기"
+              onPress={onPreviewInAppNotice}
+              style={({ pressed }) => [S.onboardingButton, pressed && S.onboardingButtonPressed]}
+            >
+              <Text style={S.onboardingButtonText}>알림 카드 보기</Text>
+            </Pressable>
+          )}
           {onOpenGuide && (
             <Pressable
               accessibilityRole="button"

@@ -6,7 +6,7 @@ import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 
 import * as ProtectedLayout from '../_layout';
 
-jest.mock('@/push', () => ({ usePushNotifications: jest.fn() }));
+jest.mock('@/push', () => ({ usePushNotifications: jest.fn(), InAppNotificationHost: () => null }));
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 jest.mock('@/auth', () => ({ restoreAuthSession: jest.fn(async () => 'authenticated') }));

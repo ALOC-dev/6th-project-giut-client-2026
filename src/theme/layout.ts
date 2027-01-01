@@ -28,6 +28,9 @@ export const layout = {
   chatIncomingMessageMaxWidth: 236,
   chatMessageMaxWidth: 250,
   chatOfferCardWidth: 252,
+  notificationIconCircleSize: 40,
+  notificationIconSize: 20,
+  notificationCloseIconSize: 16,
 } as const;
 
 export const radius = {
