@@ -15,7 +15,6 @@ export default function ChatScreen() {
         id: room.id,
         name: room.name,
         field: room.field,
-        offer: room.offer ? 'true' : 'false',
       },
     });
   };
@@ -31,7 +30,6 @@ export default function ChatScreen() {
       onOpen={openRoom}
       onLeave={leave}
       onLeft={removeRoom}
-      onBrowse={() => router.navigate('/contest')}
     />
   );
 }

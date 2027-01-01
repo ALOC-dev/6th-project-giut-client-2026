@@ -434,7 +434,7 @@ describe('TeamDetailRoute', () => {
     expect(mockCreateRoom).toHaveBeenCalledWith(1);
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/chat/[id]',
-      params: { id: '5', name: '김민재', field: '개발', offer: 'false' },
+      params: { id: '5', name: '김민재', field: '개발' },
     });
   });
 

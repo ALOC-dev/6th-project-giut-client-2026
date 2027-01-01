@@ -4,7 +4,6 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import {
   ActivityIndicator,
   Animated,
-  Easing,
   FlatList,
   Keyboard,
   Platform,
@@ -20,7 +19,6 @@ import {
   AlertCircleIcon,
   BellIcon,
   BellOffIcon,
-  CheckIcon,
   ChevronIcon,
   CopyIcon,
   DeletedIcon,
@@ -30,20 +28,10 @@ import {
   TrashIcon,
 } from '@/components/icons';
 import { BottomSheet, Toast, useToast } from '@/components/ui';
-import {
-  color as C,
-  duration,
-  easing,
-  layout,
-  radius,
-  role,
-  shadowCompat,
-  space,
-  text,
-} from '@/theme';
+import { color as C, duration, easing, layout, radius, shadowCompat, space, text } from '@/theme';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatConfirmDialog, ChatMenuDivider, ChatMenuRow, ChatSwitch } from './ChatMenu';
-import { bake, useEnter, useReducedMotion, useTween } from './motion';
+import { useEnter, useReducedMotion, useTween } from './motion';
 import {
   chatDayKey,
   formatChatClock,
@@ -52,13 +40,11 @@ import {
   type ChatField,
   type ChatMessage,
 } from './chatModel';
-import { OFFER_CARD } from './mocks';
 import type { ChatLoadStatus } from './useChatRooms';
 
 type Props = {
   partner?: string;
   partnerField?: ChatField;
-  scenario?: '문의' | '제안';
   accent?: string;
   messages: ChatMessage[];
   status?: ChatLoadStatus;
@@ -74,8 +60,6 @@ type Props = {
   onDelete?: (id: string) => Promise<void>;
   onLeave?: () => Promise<void>;
   onMuteChange?: (muted: boolean) => void;
-  onAccept?: () => void;
-  onDecline?: () => void;
   topInset?: number;
   bottomInset?: number;
 };
@@ -94,7 +78,6 @@ const MAINTAIN_VISIBLE_CONTENT_POSITION = { minIndexForVisible: 0 };
 export default function ChatRoomScreen({
   partner = '',
   partnerField = '기획',
-  scenario = '문의',
   accent = C.brand,
   messages,
   status = 'ready',
@@ -110,15 +93,12 @@ export default function ChatRoomScreen({
   onDelete,
   onLeave,
   onMuteChange,
-  onAccept,
-  onDecline,
   topInset = 0,
   bottomInset = 0,
 }: Props) {
   const [fresh, setFresh] = useState('');
   const [swapped, setSwapped] = useState('');
   const [draft, setDraft] = useState('');
-  const [offer, setOffer] = useState<'pending' | 'accepted' | 'declined'>('pending');
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [confirm, setConfirm] = useState<ConfirmKind>(null);
   const pendingConfirm = useRef<ConfirmKind>(null);
@@ -213,16 +193,6 @@ export default function ChatRoomScreen({
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, []);
 
-  const handleAccept = useCallback(() => {
-    setOffer('accepted');
-    onAccept?.();
-  }, [onAccept]);
-
-  const handleDecline = useCallback(() => {
-    setOffer('declined');
-    onDecline?.();
-  }, [onDecline]);
-
   const renderMessage = useCallback<ListRenderItem<MessageRow>>(
     ({ item }) =>
       item.type === 'day' ? (
@@ -236,24 +206,11 @@ export default function ChatRoomScreen({
           partner={partner}
           partnerField={partnerField}
           accent={accent}
-          offer={offer}
           swapped={item.m.id === swapped}
-          onAccept={handleAccept}
-          onDecline={handleDecline}
           onOpenMenu={openMsgMenu}
         />
       ),
-    [
-      accent,
-      fresh,
-      handleAccept,
-      handleDecline,
-      offer,
-      openMsgMenu,
-      partner,
-      partnerField,
-      swapped,
-    ],
+    [accent, fresh, openMsgMenu, partner, partnerField, swapped],
   );
 
   return (
@@ -403,7 +360,7 @@ export default function ChatRoomScreen({
           onSend={send}
           empty={empty}
           accent={accent}
-          placeholder={scenario === '문의' ? '메시지를 입력하세요' : '답장을 입력하세요'}
+          placeholder="메시지를 입력하세요"
           bottomInset={bottomInset}
         />
       </KeyboardStickyView>
@@ -550,10 +507,7 @@ type ChatMessageRowProps = {
   partner: string;
   partnerField: ChatField;
   accent: string;
-  offer: 'pending' | 'accepted' | 'declined';
   swapped: boolean;
-  onAccept: () => void;
-  onDecline: () => void;
   onOpenMenu: (id: string) => void;
 };
 
@@ -565,10 +519,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   partner,
   partnerField,
   accent,
-  offer,
   swapped,
-  onAccept,
-  onDecline,
   onOpenMenu,
 }: ChatMessageRowProps) {
   if (message.who === 'sys') {
@@ -619,14 +570,6 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[1.5] }}>
             {message.deleted ? (
               <DeletedBubble first={first} swap={false} mine={false} />
-            ) : message.kind === 'offer' ? (
-              <OfferCard
-                accent={accent}
-                first={first}
-                state={offer}
-                onAccept={onAccept}
-                onDecline={onDecline}
-              />
             ) : (
               <View
                 style={[
@@ -872,162 +815,6 @@ function DeletedBubble({ first, swap, mine }: { first: boolean; swap: boolean; m
     >
       <DeletedIcon />
       <Text style={[text.body, { color: C.textMuted, fontWeight: '400' }]}>삭제된 메시지예요</Text>
-    </Animated.View>
-  );
-}
-
-function OfferCard({
-  accent,
-  first,
-  state,
-  onAccept,
-  onDecline,
-}: {
-  accent: string;
-  first: boolean;
-  state: 'pending' | 'accepted' | 'declined';
-  onAccept: () => void;
-  onDecline: () => void;
-}) {
-  return (
-    <View
-      style={[
-        bubbleR(false, first),
-        {
-          width: layout.chatOfferCardWidth,
-          backgroundColor: C.surface,
-          overflow: 'hidden',
-          ...shadowCompat.card,
-        },
-      ]}
-    >
-      <View
-        style={{
-          backgroundColor: accent,
-          paddingVertical: space[3.5],
-          paddingHorizontal: space[4],
-          gap: space[1],
-        }}
-      >
-        <Text style={[text.meta, { color: C.surface }]}>팀 합류 제안</Text>
-        <Text style={[text.titleLg, { color: C.surface }]}>{OFFER_CARD.team}</Text>
-      </View>
-      <View
-        style={{
-          paddingTop: space[3.5],
-          paddingHorizontal: space[4],
-          paddingBottom: space[1],
-          gap: space[2.5],
-        }}
-      >
-        <OfferDetailRow label="공모전">
-          <Text style={[text.caption, { color: C.ink, flex: 1 }]}>{OFFER_CARD.contest}</Text>
-        </OfferDetailRow>
-        <OfferDetailRow label="포지션">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-            <View
-              style={{
-                width: space[1.5],
-                height: space[1.5],
-                borderRadius: radius.full,
-                backgroundColor: C.brand,
-              }}
-            />
-            <Text style={[text.caption, { color: C.ink, fontWeight: '700' }]}>
-              {OFFER_CARD.position}
-            </Text>
-          </View>
-        </OfferDetailRow>
-        <OfferDetailRow label="팀 구성">
-          <Text style={[text.caption, { color: C.ink }]}>{OFFER_CARD.members}</Text>
-        </OfferDetailRow>
-        <OfferDetailRow label="활동">
-          <Text style={[text.caption, { color: C.ink }]}>{OFFER_CARD.activity}</Text>
-        </OfferDetailRow>
-      </View>
-      <View style={{ padding: space[3] }}>
-        {state === 'pending' && (
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <Pressable
-              onPress={onDecline}
-              accessibilityRole="button"
-              style={{
-                flex: 1,
-                height: layout.minimumTouchTargetSize,
-                borderRadius: radius.control,
-                borderWidth: 1.5,
-                borderColor: C.line,
-                backgroundColor: C.surface,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={[text.bodyStrong, { color: C.textBody }]}>거절하기</Text>
-            </Pressable>
-            <Pressable
-              onPress={onAccept}
-              accessibilityRole="button"
-              style={{
-                flex: 1,
-                height: layout.minimumTouchTargetSize,
-                borderRadius: radius.control,
-                backgroundColor: accent,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={[text.bodyStrong, { color: C.surface }]}>수락하기</Text>
-            </Pressable>
-          </View>
-        )}
-        {state !== 'pending' && <OfferResult accepted={state === 'accepted'} />}
-      </View>
-    </View>
-  );
-}
-
-function OfferDetailRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
-      <Text
-        style={[
-          text.caption,
-          {
-            width: layout.minimumTouchTargetSize,
-            color: C.textMuted,
-            fontWeight: '400',
-          },
-        ]}
-      >
-        {label}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-const POP_OP = (e: (t: number) => number) => bake([0, 60, 100], [0, 1, 1], e);
-function OfferResult({ accepted }: { accepted: boolean }) {
-  const e = accepted ? easing.spring : easing.inOut;
-  const v = useEnter(duration.d4, Easing.linear);
-  return (
-    <Animated.View
-      style={{
-        height: layout.minimumTouchTargetSize,
-        borderRadius: radius.control,
-        backgroundColor: accepted ? C.successTint : C.surfaceMuted,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: space[1.5],
-        opacity: v.interpolate(POP_OP(e)),
-        transform: [{ scale: v.interpolate(bake([0, 60, 100], [0.9, 1.04, 1], e)) }],
-      }}
-    >
-      {accepted && <CheckIcon size={16} color={role.plan.text} />}
-      <Text style={[text.bodyStrong, { color: accepted ? role.plan.text : C.textSecondary }]}>
-        {accepted ? '제안을 수락했어요' : '제안을 거절했어요'}
-      </Text>
     </Animated.View>
   );
 }

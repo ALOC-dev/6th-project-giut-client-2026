@@ -223,7 +223,6 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
         params: {
           id: String(room.chatRoomId),
           ...(leader && { name: leader.name, field: toChatField(leader.role) }),
-          offer: 'false',
         },
       });
     } catch {
