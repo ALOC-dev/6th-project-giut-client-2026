@@ -9,7 +9,7 @@ import {
   useSkillTags,
 } from '@/api/profile';
 import { uploadImage } from '@/api/upload';
-import { ErrorView, LoadingView } from '@/components/ui';
+import { ErrorView, LoadingView, StatusScreen } from '@/components/ui';
 import { ProfileCreateScreen } from '@/screens/profile-create';
 import { toRoleOptions } from '@/screens/profile-edit';
 
@@ -17,6 +17,9 @@ export default function ProfileCreateRoute() {
   // next=team: 초대받아 팀에 합류한 뒤 왔어요. 다 만들거나 나가면 내 팀으로 가요
   const { next } = useLocalSearchParams<{ next?: string }>();
   const afterRoute = next === 'team' ? '/team' : '/';
+  // 들어온 화면으로 돌아가요. 학생 인증 직후처럼 돌아갈 화면이 없으면 홈으로 (초대 합류 뒤면 내 팀으로)
+  const exit = () =>
+    next !== 'team' && router.canGoBack() ? router.back() : router.replace(afterRoute);
   // 선택지는 한 번 받으면 1시간 동안 저장소에 있어서 다음부터는 바로 보여요
   const departments = useDepartments();
   const roles = useAllProfileRoles();
@@ -25,19 +28,23 @@ export default function ProfileCreateRoute() {
 
   // 단계 중간에 목록이 비어 보이지 않게, 선택지(학과, 세부 역할, 기술 스택)를 모두 받은 뒤에 시작해요
   if (!departments.data || !roles.data || !skills.data) {
-    if (!departments.isError && !roles.isError && !skills.isError) {
-      return <LoadingView accessibilityLabel="프로필 만들기 준비 중" />;
-    }
+    const loading = !departments.isError && !roles.isError && !skills.isError;
     return (
-      <ErrorView
-        title="프로필 만들기를 준비하지 못했어요"
-        onRetry={() => {
-          if (!departments.data) void departments.refetch();
-          roles.refetch();
-          if (!skills.data) void skills.refetch();
-        }}
-        retryAccessibilityLabel="프로필 만들기 다시 준비하기"
-      />
+      <StatusScreen button="closeLeft" onClose={exit}>
+        {loading ? (
+          <LoadingView accessibilityLabel="프로필 만들기 준비 중" />
+        ) : (
+          <ErrorView
+            title="프로필 만들기를 준비하지 못했어요"
+            onRetry={() => {
+              if (!departments.data) void departments.refetch();
+              roles.refetch();
+              if (!skills.data) void skills.refetch();
+            }}
+            retryAccessibilityLabel="프로필 만들기 다시 준비하기"
+          />
+        )}
+      </StatusScreen>
     );
   }
 
@@ -64,11 +71,8 @@ export default function ProfileCreateRoute() {
           }
         }}
         onPressVerify={() => router.replace('/student-verify')}
-        // 들어온 화면으로 돌아가요. 학생 인증 직후처럼 돌아갈 화면이 없으면 홈으로 (초대 합류 뒤면 내 팀으로)
         // 이름을 입력했으면 화면을 떠나기 전에 프로필 만들기 화면이 확인 창을 띄워요
-        onPressExit={() =>
-          next !== 'team' && router.canGoBack() ? router.back() : router.replace(afterRoute)
-        }
+        onPressExit={exit}
         onPressPortfolio={() => router.replace('/portfolio/new')}
         onPressHome={() => router.replace(afterRoute)}
         homeLabel={next === 'team' ? '내 팀 보기' : undefined}

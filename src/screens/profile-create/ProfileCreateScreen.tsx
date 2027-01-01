@@ -28,7 +28,7 @@ import {
 } from '@/screens/profile-edit';
 // TODO: 팀 만들기와 같이 쓰도록 src/components로 옮기기 (팀 만들기 담당과 상의)
 import { StepTransition } from '@/screens/team-create/TeamCreateParts';
-import { color, space } from '@/theme';
+import { color, layout, space } from '@/theme';
 
 import { ProfileCreateDone, ProfileCreateDoneActions } from './ProfileCreateDone';
 import { toCreateProfileRequest } from './profileCreateRequest';
@@ -357,7 +357,7 @@ const S = StyleSheet.create({
     gap: space[2],
   },
   topBar: {
-    height: 52,
+    height: layout.appHeaderHeight,
     alignItems: 'center',
     justifyContent: 'center',
   },

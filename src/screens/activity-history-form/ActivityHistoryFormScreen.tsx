@@ -10,7 +10,7 @@ import { Button, Press, Text } from '@/components/ui';
 // profile-edit 묶음(index)은 제스처 라이브러리까지 불러와서 파일을 바로 불러와요
 import { confirmLeave } from '@/screens/profile-edit/confirmLeave';
 import { FormField } from '@/screens/profile-edit/FormField';
-import { color, shadow, space } from '@/theme';
+import { color, layout, shadow, space } from '@/theme';
 
 import {
   canSubmitActivityHistory,
@@ -287,7 +287,7 @@ const S = StyleSheet.create({
     flex: 1,
   },
   topBar: {
-    height: 52,
+    height: layout.appHeaderHeight,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: space[2],

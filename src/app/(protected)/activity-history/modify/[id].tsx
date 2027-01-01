@@ -9,7 +9,7 @@ import {
 } from '@/api/activity-history';
 import { getApiErrorStatus } from '@/api/errors';
 import type { ActivityHistory } from '@/api/profile';
-import { ErrorView, LoadingView } from '@/components/ui';
+import { ErrorView, LoadingView, StatusScreen } from '@/components/ui';
 import { ActivityHistoryFormScreen, toActivityHistoryForm } from '@/screens/activity-history-form';
 
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
@@ -40,20 +40,29 @@ export default function ActivityHistoryModifyRoute() {
   const loaded =
     closing || (histories.isFetchedAfterMount && !histories.isError && !!histories.data);
   if (!loaded) {
-    if (!histories.isError) return <LoadingView accessibilityLabel="활동 이력 불러오는 중" />;
     return (
-      <ErrorView
-        title="활동 이력을 불러오지 못했어요"
-        onRetry={() => void histories.refetch()}
-        retryAccessibilityLabel="활동 이력 다시 불러오기"
-      />
+      <StatusScreen button="caretLeft" onClose={leave}>
+        {!histories.isError ? (
+          <LoadingView accessibilityLabel="활동 이력 불러오는 중" />
+        ) : (
+          <ErrorView
+            title="활동 이력을 불러오지 못했어요"
+            onRetry={() => void histories.refetch()}
+            retryAccessibilityLabel="활동 이력 다시 불러오기"
+          />
+        )}
+      </StatusScreen>
     );
   }
 
   const history = found ?? (closing ? lastFound : undefined);
   if (!history) {
-    // 다시 시도해도 같아서 버튼 없이 안내만 해요
-    return <ErrorView title="존재하지 않는 활동 이력이에요" body="이미 삭제된 활동 이력이에요." />;
+    // 다시 시도해도 같아서 다시 시도 버튼 없이 안내만 해요
+    return (
+      <StatusScreen button="caretLeft" onClose={leave}>
+        <ErrorView title="존재하지 않는 활동 이력이에요" body="이미 삭제된 활동 이력이에요." />
+      </StatusScreen>
+    );
   }
 
   return (

@@ -39,6 +39,7 @@ jest.mock('@/components/ui', () => {
   return {
     LoadingView: () => <MockText>로딩</MockText>,
     ErrorView: ({ title }: { title: string }) => <MockText>{title}</MockText>,
+    StatusScreen: ({ children }: { children: unknown }) => children,
   };
 });
 

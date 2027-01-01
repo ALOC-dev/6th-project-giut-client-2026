@@ -18,6 +18,7 @@ export {
   type LoadingViewProps,
   type StatusViewVariant,
 } from './StatusView';
+export { StatusScreen, type StatusScreenProps } from './StatusScreen';
 export {
   BottomNavigation,
   type BottomNavigationIcon,

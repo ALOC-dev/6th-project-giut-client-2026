@@ -9,7 +9,7 @@ import {
 import type { PortfolioItem } from '@/api/profile';
 import { useAllProfileRoles, useSkillTags } from '@/api/profile';
 import { uploadImage } from '@/api/upload';
-import { ErrorView, LoadingView } from '@/components/ui';
+import { ErrorView, LoadingView, StatusScreen } from '@/components/ui';
 import { PortfolioNotFoundScreen } from '@/screens/portfolio-detail';
 import { PortfolioFormScreen, toPortfolioForm } from '@/screens/portfolio-form';
 import { toRoleOptions } from '@/screens/profile-edit/roles';
@@ -52,21 +52,25 @@ export default function PortfolioModifyRoute() {
       !!roles.data &&
       !!skills.data);
   if (!loaded) {
-    if (!portfolios.isError && !roles.isError && !skills.isError) {
-      return <LoadingView accessibilityLabel="포트폴리오 불러오는 중" />;
-    }
+    const loading = !portfolios.isError && !roles.isError && !skills.isError;
     return (
-      <ErrorView
-        title="포트폴리오를 불러오지 못했어요"
-        onRetry={() => {
-          // 못 받은 쪽만 다시 받아요
-          if (portfolios.isError) void portfolios.refetch();
-          // roles.refetch는 useAllProfileRoles가 만든 함수라 Promise를 돌려주지 않아요 (void 불필요)
-          if (!roles.data) roles.refetch();
-          if (!skills.data) void skills.refetch();
-        }}
-        retryAccessibilityLabel="포트폴리오 다시 불러오기"
-      />
+      <StatusScreen onClose={leave}>
+        {loading ? (
+          <LoadingView accessibilityLabel="포트폴리오 불러오는 중" />
+        ) : (
+          <ErrorView
+            title="포트폴리오를 불러오지 못했어요"
+            onRetry={() => {
+              // 못 받은 쪽만 다시 받아요
+              if (portfolios.isError) void portfolios.refetch();
+              // roles.refetch는 useAllProfileRoles가 만든 함수라 Promise를 돌려주지 않아요 (void 불필요)
+              if (!roles.data) roles.refetch();
+              if (!skills.data) void skills.refetch();
+            }}
+            retryAccessibilityLabel="포트폴리오 다시 불러오기"
+          />
+        )}
+      </StatusScreen>
     );
   }
 
