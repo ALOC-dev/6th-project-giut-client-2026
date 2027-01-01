@@ -14,8 +14,10 @@ import {
   SettingsScreen,
   type SettingsBusy,
 } from '@/screens/settings';
+import { showVerifyRequired, useVerificationLock } from '@/verification';
 
 export default function SettingsRoute() {
+  const locked = useVerificationLock();
   const toast = useToast();
   const [busy, setBusy] = useState<SettingsBusy>(null);
   const pending = useRef(false);
@@ -63,7 +65,10 @@ export default function SettingsRoute() {
   return (
     <SettingsScreen
       busy={busy}
-      onPressNotificationSettings={() => router.push('/notification-settings')}
+      notificationSettingsLocked={locked}
+      onPressNotificationSettings={
+        locked ? showVerifyRequired : () => router.push('/notification-settings')
+      }
       onPressBlockedUsers={() => router.push('/blocked-users')}
       onPressInquiry={() => router.push('/inquiry')}
       onPressLogout={() => confirmLogout(() => void handleLogout())}

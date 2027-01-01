@@ -16,8 +16,10 @@ import { HomeScreen, toInterestOptions } from '@/screens/home';
 import { useHomeGuide } from '@/screens/home-guide';
 import { useHasUnreadNotification } from '@/screens/notification';
 import { resetIntroSeen } from '@/screens/onboarding/introStorage';
+import { showVerifyRequired, useVerificationLock } from '@/verification';
 
 export default function HomeRoute() {
+  const locked = useVerificationLock();
   const { data, refetch: refetchProfile } = useMyProfile();
   // 내 관심 분야 추천. 더보기 화면과 같은 저장소라서 여기서 받은 목록이 더보기에 바로 보여요
   const recommended = useRecommendedCompetitions();
@@ -34,7 +36,10 @@ export default function HomeRoute() {
   // 당겨서 새로고침: 일주일 내 마감, 내 프로필(인사말 이름), 관심 분야(배너), 추천 공모전을 다시 받아요
   const { show: showToast, props: toastProps } = useToast();
   const { refreshing, onRefresh } = usePullToRefresh(
-    [closingSoon.refetch, refetchProfile, interests.refetch, recommended.refetch],
+    // 학생 인증 전에는 잠긴 것들을 서버가 막을 수 있어서, 보이는 마감 임박만 다시 받아요
+    locked
+      ? [closingSoon.refetch]
+      : [closingSoon.refetch, refetchProfile, interests.refetch, recommended.refetch],
     () => showToast('새로고침하지 못했어요.'),
   );
   // 추천 카드 북마크. 실패하면 되돌리고 알려요 (마감 임박 더보기와 같은 문구)
@@ -49,7 +54,7 @@ export default function HomeRoute() {
     ),
   );
   const interestBanner =
-    interests.data && interests.data.selectedTagIds.length === 0
+    !locked && interests.data && interests.data.selectedTagIds.length === 0
       ? {
           options: toInterestOptions(interests.data.options),
           maxCount: interests.data.maxCount,
@@ -79,6 +84,7 @@ export default function HomeRoute() {
 
   return (
     <HomeScreen
+      verificationLocked={locked}
       userName={data?.profile?.nickname}
       // 데이터가 있으면 다시 받다 실패해도 있던 목록을 보여줘요
       recommendedContests={recommended.data?.pages.flatMap((page) => page.contests)}
@@ -92,9 +98,9 @@ export default function HomeRoute() {
       deadlineError={closingSoon.isError}
       onRetryDeadline={() => void closingSoon.refetch()}
       onOpenClosingSoon={() => router.push('/closing-soon')}
-      onOpenRecommendation={() => router.push('/recommendation')}
+      onOpenRecommendation={locked ? showVerifyRequired : () => router.push('/recommendation')}
       onOpenSearch={() => router.push('/search')}
-      onOpenNotifications={() => router.push('/notifications')}
+      onOpenNotifications={locked ? showVerifyRequired : () => router.push('/notifications')}
       hasUnreadNotification={hasUnreadNotification}
       refreshing={refreshing}
       onRefresh={onRefresh}

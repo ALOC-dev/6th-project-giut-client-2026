@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, View } from 'react-native';
 
 import { DetailHeader } from '@/components/header/DetailHeader';
-import { AnimatedBookmarkIcon, EyeIcon, TeamIcon } from '@/components/icons';
+import { AnimatedBookmarkIcon, LockedBookmarkIcon, EyeIcon, TeamIcon } from '@/components/icons';
 import { ErrorView, LoadingView, Press, Text, Toast, type ToastProps } from '@/components/ui';
 import type { Contest } from '@/screens/contests/contest';
 import { color } from '@/theme';
@@ -31,6 +31,7 @@ type ClosingSoonScreenProps = {
   loadMoreError: boolean;
   onLoadMore: () => void;
   onToggleScrap?: (contest: Contest) => void; // 없으면 스크랩 수만 보여줘요
+  scrapLocked?: boolean; // 학생 인증 전이면 북마크에 자물쇠를 붙여요
   toast?: ToastProps; // 스크랩 실패 안내
 };
 
@@ -46,6 +47,7 @@ export function ClosingSoonScreen({
   loadMoreError,
   onLoadMore,
   onToggleScrap,
+  scrapLocked = false,
   toast,
 }: ClosingSoonScreenProps) {
   // 자정을 넘기면 "오늘 마감"과 기간을 새 날짜로 다시 그려요
@@ -118,6 +120,7 @@ export function ClosingSoonScreen({
             row={item}
             scrapped={scrappedIds.has(item.contest.id)}
             onToggleScrap={onToggleScrap}
+            scrapLocked={scrapLocked}
           />
         )}
         onEndReached={() => {
@@ -135,10 +138,12 @@ function TimelineItem({
   row: { contest, date, isToday, firstOfDate },
   scrapped,
   onToggleScrap,
+  scrapLocked,
 }: {
   row: TimelineRow;
   scrapped: boolean;
   onToggleScrap?: (contest: Contest) => void;
+  scrapLocked: boolean;
 }) {
   return (
     <View style={S.row}>
@@ -194,6 +199,7 @@ function TimelineItem({
 
           <ScrapCount
             scrapped={scrapped}
+            locked={scrapLocked}
             count={contest.scraps}
             onPress={onToggleScrap && (() => onToggleScrap(contest))}
           />
@@ -205,16 +211,18 @@ function TimelineItem({
 
 function ScrapCount({
   scrapped,
+  locked,
   count,
   onPress,
 }: {
   scrapped: boolean;
+  locked: boolean;
   count: number;
   onPress?: () => void;
 }) {
   const content = (
     <>
-      <AnimatedBookmarkIcon saved={scrapped} />
+      {locked ? <LockedBookmarkIcon /> : <AnimatedBookmarkIcon saved={scrapped} />}
       <Text variant="meta" color="textFaint">
         {count.toLocaleString()}
       </Text>
@@ -231,7 +239,7 @@ function ScrapCount({
     <Press
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={scrapped ? '스크랩 해제' : '스크랩'}
+      accessibilityLabel={locked ? '스크랩, 학생 인증 필요' : scrapped ? '스크랩 해제' : '스크랩'}
       accessibilityState={{ selected: scrapped }}
       style={S.scrap}
     >

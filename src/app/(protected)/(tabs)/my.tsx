@@ -24,6 +24,8 @@ import {
   useRefreshScrapsOnFocus,
   useScrapToggle,
 } from '@/screens/mypage';
+import { MyPageHeader } from '@/screens/mypage/MyPageHeader';
+import { LockedTab, useVerificationLock } from '@/verification';
 
 function openScrap(scrap: Scrap) {
   if (scrap.kind === 'post') {
@@ -51,7 +53,19 @@ function openPortfolio(item: PortfolioItem) {
   router.push({ pathname: '/portfolio/[id]', params: { id: String(item.id) } });
 }
 
+const openSettings = () => router.push('/settings');
+
 export default function MyPageRoute() {
+  // 학생 인증 전에는 서버가 데이터를 주지 않아서, 화면을 띄우지 않고 안내만 보여줘요
+  const locked = useVerificationLock();
+  return locked ? (
+    <LockedTab tab="my" header={<MyPageHeader onPressMenu={openSettings} />} />
+  ) : (
+    <MyPageContent />
+  );
+}
+
+function MyPageContent() {
   const { data: myProfile, isError, refetch } = useMyProfile();
   // 훅은 return보다 먼저 불러야 해서 프로필 확인 전에 불러요
   const portfolio = useMyPortfolioItems();
@@ -144,7 +158,7 @@ export default function MyPageRoute() {
         onLoadMore: () => void scrapQueries[scrapKind].fetchNextPage(),
         onToggleSaved: toggleScrap,
       }}
-      onPressMenu={() => router.push('/settings')}
+      onPressMenu={openSettings}
       onPressCreateProfile={() => router.push('/profile-create')}
       onPressEditProfile={() => router.push('/profile-edit')}
       onPressShareProfile={() => {

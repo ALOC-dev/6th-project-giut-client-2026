@@ -9,7 +9,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedBookmarkIcon } from '@/components/icons';
+import { AnimatedBookmarkIcon, LockedBookmarkIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { color, layout, space } from '@/theme';
 
@@ -17,6 +17,7 @@ type DetailHeaderProps = {
   title?: string;
   background?: 'surface' | 'surfaceSunken'; // 화면 배경색과 맞춰요
   bookmarked?: boolean;
+  bookmarkLocked?: boolean; // 학생 인증 전이면 자물쇠를 붙여요
   bookmarkCount?: number; // 저장 아이콘 아래에 작게 보여줄 수. 없으면 아이콘만 보여요
   onPressBookmark?: () => void; // 없으면 버튼 숨김
   onPressShare?: () => void; // 없으면 버튼 숨김
@@ -31,6 +32,7 @@ export function DetailHeader({
   title,
   background = 'surfaceSunken',
   bookmarked = false,
+  bookmarkLocked = false,
   bookmarkCount,
   onPressBookmark,
   onPressShare,
@@ -40,7 +42,7 @@ export function DetailHeader({
   onPressMore,
 }: DetailHeaderProps) {
   const insets = useSafeAreaInsets();
-  const bookmarkLabel = bookmarked ? '저장 취소' : '저장';
+  const bookmarkLabel = bookmarkLocked ? '저장, 학생 인증 필요' : bookmarked ? '저장 취소' : '저장';
 
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: color[background] }}>
@@ -74,7 +76,11 @@ export function DetailHeader({
               accessibilityState={{ selected: bookmarked }}
               style={S.iconButton}
             >
-              <AnimatedBookmarkIcon saved={bookmarked} size={24} idleColor={color.ink} />
+              {bookmarkLocked ? (
+                <LockedBookmarkIcon size={24} color={color.ink} />
+              ) : (
+                <AnimatedBookmarkIcon saved={bookmarked} size={24} idleColor={color.ink} />
+              )}
               {bookmarkCount !== undefined && (
                 // 기기 글자 크기를 키워도 헤더 밖으로 나가지 않게 크기를 고정해요. 수는 버튼 라벨로도 읽어줘요
                 <Text

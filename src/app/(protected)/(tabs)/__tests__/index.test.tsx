@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Contest } from '@/screens/contests/contest';
@@ -11,6 +12,13 @@ jest.mock('@/push', () => ({
 }));
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
+let mockLocked = false;
+const mockShowVerifyRequired = jest.fn();
+jest.mock('@/verification', () => ({
+  useVerificationLock: () => mockLocked,
+  showVerifyRequired: () => mockShowVerifyRequired(),
+  VerifyLockCard: () => null,
+}));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), navigate: jest.fn() } }));
 jest.mock('@/auth', () => ({ clearAuthTokens: jest.fn() }));
 jest.mock('@/screens/notification', () => ({ useHasUnreadNotification: () => false }));
@@ -82,6 +90,25 @@ const renderRoute = () =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockLocked = false;
+});
+
+describe('HomeRoute before student verification', () => {
+  it('hides the recommendations, and asks for verification from the bell and more buttons', async () => {
+    mockLocked = true;
+    mockInterests = { selectedTagIds: [] };
+    mockRecommended.data = { pages: [{ contests: [contestOf(1)], scrappedIds: [] }] };
+    const { getByRole, queryByText } = await renderRoute();
+
+    expect(queryByText('추천 공모전 1')).toBeNull();
+    expect(queryByText('관심 분야만 골라두면')).toBeNull();
+    await fireEvent.press(getByRole('button', { name: '알림, 학생 인증 필요' }));
+    await fireEvent.press(getByRole('button', { name: '추천 공모전 더보기, 학생 인증 필요' }));
+
+    expect(mockShowVerifyRequired).toHaveBeenCalledTimes(2);
+    expect(router.push).not.toHaveBeenCalled();
+    mockRecommended.data = undefined;
+  });
 });
 
 describe('HomeRoute interest banner', () => {

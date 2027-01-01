@@ -12,6 +12,7 @@ import {
   type HubFilter,
   type Person,
 } from '@/screens/giuthub';
+import { LockedHubTitle, LockedTab, useVerificationLock } from '@/verification';
 
 const NO_DEPARTMENTS: string[] = [];
 
@@ -20,6 +21,12 @@ function openProfile(person: Person) {
 }
 
 export default function GiutHubScreen() {
+  // 학생 인증 전에는 서버가 데이터를 주지 않아서, 화면을 띄우지 않고 안내만 보여줘요
+  const locked = useVerificationLock();
+  return locked ? <LockedTab tab="hub" header={<LockedHubTitle />} /> : <GiutHubContent />;
+}
+
+function GiutHubContent() {
   const [filter, setFilter] = useState<HubFilter>(EMPTY_HUB_FILTER);
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);

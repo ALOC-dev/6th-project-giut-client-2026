@@ -130,6 +130,7 @@ export type ContestListScreenProps = {
   activityRequest?: ContestActivityRequest;
   keyword?: string | null; // 지금 검색 중인 검색어
   savedIds?: string[];
+  verificationLocked?: boolean; // 학생 인증 전이면 종 버튼과 스크랩을 잠가요
   toast?: ToastProps;
   onPressHome?: () => void;
   onPressSearch?: () => void;
@@ -159,6 +160,7 @@ export function ContestListScreen({
   activityRequest,
   keyword = null,
   savedIds = [],
+  verificationLocked = false,
   toast,
   onPressHome,
   onPressSearch,
@@ -235,11 +237,12 @@ export function ContestListScreen({
         contest={item}
         index={index}
         saved={saved.has(item.id)}
+        scrapLocked={verificationLocked}
         onPress={onPressContest ?? NOOP_CONTEST}
         onToggleSave={onToggleSave ?? NOOP_CONTEST}
       />
     ),
-    [onPressContest, onToggleSave, saved],
+    [onPressContest, onToggleSave, saved, verificationLocked],
   );
 
   return (
@@ -249,6 +252,7 @@ export function ContestListScreen({
         onPressNotification={onPressNotification ?? (() => undefined)}
         onPressSearch={onPressSearch ?? (() => undefined)}
         hasUnreadNotification={hasUnreadNotification}
+        notificationLocked={verificationLocked}
         style={screenStyles.header}
       />
 

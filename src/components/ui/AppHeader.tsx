@@ -12,6 +12,7 @@ export type AppHeaderProps = {
   onPressNotification: () => void;
   onPressSearch: () => void;
   hasUnreadNotification?: boolean;
+  notificationLocked?: boolean; // 학생 인증 전
   style?: StyleProp<ViewStyle>;
 };
 
@@ -20,6 +21,7 @@ export function AppHeader({
   onPressNotification,
   onPressSearch,
   hasUnreadNotification = false,
+  notificationLocked = false,
   style,
 }: AppHeaderProps) {
   return (
@@ -57,7 +59,11 @@ export function AppHeader({
       </Press>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[0.5] }}>
-        <BellButton unread={hasUnreadNotification} onPress={onPressNotification} />
+        <BellButton
+          unread={hasUnreadNotification}
+          locked={notificationLocked}
+          onPress={onPressNotification}
+        />
         <SearchButton onPress={onPressSearch} />
       </View>
     </View>

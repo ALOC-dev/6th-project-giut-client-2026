@@ -1,5 +1,6 @@
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
+import { LockIcon } from '@/components/icons';
 import { Press, Text } from '@/components/ui';
 import { color, radius, space } from '@/theme';
 
@@ -7,6 +8,7 @@ export type FolderTab<K extends string> = {
   key: K;
   label: string;
   count?: number;
+  locked?: boolean; // 학생 인증 전이면 자물쇠를 붙여요
 };
 
 type FolderTabBarProps<K extends string> = {
@@ -39,8 +41,10 @@ export function FolderTabBar<K extends string>({
               scaleOnPress={false}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
+              accessibilityLabel={tab.locked ? `${tab.label}, 학생 인증 필요` : undefined}
               style={[S.tab, on ? S.tabOn : S.tabOff, on && outlined && S.tabOnOutlined]}
             >
+              {tab.locked && <LockIcon size={14} />}
               <Text variant="caption" color={on ? 'ink' : 'textMuted'} style={on && S.tabTextOn}>
                 {tab.label}
                 {tab.count !== undefined && (
@@ -74,6 +78,9 @@ const S = StyleSheet.create({
     gap: space[1],
   },
   tab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
     paddingHorizontal: space[5],
     paddingVertical: space[3],
     borderTopLeftRadius: radius.xl,

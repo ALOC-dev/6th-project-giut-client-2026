@@ -35,6 +35,7 @@ export type InterestBannerState = {
 };
 
 type HomeScreenProps = {
+  verificationLocked?: boolean; // 학생 인증 전이면 종 버튼과 추천을 잠가요
   userName?: string; // 프로필이 없으면 undefined
   recommendedContests: Contest[] | undefined; // 추천 순서대로. 앞에서 3개만 보여줘요 (아직 못 받았으면 undefined)
   recommendationError: boolean; // 추천을 처음 받기에 실패했는지
@@ -66,6 +67,7 @@ type HomeScreenProps = {
 };
 
 export function HomeScreen({
+  verificationLocked = false,
   userName,
   recommendedContests,
   recommendationError,
@@ -106,6 +108,7 @@ export function HomeScreen({
           onPressNotification={onOpenNotifications}
           onPressSearch={onOpenSearch}
           hasUnreadNotification={hasUnreadNotification}
+          notificationLocked={verificationLocked}
         />
       </View>
       {/* 개발 중에만 보이는 버튼: 온보딩, 첫 방문 안내 다시 보기, 앱 안 알림 카드 보기 */}
@@ -183,6 +186,7 @@ export function HomeScreen({
         )}
         {/* 추천이 없어도 섹션은 보여줘요 (목록 자리에 안내) */}
         <RecommendationSection
+          locked={verificationLocked}
           userName={userName}
           contests={recommended}
           isError={recommendationError}

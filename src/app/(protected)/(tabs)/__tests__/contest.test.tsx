@@ -33,6 +33,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
+let mockLocked = false;
+const mockShowVerifyRequired = jest.fn();
+jest.mock('@/verification', () => ({
+  useVerificationLock: () => mockLocked,
+  showVerifyRequired: () => mockShowVerifyRequired(),
+}));
 
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -71,6 +77,8 @@ beforeEach(() => {
   mockSetParams.mockReset();
   mockPush.mockReset();
   mockParams = {};
+  mockLocked = false;
+  mockShowVerifyRequired.mockReset();
 });
 
 describe('ContestListRoute search', () => {
@@ -171,6 +179,16 @@ describe('ContestListRoute search', () => {
 });
 
 describe('ContestListRoute notification bell', () => {
+  it('asks for verification instead of opening the notifications', async () => {
+    mockLocked = true;
+    const screen = await renderRoute();
+
+    await fireEvent.press(await screen.findByRole('button', { name: '알림, 학생 인증 필요' }));
+
+    expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it('opens the notifications, and drops the dot once everything is read', async () => {
     const screen = await renderRoute();
     await waitFor(() => expect(mockGetCompetitions).toHaveBeenCalled());
