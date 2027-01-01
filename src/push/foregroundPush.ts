@@ -23,8 +23,10 @@ const NOTIFICATIONS_PATH = '/notifications';
 // 앱을 보는 중에는 카드를 띄우지 않는 알림. 급하지 않아서 종 버튼과 알림 센터로만 알려요
 const QUIET_TYPES: readonly string[] = ['COMPETITION_DEADLINE_SOON'];
 
-// 앱을 보는 중에 온 푸시의 순번. 조회가 늦게 끝난 옛 푸시가 새 카드를 덮지 않게 써요
+// 앱을 보는 중에 온 푸시의 순번과, 마지막으로 카드를 띄운 푸시의 순번.
+// 조회가 늦게 끝난 옛 푸시가 더 새 카드를 덮지 않게 써요
 let latestPush = 0;
+let shownPush = 0;
 
 /**
  * 푸시에는 알림 종류가 없어서, 그 알림을 목록 첫 페이지에서 찾아요.
@@ -80,7 +82,8 @@ export function toHrefPath(href: Href | null): string | null {
  * 알림함이나 알림이 가리키는 화면을 보고 있으면 카드는 띄우지 않아요 (이미 보고 있어서요).
  * 스크랩한 공모전 마감처럼 급하지 않은 알림도 카드를 띄우지 않아요.
  * 종류를 못 찾으면(목록을 못 받았을 때) 알 수 없어서 카드를 띄워요.
- * 연달아 오면 마지막 푸시만 카드로 띄워요.
+ * 연달아 오면 카드를 띄우는 푸시 중 마지막 것이 남아요.
+ * 새 푸시가 카드를 띄우지 않으면 떠 있던 카드는 그대로 둬요 (그 알림도 맞는 알림이고 곧 사라져요).
  */
 export async function handleForegroundPush(notification: Notifications.Notification) {
   const { content, identifier } = notification.request;
@@ -88,8 +91,9 @@ export async function handleForegroundPush(notification: Notifications.Notificat
   const order = ++latestPush;
   const found = isInAppNoticeHostActive() ? await findNotification(notificationId) : null;
   void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-  // 조회하는 사이 새 푸시가 왔으면 그 카드에 맡겨요 (옛 알림이 새 카드를 덮지 않게)
-  if (order !== latestPush) return;
+  // 조회하는 사이 더 새 푸시가 카드를 띄웠으면 덮지 않아요.
+  // 새 푸시가 카드를 띄우지 않았으면(급하지 않은 알림 등) 이 푸시는 그대로 띄워요
+  if (order < shownPush) return;
   // 그사이 로그아웃했으면 띄우지 않아요
   if (!isInAppNoticeHostActive()) return;
   if (found && QUIET_TYPES.includes(found.type)) return;
@@ -101,6 +105,7 @@ export async function handleForegroundPush(notification: Notifications.Notificat
   // 내 팀 탭은 다른 팀을 보고 있을 수 있어서 띄워요
   if (path && path === visiblePath && path !== '/team') return;
 
+  shownPush = order;
   showInAppNotice({
     key: identifier,
     notificationId,

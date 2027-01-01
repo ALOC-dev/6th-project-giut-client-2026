@@ -221,6 +221,32 @@ describe('handleForegroundPush', () => {
 
     expect(getInAppNotice()).toMatchObject({ key: 'push-new', title: '새 알림' });
   });
+
+  it('still shows an older push when the newer one stays quiet', async () => {
+    registerInAppNoticeHost();
+    let finishOlder: (page: Awaited<ReturnType<typeof getNotifications>>) => void = () => {};
+    const deadline = serverNotification({
+      id: 11,
+      type: 'COMPETITION_DEADLINE_SOON',
+      payload: { competitionId: 4 },
+      actionPath: '/competitions/4',
+    });
+    jest
+      .mocked(getNotifications)
+      .mockImplementationOnce(() => new Promise((resolve) => (finishOlder = resolve)))
+      .mockResolvedValueOnce({ notifications: [deadline], nextCursor: null, hasNext: false });
+    const older = { request: { identifier: 'push-old', content: { data: { notificationId: 9 } } } };
+    const quiet = {
+      request: { identifier: 'push-quiet', content: { data: { notificationId: 11 } } },
+    };
+
+    const olderDone = handleForegroundPush(older as unknown as Notifications.Notification);
+    await handleForegroundPush(quiet as unknown as Notifications.Notification);
+    finishOlder({ notifications: [serverNotification()], nextCursor: null, hasNext: false });
+    await olderDone;
+
+    expect(getInAppNotice()).toMatchObject({ key: 'push-old' });
+  });
 });
 
 describe('openInAppNotice', () => {
