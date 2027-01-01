@@ -7,6 +7,8 @@ import { color, radius, space } from '@/theme';
 import { openStudentVerify } from './openStudentVerify';
 
 const BUTTON_HEIGHT = 38;
+// card.png는 2배 크기(520×160)로 만든 그림이라 절반으로 보여줘요
+const BLUR_SIZE = { width: 260, height: 80 };
 
 // 잠긴 내용 자리에 놓는 학생 인증 안내 카드
 export function VerifyLockCard({ style }: { style?: StyleProp<ViewStyle> }) {
@@ -49,7 +51,7 @@ const S = StyleSheet.create({
     backgroundColor: color.surface,
     overflow: 'hidden',
   },
-  blur: { position: 'absolute', left: space[2], top: space[2.5], width: 260, height: 80 },
+  blur: { position: 'absolute', left: space[2], top: space[2.5], ...BLUR_SIZE },
   message: { marginTop: space[2.5], textAlign: 'center' },
   button: {
     minHeight: BUTTON_HEIGHT,

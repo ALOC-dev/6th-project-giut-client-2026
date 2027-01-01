@@ -7,6 +7,9 @@ import { color, layout, space } from '@/theme';
 
 import { VerifyLockCard } from './VerifyLockCard';
 
+// 기웃허브 탭의 실제 제목에 있는 로고와 같은 크기
+const SYMBOL_SIZE = { width: 27, height: 24 };
+
 type LockedTabKey = 'team' | 'hub' | 'chat' | 'my';
 
 // 흐리게 만들어 둔 배경 그림. 실시간으로 흐리게 하려면 네이티브 패키지가 필요해서 그림을 써요
@@ -86,5 +89,5 @@ const S = StyleSheet.create({
     gap: space[1.5],
     paddingHorizontal: space[5],
   },
-  symbol: { width: 27, height: 24 },
+  symbol: SYMBOL_SIZE,
 });
