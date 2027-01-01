@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { PortfolioOrderError, useCreatePortfolioItem } from '@/api/portfolio';
 import { useAllProfileRoles, useSkillTags } from '@/api/profile';
 import { uploadImage } from '@/api/upload';
-import { ErrorView, LoadingView } from '@/components/ui';
+import { ErrorView, LoadingView, StatusScreen } from '@/components/ui';
 import { PortfolioFormScreen } from '@/screens/portfolio-form';
 import { toRoleOptions } from '@/screens/profile-edit/roles';
 
@@ -21,20 +21,24 @@ export default function PortfolioNewRoute() {
 
   // 세부 역할과 기술 스택 선택지가 있어야 입력할 수 있어요
   if (!roles.data || !skills.data) {
-    if (!roles.isError && !skills.isError) {
-      return <LoadingView accessibilityLabel="입력 항목 불러오는 중" />;
-    }
+    const loading = !roles.isError && !skills.isError;
     return (
-      <ErrorView
-        title="입력 항목을 불러오지 못했어요"
-        onRetry={() => {
-          // 못 받은 쪽만 다시 받아요
-          // roles.refetch는 useAllProfileRoles가 만든 함수라 Promise를 돌려주지 않아요 (void 불필요)
-          if (!roles.data) roles.refetch();
-          if (!skills.data) void skills.refetch();
-        }}
-        retryAccessibilityLabel="입력 항목 다시 불러오기"
-      />
+      <StatusScreen onClose={leave}>
+        {loading ? (
+          <LoadingView accessibilityLabel="입력 항목 불러오는 중" />
+        ) : (
+          <ErrorView
+            title="입력 항목을 불러오지 못했어요"
+            onRetry={() => {
+              // 못 받은 쪽만 다시 받아요
+              // roles.refetch는 useAllProfileRoles가 만든 함수라 Promise를 돌려주지 않아요 (void 불필요)
+              if (!roles.data) roles.refetch();
+              if (!skills.data) void skills.refetch();
+            }}
+            retryAccessibilityLabel="입력 항목 다시 불러오기"
+          />
+        )}
+      </StatusScreen>
     );
   }
 
