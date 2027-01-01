@@ -222,6 +222,20 @@ describe('handleForegroundPush', () => {
     expect(getInAppNotice()).toMatchObject({ key: 'push-new', title: '새 알림' });
   });
 
+  it('refreshes the bell without waiting for the lookup', async () => {
+    registerInAppNoticeHost();
+    let finish: (page: Awaited<ReturnType<typeof getNotifications>>) => void = () => {};
+    jest
+      .mocked(getNotifications)
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+
+    const done = handleForegroundPush(push({ notificationId: 9 }));
+
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['notifications'] });
+    finish({ notifications: [serverNotification()], nextCursor: null, hasNext: false });
+    await done;
+  });
+
   it('still shows an older push when the newer one stays quiet', async () => {
     registerInAppNoticeHost();
     let finishOlder: (page: Awaited<ReturnType<typeof getNotifications>>) => void = () => {};

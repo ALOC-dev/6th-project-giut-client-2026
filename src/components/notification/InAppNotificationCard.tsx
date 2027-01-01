@@ -169,7 +169,7 @@ export function InAppNotificationCard({
           style={S.content}
         >
           <View style={[S.iconCircle, { backgroundColor: tone.tint }]}>
-            <Icon size={20} color={tone.text} />
+            <Icon size={layout.notificationIconSize} color={tone.text} />
           </View>
           <View style={S.texts}>
             <View style={S.metaRow}>
@@ -196,7 +196,7 @@ export function InAppNotificationCard({
           accessibilityLabel="알림 닫기"
           style={S.close}
         >
-          <XIcon size={16} color={color.textFaint} weight="bold" />
+          <XIcon size={layout.notificationCloseIconSize} color={color.textFaint} weight="bold" />
         </Press>
       </View>
     </Animated.View>
@@ -226,8 +226,8 @@ const S = StyleSheet.create({
     gap: space[3],
   },
   iconCircle: {
-    width: 40,
-    height: 40,
+    width: layout.notificationIconCircleSize,
+    height: layout.notificationIconCircleSize,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',

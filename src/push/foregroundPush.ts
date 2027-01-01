@@ -89,8 +89,9 @@ export async function handleForegroundPush(notification: Notifications.Notificat
   const { content, identifier } = notification.request;
   const { notificationId, actionPath } = toPushData(content.data);
   const order = ++latestPush;
-  const found = isInAppNoticeHostActive() ? await findNotification(notificationId) : null;
+  // 종 버튼의 안 읽은 점과 알림함은 종류 조회를 기다리지 않고 바로 새로 받아요
   void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+  const found = isInAppNoticeHostActive() ? await findNotification(notificationId) : null;
   // 조회하는 사이 더 새 푸시가 카드를 띄웠으면 덮지 않아요.
   // 새 푸시가 카드를 띄우지 않았으면(급하지 않은 알림 등) 이 푸시는 그대로 띄워요
   if (order < shownPush) return;
