@@ -7,12 +7,13 @@ jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 jest.mock('expo-router', () => ({ usePreventRemove: jest.fn() }));
 
-// 화면 맨 위까지 올라가며 투명도가 지정된 부모가 있는지 모아요
-function opacitiesAbove(element: ReturnType<typeof screen.getByText>) {
+// 화면 맨 위까지 올라가며 투명도나 위치를 바꾸는 부모가 있는지 모아요
+function visualShiftsAbove(element: ReturnType<typeof screen.getByText>) {
   const found: unknown[] = [];
   for (let node: typeof element | null = element; node; node = node.parent) {
-    const opacity = StyleSheet.flatten(node.props.style)?.opacity;
-    if (opacity !== undefined) found.push(opacity);
+    const style = StyleSheet.flatten(node.props.style);
+    if (style?.opacity !== undefined) found.push({ opacity: style.opacity });
+    if (style?.transform !== undefined) found.push({ transform: style.transform });
   }
   return found;
 }
@@ -21,7 +22,7 @@ describe('StudentVerifyScreen', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('인증코드를 받으면 애니메이션을 기다리지 않고 코드 입력 본문이 바로 보인다', async () => {
+  it('인증코드를 받으면 애니메이션을 기다리지 않고 코드 입력 본문이 제자리에 바로 보인다', async () => {
     const onRequestCode = jest.fn().mockResolvedValue({ ok: true });
     await render(<StudentVerifyScreen onRequestCode={onRequestCode} />);
 
@@ -32,7 +33,7 @@ describe('StudentVerifyScreen', () => {
 
     expect(onRequestCode).toHaveBeenCalledWith('giut@uos.ac.kr');
     const title = screen.getByText('메일로 받은\n인증코드를 입력해주세요');
-    expect(opacitiesAbove(title)).toEqual([]);
+    expect(visualShiftsAbove(title)).toEqual([]);
     expect(screen.getByLabelText('인증코드 6자리')).toBeTruthy();
   });
 });
