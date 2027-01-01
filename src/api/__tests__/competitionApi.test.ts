@@ -240,6 +240,14 @@ describe('competition API', () => {
       });
     });
 
+    it.each([
+      ['UNIV_ONLY', ['대학생']],
+      ['ALL', ['대학생', '일반인']],
+      ['NONE', ['대학생 참여 불가']],
+    ])('shows the target code %s in Korean', (targetParticipants, targets) => {
+      expect(toContestDetail({ ...detail, targetParticipants }).contest.targets).toEqual(targets);
+    });
+
     it('falls back by url type when no url is primary', () => {
       const { contest } = toContestDetail({
         ...detail,
