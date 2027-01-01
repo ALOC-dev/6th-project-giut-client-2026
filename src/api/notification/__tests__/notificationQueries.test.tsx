@@ -211,7 +211,8 @@ describe('useReadNotification', () => {
     // 멈춘 다음 페이지 요청을 다시 보내요
     await waitFor(() => expect(mockedGetNotifications).toHaveBeenCalledTimes(3));
     expect(mockedGetNotifications).toHaveBeenLastCalledWith(4, expect.any(AbortSignal));
-    expect(result.current.pages.isFetchingNextPage).toBe(true);
+    // 요청이 나간 뒤 화면 상태가 바뀌기까지 틈이 있어서 기다려요
+    await waitFor(() => expect(result.current.pages.isFetchingNextPage).toBe(true));
 
     await act(async () => {
       resolveSecond?.(SECOND);
