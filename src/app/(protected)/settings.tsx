@@ -5,6 +5,7 @@ import { logout, withdraw } from '@/api/accountApi';
 import { addAuthExpiredHandler } from '@/api/client';
 import { getApiErrorStatus } from '@/api/errors';
 import { useToast } from '@/components/ui';
+import { unregisterForPushNotifications } from '@/push';
 import {
   alertWithdrawFailed,
   confirmLogout,
@@ -29,6 +30,8 @@ export default function SettingsRoute() {
     // 이미 만료된 로그인이면 만료 처리도 온보딩으로 보내요. 두 번 이동하지 않게 이동은 아래에서만 해요
     const removeExpiredHandler = addAuthExpiredHandler(() => undefined);
     try {
+      // 로그인 토큰이 살아 있을 때 이 기기로 푸시를 그만 보내게 해요. 실패해도 로그아웃은 이어가요
+      await unregisterForPushNotifications();
       // 인터넷이 끊겨도 이 기기에서는 로그아웃할 수 있게, 서버 요청이 실패해도 이어가요
       await logout().catch(() => undefined);
       await endSession();

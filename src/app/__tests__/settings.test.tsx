@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { logout, withdraw } from '@/api/accountApi';
+import { unregisterForPushNotifications } from '@/push';
 
 import SettingsRoute from '../(protected)/settings';
 
@@ -11,6 +12,7 @@ jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() 
 jest.mock('@/api/accountApi', () => ({ logout: jest.fn(), withdraw: jest.fn() }));
 const mockRemoveHandler = jest.fn();
 jest.mock('@/api/client', () => ({ addAuthExpiredHandler: () => mockRemoveHandler }));
+jest.mock('@/push', () => ({ unregisterForPushNotifications: jest.fn() }));
 const mockShowToast = jest.fn();
 jest.mock('@/components/ui', () => ({ useToast: () => ({ show: mockShowToast, props: {} }) }));
 const mockEndSession = jest.fn();
@@ -60,9 +62,12 @@ describe('SettingsRoute 로그아웃', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('서버에 알리고 기기 정보를 지운 뒤 온보딩으로 가요', async () => {
+  it('푸시 등록을 풀고 서버에 알리고 기기 정보를 지운 뒤 온보딩으로 가요', async () => {
     await render(<SettingsRoute />);
     await pressLogout('로그아웃');
+    expect(jest.mocked(unregisterForPushNotifications).mock.invocationCallOrder[0]).toBeLessThan(
+      mockedLogout.mock.invocationCallOrder[0],
+    );
     expect(mockedLogout.mock.invocationCallOrder[0]).toBeLessThan(
       mockEndSession.mock.invocationCallOrder[0],
     );

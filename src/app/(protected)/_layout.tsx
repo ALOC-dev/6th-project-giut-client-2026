@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { addAuthExpiredHandler } from '@/api/client';
 import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
+import { usePushNotifications } from '@/push';
 import { color, layout, radius, space, text } from '@/theme';
 
 // 링크로 팀 상세 같은 화면에 바로 들어와도 맨 아래에 탭 화면을 깔아요
@@ -32,6 +33,8 @@ const AUTH_ERROR_COPY: Record<AuthRestoreFailure, { title: string; body: string 
 export default function ProtectedLayout() {
   const [authState, setAuthState] = useState<AuthBootstrapState>('loading');
   const [authRetryKey, setAuthRetryKey] = useState(0);
+  // 로그인이 확인되면 푸시 토큰을 등록하고, 알림을 눌렀을 때 그 화면을 열어요
+  usePushNotifications(authState === 'ready');
 
   useEffect(() => {
     // 캐시는 여기서 비우지 않아요. 아직 화면에 남아 있는 useMyProfile 등이
