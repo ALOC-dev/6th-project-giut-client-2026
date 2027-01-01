@@ -134,6 +134,21 @@ describe('resolvePushNotification', () => {
     });
   });
 
+  it('uses a new focus each time when the push has no notification id', async () => {
+    const data = toPushData({ type: 'TEAM_APPLICATION_RECEIVED', actionPath: '/teams/5' });
+    const found = await resolvePushNotification(data, text);
+
+    const first = toNotificationHref(found, data.actionPath) as unknown as {
+      params: { focus: string };
+    };
+    const second = toNotificationHref(found, data.actionPath) as unknown as {
+      params: { focus: string };
+    };
+
+    expect(first.params.focus).not.toBe('0');
+    expect(second.params.focus).not.toBe(first.params.focus);
+  });
+
   it('looks it up in the list only when the push has no kind', async () => {
     const data = toPushData({ notificationId: 9, actionPath: '/teams/5' });
 

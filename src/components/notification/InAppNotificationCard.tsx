@@ -85,12 +85,18 @@ export function InAppNotificationCard({
     timerRef.current = setTimeout(() => close(), time);
   };
 
-  // PanResponder는 한 번만 만들어서, 늘 최신 함수를 부르게 ref로 넘겨요
+  // 덜 밀고 놓았을 때 제자리로 돌아가고 다시 4초를 세요
+  const reset = () => {
+    y.set(withTiming(0, { duration: duration.d2, easing: easing.out }));
+    startTimer();
+  };
+
+  // PanResponder는 한 번만 만들어서, 늘 최신 함수를 부르게 ref로 넘겨요 (동작 줄이기 설정이 바뀌어도 따라가요)
   // isClosing: 닫히는 중에는 밀기를 받지 않아요 (제자리로 돌아오다가 닫혀 툭 사라지지 않게)
   const isClosing = () => closingRef.current;
-  const actionsRef = useRef({ close, startTimer, clearTimer, isClosing });
+  const actionsRef = useRef({ close, startTimer, clearTimer, isClosing, reset });
   useLayoutEffect(() => {
-    actionsRef.current = { close, startTimer, clearTimer, isClosing };
+    actionsRef.current = { close, startTimer, clearTimer, isClosing, reset };
   });
 
   // 콜백은 제스처 때만 불려서 렌더 중에 ref를 읽지 않아요 (린트가 구분하지 못해요)
@@ -116,13 +122,11 @@ export function InAppNotificationCard({
           actionsRef.current.close({ swiped: true });
           return;
         }
-        y.set(withTiming(0, { duration: duration.d2, easing: easing.out }));
-        actionsRef.current.startTimer();
+        actionsRef.current.reset();
       },
       onPanResponderTerminate: () => {
         if (actionsRef.current.isClosing()) return;
-        y.set(withTiming(0, { duration: duration.d2, easing: easing.out }));
-        actionsRef.current.startTimer();
+        actionsRef.current.reset();
       },
     }),
   );

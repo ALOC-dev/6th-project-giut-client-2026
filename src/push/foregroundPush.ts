@@ -71,6 +71,9 @@ export async function resolvePushNotification(
   return lookup ? findNotification(data.notificationId) : null;
 }
 
+// 알림 id가 없을 때 focus로 쓰는 값. 누를 때마다 달라서 같은 팀도 다시 열려요
+let focusWithoutId = 0;
+
 /**
  * 알림을 눌렀을 때 열 화면. 알림함과 같은 기준이에요 (내 팀 지원자 → 내 팀 탭의 그 팀).
  * 알림함이 모르는 곳(채팅, 공지의 주소)은 푸시와 같은 기준으로 옮겨요.
@@ -82,10 +85,9 @@ export function toNotificationHref(
   const target = notification ? getNotificationTarget(notification) : null;
   if (notification && target?.screen === 'myTeam') {
     // focus는 같은 팀 알림을 다시 눌러도 그 팀이 열리게 하는 값이에요 (알림함과 같아요)
-    return {
-      pathname: '/team',
-      params: { teamId: target.teamId, focus: String(notification.id) },
-    };
+    // 푸시에 알림 id가 빠졌으면(0) 매번 다른 값을 써요
+    const focus = notification.id > 0 ? String(notification.id) : `push-${++focusWithoutId}`;
+    return { pathname: '/team', params: { teamId: target.teamId, focus } };
   }
   if (target?.screen === 'team') return { pathname: '/team/[id]', params: { id: target.teamId } };
   if (target?.screen === 'contest') {
