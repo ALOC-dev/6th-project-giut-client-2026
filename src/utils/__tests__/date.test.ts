@@ -42,6 +42,8 @@ describe('date utilities', () => {
   it('removes duplicate months from a profile period', () => {
     expect(formatMonthPeriod('2026-05-01', '2026-05-31')).toBe('2026.05');
     expect(formatMonthPeriod('2026-05-01', '2026-07-31')).toBe('2026.05 – 2026.07');
+    expect(formatMonthPeriod('2026-05-01', null)).toBe('2026.05 – 진행 중');
+    expect(formatMonthPeriod(null, '2026-07-31')).toBe('2026.07');
     expect(formatMonthPeriod(null, null)).toBe('');
   });
 });

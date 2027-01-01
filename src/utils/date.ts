@@ -55,8 +55,10 @@ function formatYearMonth(value: string) {
   return value.slice(0, 7).replace('-', '.');
 }
 
-// '2025-05-01', '2025-07-31' → '2025.05 – 2025.07' (같은 달이거나 하나만 있으면 '2025.05')
+// '2025-05-01', '2025-07-31' → '2025.05 – 2025.07' (같은 달이거나 종료일만 있으면 '2025.05')
+// 시작일만 있으면 아직 진행 중이에요 → '2025.05 – 진행 중'
 export function formatMonthPeriod(startDate: string | null, endDate: string | null) {
+  if (startDate !== null && endDate === null) return `${formatYearMonth(startDate)} – 진행 중`;
   const months = [startDate, endDate].filter((date) => date !== null).map(formatYearMonth);
   return Array.from(new Set(months)).join(' – ');
 }
