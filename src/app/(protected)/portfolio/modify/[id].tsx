@@ -7,7 +7,7 @@ import {
   useUpdatePortfolioItem,
 } from '@/api/portfolio';
 import type { PortfolioItem } from '@/api/profile';
-import { useAllProfileRoles, useCreateSkillTag, useSkillTags } from '@/api/profile';
+import { useAllProfileRoles, useSkillTags } from '@/api/profile';
 import { uploadImage } from '@/api/upload';
 import { ErrorView, LoadingView } from '@/components/ui';
 import { PortfolioNotFoundScreen } from '@/screens/portfolio-detail';
@@ -32,7 +32,6 @@ export default function PortfolioModifyRoute() {
   // 선택지는 한 번 받으면 1시간 동안 저장소에 있어서 프로필 편집을 열어 봤다면 바로 보여요
   const roles = useAllProfileRoles();
   const skills = useSkillTags();
-  const { mutateAsync: createSkill } = useCreateSkillTag();
   const { mutateAsync: updatePortfolio } = useUpdatePortfolioItem();
   const { mutateAsync: deletePortfolio } = useDeletePortfolioItem();
 
@@ -85,11 +84,6 @@ export default function PortfolioModifyRoute() {
       initialForm={toPortfolioForm(item, roleOptions)}
       roleOptions={roleOptions}
       skillOptions={skills.data}
-      // 새 기술은 지금 고른 세부 역할과 연결돼요 (같은 이름이 있으면 서버가 기존 태그를 돌려줘요)
-      onCreateSkill={async (name, relatedRoleCodes) => {
-        const { skill } = await createSkill({ name, relatedRoleCodes });
-        return skill;
-      }}
       onClose={leave}
       // 새로 고른 사진만 압축해서 올려요. 원래 있던 사진은 주소를 그대로 보내요
       onUploadPhoto={(localUri) => uploadImage(localUri, 'PORTFOLIO')}

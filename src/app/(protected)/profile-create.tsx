@@ -5,7 +5,6 @@ import { getApiErrorStatus } from '@/api/errors';
 import {
   useAllProfileRoles,
   useCreateMyProfile,
-  useCreateSkillTag,
   useDepartments,
   useSkillTags,
 } from '@/api/profile';
@@ -22,7 +21,6 @@ export default function ProfileCreateRoute() {
   const departments = useDepartments();
   const roles = useAllProfileRoles();
   const skills = useSkillTags();
-  const { mutateAsync: createSkill } = useCreateSkillTag();
   const { mutateAsync: createProfile } = useCreateMyProfile();
 
   // 단계 중간에 목록이 비어 보이지 않게, 선택지(학과, 세부 역할, 기술 스택)를 모두 받은 뒤에 시작해요
@@ -51,11 +49,6 @@ export default function ProfileCreateRoute() {
         colleges={departments.data}
         roleOptions={toRoleOptions(roles.data)}
         skillOptions={skills.data}
-        // 새 기술은 지금 고른 세부 역할과 연결돼요 (같은 이름이 있으면 서버가 기존 태그를 돌려줘요)
-        onCreateSkill={async (name, relatedRoleCodes) => {
-          const { skill } = await createSkill({ name, relatedRoleCodes });
-          return skill;
-        }}
         // 만들기를 누르면 고른 사진을 압축해서 올리고 받은 주소로 만들어요
         onUploadPhoto={(localUri) => uploadImage(localUri, 'PROFILE')}
         // 성공하면 useCreateMyProfile이 저장소를 새 프로필로 바꿔서 마이페이지, 홈에도 바로 보여요

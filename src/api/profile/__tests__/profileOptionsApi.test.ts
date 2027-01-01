@@ -1,24 +1,12 @@
 import { apiClient } from '../../client';
-import {
-  createSkillTag,
-  getDepartments,
-  getProfileRoles,
-  getSkillTags,
-} from '../profileOptionsApi';
-import type {
-  CreateSkillTagResponse,
-  DepartmentList,
-  ProfileRoleList,
-  ProfileTagList,
-  ProfileTagOption,
-} from '../types';
+import { getDepartments, getProfileRoles, getSkillTags } from '../profileOptionsApi';
+import type { DepartmentList, ProfileRoleList, ProfileTagList, ProfileTagOption } from '../types';
 
 jest.mock('../../client', () => ({
-  apiClient: { get: jest.fn(), post: jest.fn() },
+  apiClient: { get: jest.fn() },
 }));
 
 const mockedGet = apiClient.get as jest.Mock;
-const mockedPost = apiClient.post as jest.Mock;
 
 const react: ProfileTagOption = {
   id: 3,
@@ -61,17 +49,6 @@ describe('getSkillTags', () => {
     mockedGet.mockRejectedValue(error);
 
     await expect(getSkillTags()).rejects.toBe(error);
-  });
-});
-
-describe('createSkillTag', () => {
-  it('sends the request body and returns the response as is', async () => {
-    const response: CreateSkillTagResponse = { created: false, skill: react };
-    mockedPost.mockResolvedValue({ data: response });
-    const request = { name: 'React', relatedRoleCodes: [] };
-
-    await expect(createSkillTag(request)).resolves.toEqual(response);
-    expect(mockedPost).toHaveBeenCalledWith('/api/profile/tags/skills', request);
   });
 });
 

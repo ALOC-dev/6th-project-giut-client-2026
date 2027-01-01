@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { color, radius, space, text } from '@/theme';
+import { color, radius, space } from '@/theme';
 
 export const S = StyleSheet.create({
   wrap: {
@@ -31,36 +31,7 @@ export const S = StyleSheet.create({
     borderColor: color.surfaceMuted,
     backgroundColor: color.surfaceMuted,
   },
-  addChip: {
-    borderStyle: 'dashed',
-    borderColor: color.brandBorder,
-  },
   disabled: {
     opacity: 0.4,
-  },
-  addRow: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: space[4],
-    borderWidth: 1,
-    borderColor: color.brand,
-    borderRadius: radius.xl,
-    borderCurve: 'continuous',
-  },
-  // 한 줄 입력 칸에 lineHeight를 주면 iOS에서 글자가 아래로 붙어서 크기와 굵기만 써요
-  addInput: {
-    flex: 1,
-    fontSize: text.body.fontSize,
-    fontWeight: text.body.fontWeight,
-    paddingVertical: space[3],
-    color: color.ink,
-    textAlignVertical: 'center',
-    includeFontPadding: false,
-  },
-  addAction: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: space[3],
   },
 });

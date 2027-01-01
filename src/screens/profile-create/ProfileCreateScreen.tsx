@@ -53,8 +53,6 @@ type ProfileCreateScreenProps = {
   colleges: College[]; // 단과대별로 고를 수 있는 학과
   roleOptions: RoleOptions; // 큰 역할별로 고를 수 있는 세부 역할
   skillOptions: ProfileTag[]; // 고를 수 있는 기술 스택
-  // 직접 입력한 기술 스택 추가. 실패하면 던지고, 안내는 기술 스택 선택이 해요
-  onCreateSkill: (name: string, relatedRoleCodes: string[]) => Promise<ProfileTag>;
   // 휴대폰 안의 사진을 압축해서 올리고 저장할 imageUrl을 돌려줘요. 만들기를 눌렀을 때만 불러요
   onUploadPhoto: (localUri: string) => Promise<string>;
   // 프로필 만들기 요청. 다시 시도하면 될 수 있는 실패는 던지고, 안내는 이 화면이 해요
@@ -73,7 +71,6 @@ export function ProfileCreateScreen({
   colleges,
   roleOptions,
   skillOptions,
-  onCreateSkill,
   onUploadPhoto,
   onCreateProfile,
   onPressVerify,
@@ -230,15 +227,7 @@ export function ProfileCreateScreen({
       case 'role':
         return <StepRole options={roleOptions} value={roleSelection} onChange={setRoleSelection} />;
       case 'skill':
-        return (
-          <StepSkill
-            options={skillOptions}
-            value={skills}
-            onChange={setSkills}
-            // 역할 단계에서 세부 역할을 하나 이상 골라야 넘어오니, 여기서는 항상 세부 역할이 있어요
-            onCreate={(name) => onCreateSkill(name, roleSelection.roles)}
-          />
-        );
+        return <StepSkill options={skillOptions} value={skills} onChange={setSkills} />;
       case 'bio':
         return <StepBio value={bio} onChange={setBio} />;
       case 'photo':

@@ -27,7 +27,6 @@ jest.mock('@/api/profile', () => ({
     data: { DEVELOPMENT: [], DESIGN: [], PLANNING: [], MARKETING: [] },
   }),
   useSkillTags: () => ({ data: [] }),
-  useCreateSkillTag: () => ({ mutateAsync: jest.fn() }),
 }));
 jest.mock('@/api/upload', () => ({ uploadImage: jest.fn() }));
 jest.mock('@/components/ui', () => {
