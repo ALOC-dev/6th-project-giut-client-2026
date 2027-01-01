@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { color, radius, shadow, space } from '@/theme';
+import { color, layout, radius, shadow, space } from '@/theme';
 
 export const EMPTY_APPLICANT_BADGE_SIZE = 56;
 export const EMPTY_APPLICANT_RING_GAP = 7;
@@ -201,9 +201,12 @@ export const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: color.ink,
   },
+  // flexGrow: 글자가 커서 화면을 넘으면 줄어들지 않고 스크롤돼요
+  // paddingBottom: 헤더 쪽이 탭 바 쪽보다 높아서 한가운데는 처져 보여요. 헤더 높이만큼 비워서 올려요
   emptyWrap: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: space[3],
+    paddingBottom: layout.appHeaderHeight,
     alignItems: 'center',
     justifyContent: 'center',
   },

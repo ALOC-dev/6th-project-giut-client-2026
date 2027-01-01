@@ -96,7 +96,13 @@ export function MyTeamScreen({
         <View style={[styles.header, { marginHorizontal: space[5] }]}>
           <Text variant="titleXl">내 팀</Text>
         </View>
-        <MyTeamEmpty onBrowse={onBrowseContests} />
+        <ScrollView
+          alwaysBounceVertical={false}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.emptyContent}
+        >
+          <MyTeamEmpty onBrowse={onBrowseContests} />
+        </ScrollView>
       </View>
     );
   }

@@ -460,7 +460,7 @@ function Empty() {
   return (
     <View
       style={{
-        flex: 1,
+        flexGrow: 1,
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: space[8],
@@ -513,7 +513,7 @@ function Empty() {
 
 function ListLoading() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center' }}>
       <ActivityIndicator color={color.textMuted} accessibilityLabel="채팅 목록을 불러오는 중" />
     </View>
   );
@@ -523,7 +523,7 @@ function ListError({ onRetry }: { onRetry?: () => void }) {
   return (
     <View
       style={{
-        flex: 1,
+        flexGrow: 1,
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: space[8],
