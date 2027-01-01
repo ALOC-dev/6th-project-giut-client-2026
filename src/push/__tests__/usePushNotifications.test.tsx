@@ -86,13 +86,17 @@ describe('usePushNotifications', () => {
     expect(registerForPushNotifications).toHaveBeenCalledTimes(1);
 
     const onToken = jest.mocked(Notifications.addPushTokenListener).mock.calls[0][0];
-    // 등록하며 토큰을 읽을 때마다 같은 토큰으로 이벤트가 와요. 다시 등록하면 끝없이 반복돼요
+    // 처음 온 토큰은 진행 중인 등록에 합쳐지게 refresh 없이 불러요 (늦게 왔으면 이때 등록돼요)
     onToken({ type: 'ios', data: 'token' });
+    expect(registerForPushNotifications).toHaveBeenCalledTimes(2);
+    expect(registerForPushNotifications).toHaveBeenLastCalledWith({ refresh: false });
+
+    // 토큰을 읽을 때마다 같은 토큰으로 이벤트가 와요. 다시 등록하면 끝없이 반복돼요
     onToken({ type: 'ios', data: 'token' });
-    expect(registerForPushNotifications).toHaveBeenCalledTimes(1);
+    expect(registerForPushNotifications).toHaveBeenCalledTimes(2);
 
     onToken({ type: 'ios', data: 'new-token' });
-    expect(registerForPushNotifications).toHaveBeenCalledTimes(2);
+    expect(registerForPushNotifications).toHaveBeenCalledTimes(3);
     expect(registerForPushNotifications).toHaveBeenLastCalledWith({ refresh: true });
   });
 
