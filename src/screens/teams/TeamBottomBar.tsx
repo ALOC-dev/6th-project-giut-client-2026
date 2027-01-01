@@ -7,9 +7,9 @@ import { color, radius, space } from '@/theme';
 
 // 보는 사람에 따라 버튼이 달라져요
 // leader: 모집 마감하기 / 팀 정보 수정하기
-// member: 팀장에게 문의 / 팀 탈퇴하기
-// other: 문의하기 / 지원하기
-// invited: (팀장에게 문의 아이콘) / 거절하기 / 수락하기. 이 팀이 나에게 합류 제안을 보냈을 때예요
+// member: 팀장에게 문의하기 / 팀 탈퇴하기
+// other: 팀장에게 문의하기 / 지원하기
+// invited: (팀장에게 문의하기 아이콘) / 거절하기 / 수락하기. 이 팀이 나에게 합류 제안을 보냈을 때예요
 export type TeamBottomBarProps =
   | {
       viewer: 'leader';
@@ -70,12 +70,12 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
         <>
           <Button
             variant="secondary"
-            label="팀장에게 문의"
+            label="팀장에게 문의하기"
             left={<ChatCircleIcon size={18} color={color.ink} />}
             loading={props.inquiring}
             full={false}
             onPress={props.onPressInquiry}
-            style={[S.button, S.left]}
+            style={[S.button, S.half]}
           />
           <Button
             variant="dangerTint"
@@ -83,7 +83,7 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
             loading={props.leaving}
             full={false}
             onPress={props.onPressLeave}
-            style={[S.button, S.right]}
+            style={[S.button, S.half]}
           />
         </>
       ) : props.viewer === 'invited' ? (
@@ -91,7 +91,7 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
           <Press
             onPress={props.onPressInquiry}
             accessibilityRole="button"
-            accessibilityLabel="팀장에게 문의"
+            accessibilityLabel="팀장에게 문의하기"
             style={S.iconButton}
           >
             <ChatCircleIcon size={22} color={color.ink} />
@@ -118,19 +118,19 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
         <>
           <Button
             variant="secondary"
-            label="문의하기"
+            label="팀장에게 문의하기"
             left={<ChatCircleIcon size={18} color={color.ink} />}
             loading={props.inquiring}
             full={false}
             onPress={props.onPressInquiry}
-            style={[S.button, S.left]}
+            style={[S.button, S.half]}
           />
           <Button
             label={props.closed ? '모집 마감' : props.applied ? '지원 완료' : '지원하기'}
             disabled={props.closed || props.applied}
             full={false}
             onPress={props.onPressApply}
-            style={[S.button, S.right]}
+            style={[S.button, S.half]}
           />
         </>
       )}
@@ -159,6 +159,7 @@ const S = StyleSheet.create({
   right: {
     flex: 3,
   },
+  // '팀장에게 문의하기'가 한 줄에 들어가게 두 버튼을 같은 폭으로 나눠요
   half: {
     flex: 1,
   },

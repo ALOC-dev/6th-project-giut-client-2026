@@ -281,7 +281,7 @@ describe('TeamDetailRoute', () => {
     it('lets others ask and apply, and stops applying once closed', async () => {
       const { getByLabelText, queryByLabelText, rerender } = await screen();
 
-      expect(getByLabelText('문의하기')).toBeTruthy();
+      expect(getByLabelText('팀장에게 문의하기')).toBeTruthy();
       expect(queryByLabelText('팀 탈퇴하기')).toBeNull();
       expect(queryByLabelText('모집 마감하기')).toBeNull();
       await fireEvent.press(getByLabelText('지원하기'));
@@ -376,7 +376,7 @@ describe('TeamDetailRoute', () => {
       mockLeave.mutate.mockImplementation((_id, options) => options.onSuccess?.());
       const { getByLabelText, queryByLabelText } = await screen();
 
-      expect(getByLabelText('팀장에게 문의')).toBeTruthy();
+      expect(getByLabelText('팀장에게 문의하기')).toBeTruthy();
       expect(queryByLabelText('지원하기')).toBeNull();
       await fireEvent.press(getByLabelText('팀 탈퇴하기'));
       expect(Alert.alert).toHaveBeenCalledWith(
@@ -422,8 +422,8 @@ describe('TeamDetailRoute', () => {
   });
 
   it.each([
-    [2, '팀장에게 문의'],
-    [99, '문의하기'],
+    [2, '팀장에게 문의하기'],
+    [99, '팀장에게 문의하기'],
   ])('opens the chat with the leader for user %s', async (userId, label) => {
     mockMyUserId = userId;
     mockCreateRoom.mockResolvedValue({ chatRoomId: 5 });
@@ -442,7 +442,7 @@ describe('TeamDetailRoute', () => {
     mockCreateRoom.mockRejectedValue(new Error('server'));
     const { getByLabelText, findByText } = await screen();
 
-    await fireEvent.press(getByLabelText('문의하기'));
+    await fireEvent.press(getByLabelText('팀장에게 문의하기'));
 
     expect(await findByText('채팅방을 열지 못했어요.')).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();
@@ -453,8 +453,8 @@ describe('TeamDetailRoute', () => {
     mockCreateRoom.mockReturnValue(new Promise((done) => (finish = done)));
     const { getByLabelText } = await screen();
 
-    await fireEvent.press(getByLabelText('문의하기'));
-    await fireEvent.press(getByLabelText('문의하기'));
+    await fireEvent.press(getByLabelText('팀장에게 문의하기'));
+    await fireEvent.press(getByLabelText('팀장에게 문의하기'));
     expect(mockCreateRoom).toHaveBeenCalledTimes(1);
 
     mockFocused = false;
@@ -537,7 +537,7 @@ describe('TeamDetailRoute', () => {
       expect(getByText('제안 분야 · 백엔드')).toBeTruthy();
       expect(getByText('같이 하고 싶어요!')).toBeTruthy();
       mockCreateRoom.mockResolvedValue({ chatRoomId: 5 });
-      await fireEvent.press(getByRole('button', { name: '팀장에게 문의' }));
+      await fireEvent.press(getByRole('button', { name: '팀장에게 문의하기' }));
       expect(mockCreateRoom).toHaveBeenCalledWith(1);
       expect(getByRole('button', { name: '거절하기' })).toBeTruthy();
       expect(getByRole('button', { name: '수락하기' })).toBeTruthy();
