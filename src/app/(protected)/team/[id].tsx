@@ -255,6 +255,7 @@ function TeamDetailContent({ teamId }: { teamId: number }) {
       <TeamBottomBar
         viewer="invited"
         deciding={deciding}
+        inquiring={inquiring}
         onPressInquiry={() => void handleInquiry()}
         onPressReject={() => handleDecide('reject')}
         onPressAccept={() => handleDecide('accept')}

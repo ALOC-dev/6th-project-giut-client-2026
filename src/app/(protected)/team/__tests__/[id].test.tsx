@@ -643,6 +643,19 @@ describe('TeamDetailRoute', () => {
       expect(mockDetail.refetch).not.toHaveBeenCalled();
     });
 
+    it('shows that the chat is opening, and can be pressed again after it fails', async () => {
+      let fail!: (error: Error) => void;
+      mockCreateRoom.mockReturnValue(new Promise((_done, reject) => (fail = reject)));
+      const { getByRole } = await screen();
+      const inquiry = () => getByRole('button', { name: '팀장에게 문의하기' });
+
+      await fireEvent.press(inquiry());
+      expect(inquiry().props.accessibilityState).toEqual({ disabled: true, busy: true });
+
+      await act(async () => fail(new Error('server')));
+      expect(inquiry().props.accessibilityState).toEqual({ disabled: false, busy: false });
+    });
+
     it('ignores another press while answering', async () => {
       const { getByRole } = await screen();
 

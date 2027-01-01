@@ -1,5 +1,5 @@
 import { ChatCircleIcon } from 'phosphor-react-native';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Press } from '@/components/ui';
@@ -37,6 +37,7 @@ export type TeamBottomBarProps =
   | {
       viewer: 'invited';
       deciding: 'accept' | 'reject' | null; // 보내는 중인 답
+      inquiring: boolean;
       onPressInquiry: () => void;
       onPressReject: () => void;
       onPressAccept: () => void;
@@ -89,12 +90,18 @@ export function TeamBottomBar(props: TeamBottomBarProps) {
       ) : props.viewer === 'invited' ? (
         <>
           <Press
+            disabled={props.inquiring}
             onPress={props.onPressInquiry}
             accessibilityRole="button"
             accessibilityLabel="팀장에게 문의하기"
+            accessibilityState={{ disabled: props.inquiring, busy: props.inquiring }}
             style={S.iconButton}
           >
-            <ChatCircleIcon size={22} color={color.ink} />
+            {props.inquiring ? (
+              <ActivityIndicator color={color.textDisabled} />
+            ) : (
+              <ChatCircleIcon size={22} color={color.ink} />
+            )}
           </Press>
           <Button
             variant="secondary"
