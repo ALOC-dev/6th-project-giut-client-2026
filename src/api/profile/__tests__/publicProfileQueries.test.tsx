@@ -2,11 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
+import { refreshChatUnreadRooms } from '../../chatUnreadQueries';
 import { fetchPublicProfile } from '../../profileApi';
 import { profileKeys } from '../profileQueries';
 import { blockUser, cancelProfileRecommendation, recommendProfile } from '../publicProfileApi';
 import { useBlockUser, usePublicProfile, useRecommendProfile } from '../publicProfileQueries';
 
+jest.mock('../../chatUnreadQueries', () => ({ refreshChatUnreadRooms: jest.fn() }));
 jest.mock('../../profileApi', () => ({
   fetchPublicProfile: jest.fn(),
 }));
@@ -205,6 +207,8 @@ describe('useBlockUser', () => {
 
     // 이전 화면으로 돌아가는 동안에는 지금 화면이 그대로 보여야 해요
     expect(mockedBlockUser).toHaveBeenCalledWith(7);
+    // 차단한 사람과의 채팅방은 안 읽은 수에서 빠져야 해요
+    expect(refreshChatUnreadRooms).toHaveBeenCalledTimes(1);
     expect(queryClient.getQueryData(profileKeys.public(7))).toEqual(detail);
 
     await unmount();

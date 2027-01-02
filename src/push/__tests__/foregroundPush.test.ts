@@ -167,6 +167,11 @@ describe('toHrefPath', () => {
 });
 
 describe('handleForegroundPush', () => {
+  it('채팅 첫 메시지가 오면 채팅 탭의 수도 새로 받는다', async () => {
+    await handleForegroundPush(push({ type: 'CHAT_MESSAGE', actionPath: '/chat-rooms/7' }));
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['chatUnread'] });
+  });
+
   it('only refreshes the bell when no in-app card can be shown', async () => {
     await handleForegroundPush(push({ notificationId: 9 }));
 

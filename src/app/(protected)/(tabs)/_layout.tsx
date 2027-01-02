@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAIN_TAB_ITEMS, type MainTabKey } from '@/components/navigation/mainTabItems';
 import { BottomNavigation } from '@/components/ui';
+import { useChatUnreadBadge } from '@/screens/chat';
 import { guideTargetRef } from '@/screens/home-guide/guideTargets';
 import { color, layout, space } from '@/theme';
 
@@ -28,6 +29,7 @@ const TAB_PATHS: Record<MainTabKey, Href> = {
 // 탭 상태는 Tabs 안쪽에서만 읽을 수 있어서 따로 나눴어요
 function MainBottomNavigation() {
   const { getTrigger } = useTabTrigger({ name: 'home' });
+  const chatUnread = useChatUnreadBadge();
   const currentTab = MAIN_TAB_ITEMS.find(({ key }) => getTrigger(key)?.isFocused)?.key ?? 'home';
 
   return (
@@ -36,6 +38,7 @@ function MainBottomNavigation() {
       value={currentTab}
       style={{ marginHorizontal: space[6] }}
       tabRefs={GUIDE_TAB_REFS}
+      badges={{ chat: chatUnread }}
       onChange={(key) => router.navigate(TAB_PATHS[key as MainTabKey])}
     />
   );

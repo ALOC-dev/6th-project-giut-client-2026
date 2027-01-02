@@ -64,6 +64,8 @@ export type BottomNavigationProps = {
   style?: StyleProp<ViewStyle>;
   // 탭 위치를 재야 할 때 탭 키별로 붙이는 ref (홈 첫 방문 안내가 탭을 짚을 때)
   tabRefs?: Partial<Record<string, Ref<ComponentRef<typeof View>>>>;
+  // 탭 키별로 아이콘 위에 보여줄 안 읽은 수. 0이면 보이지 않아요
+  badges?: Partial<Record<string, number>>;
 };
 
 type BottomNavigationTabProps = {
@@ -71,9 +73,16 @@ type BottomNavigationTabProps = {
   selected: boolean;
   onPress: () => void;
   tabRef?: Ref<ComponentRef<typeof View>>;
+  badge?: number;
 };
 
-function BottomNavigationTab({ item, selected, onPress, tabRef }: BottomNavigationTabProps) {
+function BottomNavigationTab({
+  item,
+  selected,
+  onPress,
+  tabRef,
+  badge = 0,
+}: BottomNavigationTabProps) {
   const reduceMotion = useReducedMotion();
   const translateY = useSharedValue(0);
   const scale = useSharedValue(1);
@@ -113,7 +122,7 @@ function BottomNavigationTab({ item, selected, onPress, tabRef }: BottomNavigati
       <Press
         onPress={handlePress}
         accessibilityRole="tab"
-        accessibilityLabel={`${item.label} 탭`}
+        accessibilityLabel={`${item.label} 탭${badge > 0 ? `, 안 읽은 메시지 ${badge}개` : ''}`}
         accessibilityState={{ selected }}
         scaleOnPress={false}
         style={{
@@ -153,6 +162,14 @@ function BottomNavigationTab({ item, selected, onPress, tabRef }: BottomNavigati
               }}
             />
           )}
+          {badge > 0 && (
+            <View pointerEvents="none" style={styles.badge}>
+              {/* 글자를 크게 봐도 아이콘을 가리지 않게 크기를 고정해요 */}
+              <Text variant="badge" color="surface" maxFontSizeMultiplier={1}>
+                {badge > 99 ? '99+' : badge}
+              </Text>
+            </View>
+          )}
         </Animated.View>
         <Text
           variant="badge"
@@ -175,6 +192,7 @@ export function BottomNavigation({
   onChange,
   style,
   tabRefs,
+  badges,
 }: BottomNavigationProps) {
   const supportsLiquidGlass = Platform.OS === 'ios' && isGlassEffectAPIAvailable();
   const reduceMotion = useReducedMotion();
@@ -382,6 +400,7 @@ export function BottomNavigation({
               selected={item.key === value}
               onPress={() => handleTabPress(item, index)}
               tabRef={tabRefs?.[item.key]}
+              badge={badges?.[item.key]}
             />
           ))}
         </View>
@@ -423,6 +442,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[2],
     flexDirection: 'row',
     alignItems: 'stretch',
+  },
+  // 아이콘 오른쪽 위에 걸쳐요. 두 자리가 넘으면 오른쪽으로 길어져요
+  badge: {
+    position: 'absolute',
+    top: -4,
+    left: 15,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: space[1],
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    borderWidth: 1.5,
+    borderColor: color.surface,
+    backgroundColor: color.alert,
   },
   selectedGlass: {
     position: 'absolute',

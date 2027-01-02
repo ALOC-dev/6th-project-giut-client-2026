@@ -5,6 +5,8 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 
+import { refreshChatUnreadRooms } from '../chatUnreadQueries';
+
 import { profileKeys } from './profileQueries';
 import { getBlockedUsers, unblockUser } from './publicProfileApi';
 import type { BlockedUserPage } from './types';
@@ -26,6 +28,8 @@ export function useUnblockUser() {
   return useMutation({
     mutationFn: (userId: number) => unblockUser(userId),
     onSuccess: async (_status, userId) => {
+      // 그 사람과의 채팅방이 다시 보여서, 채팅 탭의 안 읽은 수도 새로 받아요
+      refreshChatUnreadRooms();
       const queryKey = profileKeys.blockedUsers();
       // 해제하기 전에 출발한 조회가 늦게 도착해서 뺀 사람을 되살리지 않게 먼저 취소해요
       await queryClient.cancelQueries({ queryKey });
