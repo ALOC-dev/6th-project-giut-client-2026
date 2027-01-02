@@ -105,7 +105,7 @@ describe('ContestListRoute search', () => {
     await fireEvent.press(getByRole('tab', { name: '경진대회' }));
 
     await waitFor(() =>
-      expect(lastQuery()).toMatchObject({ keyword: 'UX', activityType: 'CONTEST' }),
+      expect(lastQuery()).toMatchObject({ keyword: 'UX', activityType: 'COMPETITION' }),
     );
   });
 
@@ -152,7 +152,7 @@ describe('ContestListRoute search', () => {
     const screen = await renderRoute();
     await screen.findByText("'UX'");
 
-    mockParams = { activity: 'CONTEST', key: '2' };
+    mockParams = { activity: 'COMPETITION', key: '2' };
     await act(async () => {
       await screen.rerender(
         <SafeAreaProvider initialMetrics={SAFE_AREA}>
@@ -162,7 +162,7 @@ describe('ContestListRoute search', () => {
     });
 
     await waitFor(() =>
-      expect(lastQuery()).toMatchObject({ keyword: undefined, activityType: 'CONTEST' }),
+      expect(lastQuery()).toMatchObject({ keyword: undefined, activityType: 'COMPETITION' }),
     );
     expect(screen.queryByText("'UX'")).toBeNull();
   });

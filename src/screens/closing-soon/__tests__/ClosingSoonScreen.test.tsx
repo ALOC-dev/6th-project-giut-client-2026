@@ -22,7 +22,7 @@ const contest = (id: string, title: string, days: number): Contest => ({
   title,
   deadline: toLocalIsoDate(new Date(), days),
   category: 'AI_DATA',
-  activityType: 'COMPETITION',
+  activityType: 'CONTEST',
   status: 'OPEN',
   teamCount: 3,
   views: 1820,

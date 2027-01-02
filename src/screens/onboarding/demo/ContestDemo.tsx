@@ -10,7 +10,7 @@ import { DemoContestCard, DemoHeader } from './DemoParts';
 import { DemoText, scaleStyle, useDemoScale } from './scale';
 import { DEMO_STATUS_BAR_HEIGHT } from './size';
 
-const SELECTED = 'COMPETITION';
+const SELECTED = 'CONTEST';
 
 /** 공모전 목록 화면 (ContestListScreen과 같은 모양) */
 export function ContestDemo() {

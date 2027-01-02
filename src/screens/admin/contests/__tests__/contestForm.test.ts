@@ -15,7 +15,7 @@ import {
 const competition: AdminCompetition = {
   id: 214,
   title: '2026 청년 정책 아이디어 공모전',
-  activityType: 'COMPETITION',
+  activityType: 'CONTEST',
   activityTypeName: '공모전',
   category: 'PLANNING_IDEA',
   hostOrganization: 'OO재단',
@@ -64,7 +64,7 @@ describe('toContestForm', () => {
     const form = toContestForm(competition);
     expect(form).toMatchObject({
       title: '2026 청년 정책 아이디어 공모전',
-      activityType: 'COMPETITION',
+      activityType: 'CONTEST',
       category: 'PLANNING_IDEA',
       hostOrganization: 'OO재단',
       totalPrizeAmount: '3000000',
@@ -141,7 +141,7 @@ describe('toUpsertRequest', () => {
     expect(toUpsertRequest(formOf({ hostOrganization: '  ', prizeInfo: '' }), 'DRAFT')).toEqual({
       title: '2026 청년 정책 아이디어 공모전',
       category: 'PLANNING_IDEA',
-      activityType: 'COMPETITION',
+      activityType: 'CONTEST',
       hostOrganization: null,
       totalPrizeAmount: 3000000,
       applicationStartAt: '2026-11-20T00:00:00Z',

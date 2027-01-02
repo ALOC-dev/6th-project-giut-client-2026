@@ -24,7 +24,7 @@ jest.mock('../client', () => ({
 const competition = {
   id: 31,
   title: '데이터 활용 공모전',
-  activityType: 'COMPETITION' as const,
+  activityType: 'CONTEST' as const,
   category: 'AI_DATA' as const,
   hostOrganization: '서울특별시',
   applicationStartAt: '2026-09-15T00:00:00Z',
@@ -44,7 +44,7 @@ describe('competition API', () => {
     expect(toContest(competition)).toEqual({
       id: '31',
       title: '데이터 활용 공모전',
-      activityType: 'COMPETITION',
+      activityType: 'CONTEST',
       category: 'AI_DATA',
       org: '서울특별시',
       activityFrom: '2026-09-15',

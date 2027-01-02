@@ -11,7 +11,7 @@ import {
 const competition = (overrides: Partial<AdminCompetition> = {}): AdminCompetition => ({
   id: 214,
   title: '2026 청년 정책 아이디어 공모전',
-  activityType: 'COMPETITION',
+  activityType: 'CONTEST',
   activityTypeName: '공모전',
   category: 'PLANNING_IDEA',
   hostOrganization: 'OO재단',
