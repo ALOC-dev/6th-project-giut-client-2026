@@ -22,6 +22,13 @@ describe('redirectSystemPath', () => {
     });
   });
 
+  it('카카오 로그인에서 돌아오는 주소로는 화면을 열지 않아요', () => {
+    expect(open('kakao0123abcd://oauth?code=abc')).toBeNull();
+    expect(open('kakao0123abcd://oauth?error=access_denied')).toBeNull();
+    expect(open('kakao0123abcd://oauth')).toBeNull();
+    expect(open('kakao0123abcd://kakaolink?id=1')).toBe('kakao0123abcd://kakaolink?id=1');
+  });
+
   it('다른 주소는 바꾸지 않아요', () => {
     expect(open('/contest/3')).toBe('/contest/3');
     expect(open('giutclient:///profile-share?token=abc')).toBe(
