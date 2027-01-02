@@ -45,7 +45,7 @@ const contest = {
   title: '데이터 공모전',
   deadline: '2099-01-01',
   category: 'AI_DATA',
-  activityType: 'COMPETITION',
+  activityType: 'CONTEST',
   status: 'OPEN',
   teamCount: 0,
   views: 0,

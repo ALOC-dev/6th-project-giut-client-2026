@@ -12,7 +12,7 @@ const contest = (
     'id' | 'org' | 'title' | 'deadline' | 'category' | 'teamCount' | 'views' | 'scraps'
   >,
 ): Contest => ({
-  activityType: 'COMPETITION',
+  activityType: 'CONTEST',
   status: 'OPEN',
   activityFrom: null,
   activityTo: null,
