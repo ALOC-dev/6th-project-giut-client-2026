@@ -4,7 +4,7 @@ import { pendingAccountApi, type SocialProvider } from '@/api';
 import { isAppleSignInAvailable, signInWithApple, signInWithKakao } from '@/auth';
 import { alertSignInError } from '@/screens/onboarding/useSocialLogin';
 
-import { setLinkSigningIn, setPendingAccount } from './pendingAccount';
+import { setPendingAccount } from './pendingAccount';
 
 // 메뉴를 연달아 눌러도 선택 창이 하나만 뜨게, 창을 띄울 때까지 다시 열지 않아요
 // (뜬 뒤에는 창이 화면을 덮어서 메뉴를 누를 수 없어요)
@@ -32,7 +32,6 @@ export async function chooseLinkProvider(onChoose: (provider: SocialProvider) =>
 // 이어서 메일 인증을 할 수 있으면 true. 아니면 이유를 알리고 false
 export async function signInToLink(provider: SocialProvider): Promise<boolean> {
   const label = provider === 'KAKAO' ? '카카오' : 'Apple';
-  setLinkSigningIn(true);
   try {
     const signIn = provider === 'KAKAO' ? signInWithKakao : signInWithApple;
     const { accessToken } = await signIn({ save: false });
@@ -59,7 +58,5 @@ export async function signInToLink(provider: SocialProvider): Promise<boolean> {
   } catch (error) {
     alertSignInError(label, error);
     return false;
-  } finally {
-    setLinkSigningIn(false);
   }
 }

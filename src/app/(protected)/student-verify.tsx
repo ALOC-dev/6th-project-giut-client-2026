@@ -16,6 +16,8 @@ import { queryClient } from '@/api/queryClient';
 import { registerForPushNotifications } from '@/push';
 import { completeAccountLink } from '@/screens/account-link';
 import { type StudentVerifyResult, StudentVerifyScreen } from '@/screens/student-verify';
+import { LEGAL_LINKS } from '@/utils/legalLinks';
+import { openExternalUrl } from '@/utils/link';
 import { getPendingLink, setPendingLink, toPendingLinkHref } from '@/utils/pendingLink';
 import { verificationKey } from '@/verification';
 
@@ -140,6 +142,7 @@ export default function StudentVerifyRoute() {
         bottomInset={insets.bottom}
         allowRemoval={nextRoute !== undefined}
         onExit={handleExit}
+        onTerms={() => void openExternalUrl(LEGAL_LINKS.studentInfoConsent)}
         onRequestCode={requestCode}
         onVerify={verifyCode}
         onLinkAccount={handleLinkAccount}

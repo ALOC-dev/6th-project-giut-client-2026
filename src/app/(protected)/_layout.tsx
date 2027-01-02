@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { addAuthExpiredHandler } from '@/api/client';
 import { restoreAuthSession, type AuthSessionRestoreResult } from '@/auth';
-import { InAppNotificationHost, usePushNotifications } from '@/push';
+import { AppIconBadge, InAppNotificationHost, setAppIconBadge, usePushNotifications } from '@/push';
 import { color, layout, radius, space, text } from '@/theme';
 import { VerifyRequiredHost } from '@/verification';
 
@@ -42,6 +42,8 @@ export default function ProtectedLayout() {
     // 빈 캐시를 보고 토큰 없이 다시 요청할 수 있어서, 다음 로그인 직후(finishLogin)에 비워요
     // 이 화면이 사라질 때는 자기 것만 빼요 (위에 쌓인 다른 화면의 처리는 그대로 둬요)
     return addAuthExpiredHandler(() => {
+      // 로그인이 풀리면 이전 사람의 알림 수를 앱 아이콘에 남기지 않아요
+      void setAppIconBadge(0);
       router.replace('/onboarding');
     });
   }, []);
@@ -139,6 +141,7 @@ export default function ProtectedLayout() {
       </Stack>
       {/* 앱을 보는 중에 온 푸시를 화면 위에 카드로 띄워요 */}
       <InAppNotificationHost />
+      <AppIconBadge />
       <VerifyRequiredHost />
     </>
   );

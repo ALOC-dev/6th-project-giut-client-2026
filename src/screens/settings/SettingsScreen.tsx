@@ -16,6 +16,8 @@ type SettingsScreenProps = {
   onPressAccountLink: () => void;
   onPressBlockedUsers: () => void;
   onPressInquiry: () => void;
+  onPressTerms: () => void;
+  onPressPrivacy: () => void;
   onPressLogout: () => void;
   onPressWithdraw: () => void;
   toast: ToastProps;
@@ -29,6 +31,8 @@ export function SettingsScreen({
   onPressAccountLink,
   onPressBlockedUsers,
   onPressInquiry,
+  onPressTerms,
+  onPressPrivacy,
   onPressLogout,
   onPressWithdraw,
   toast,
@@ -59,6 +63,8 @@ export function SettingsScreen({
           onPress={onPressBlockedUsers}
         />
         <SettingsRow label="문의하기" disabled={busy !== null} onPress={onPressInquiry} />
+        <SettingsRow label="이용약관" disabled={busy !== null} onPress={onPressTerms} />
+        <SettingsRow label="개인정보 처리방침" disabled={busy !== null} onPress={onPressPrivacy} />
         <SettingsRow
           label="로그아웃"
           disabled={busy !== null}

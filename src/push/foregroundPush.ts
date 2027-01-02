@@ -1,6 +1,7 @@
 import type * as Notifications from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 
+import { refreshAllChatUnread } from '@/api/chatUnreadQueries';
 import { getNotifications, notificationKeys, readNotification } from '@/api/notification';
 import { queryClient } from '@/api/queryClient';
 import type { AppNotification } from '@/screens/notification/notification';
@@ -119,6 +120,8 @@ export async function handleForegroundPush(notification: Notifications.Notificat
   const order = ++latestPush;
   // 종 버튼의 안 읽은 점과 알림함은 종류 조회를 기다리지 않고 바로 새로 받아요
   void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+  // 새로 생긴 방의 첫 메시지예요. 아직 실시간으로 받지 않는 방이라 여기서 채팅 탭의 수를 새로 받아요
+  if (data.type === 'CHAT_MESSAGE') refreshAllChatUnread();
   const found = await resolvePushNotification(data, content, {
     lookup: isInAppNoticeHostActive(),
   });

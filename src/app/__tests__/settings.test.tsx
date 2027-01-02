@@ -5,11 +5,14 @@ import { Alert } from 'react-native';
 
 import { logout, withdraw } from '@/api/accountApi';
 import { unregisterForPushNotifications } from '@/push';
+import { LEGAL_LINKS } from '@/utils/legalLinks';
 
 import SettingsRoute from '../(protected)/settings';
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 jest.mock('@/api/accountApi', () => ({ logout: jest.fn(), withdraw: jest.fn() }));
+const mockOpenUrl = jest.fn();
+jest.mock('@/utils/link', () => ({ openExternalUrl: (url: string) => mockOpenUrl(url) }));
 const mockRemoveHandler = jest.fn();
 jest.mock('@/api/client', () => ({ addAuthExpiredHandler: () => mockRemoveHandler }));
 jest.mock('@/push', () => ({ unregisterForPushNotifications: jest.fn() }));
@@ -32,6 +35,8 @@ type ScreenProps = {
   onPressAccountLink: () => void;
   onPressBlockedUsers: () => void;
   onPressInquiry: () => void;
+  onPressTerms: () => void;
+  onPressPrivacy: () => void;
   busy: string | null;
   onPressLogout: () => void;
   onPressWithdraw: () => void;
@@ -99,6 +104,14 @@ describe('SettingsRoute 로그인 계정 연결', () => {
     expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
     expect(mockSignInToLink).not.toHaveBeenCalled();
   });
+});
+
+it('약관 메뉴를 누르면 각각 맞는 문서를 열어요', async () => {
+  await render(<SettingsRoute />);
+  await act(async () => mockScreen.onPressTerms());
+  expect(mockOpenUrl).toHaveBeenLastCalledWith(LEGAL_LINKS.terms);
+  await act(async () => mockScreen.onPressPrivacy());
+  expect(mockOpenUrl).toHaveBeenLastCalledWith(LEGAL_LINKS.privacy);
 });
 
 describe('SettingsRoute 로그아웃', () => {

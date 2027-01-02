@@ -23,7 +23,7 @@ const summary: ProfileSummary = {
 const post = (contestId: string, deadline: string | null = '2099-01-01', saved = true): Scrap => ({
   kind: 'post',
   contestId,
-  activityType: 'COMPETITION',
+  activityType: 'CONTEST',
   title: `공모전 ${contestId}`,
   org: '서울특별시',
   deadline,

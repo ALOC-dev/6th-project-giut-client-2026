@@ -20,7 +20,7 @@ const contestOf = (n: number): Contest => ({
   title: `추천 공모전 ${n}`,
   deadline: '2099-01-01',
   category: 'AI_DATA',
-  activityType: 'COMPETITION',
+  activityType: 'CONTEST',
   status: 'OPEN',
   teamCount: 0,
   views: 1000 + n,

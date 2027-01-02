@@ -77,14 +77,18 @@ describe('recent search storage', () => {
 });
 
 describe('useRecentSearches', () => {
-  it('shows the saved list and saves every change', async () => {
+  it('saves a new search without showing it, and shows removals right away', async () => {
     await AsyncStorage.setItem('recentSearches', JSON.stringify(['서울시', 'UX']));
     const { result } = await renderHook(() => useRecentSearches());
 
     await waitFor(() => expect(result.current.searches).toEqual(['서울시', 'UX']));
 
     await act(async () => result.current.add('해커톤'));
-    expect(result.current.searches).toEqual(['해커톤', '서울시', 'UX']);
+    // 결과로 넘어가는 동안 방금 쓴 검색어가 잠깐 보이지 않아야 해요
+    expect(result.current.searches).toEqual(['서울시', 'UX']);
+    await waitFor(async () =>
+      expect(await loadRecentSearches()).toEqual(['해커톤', '서울시', 'UX']),
+    );
     await act(async () => result.current.remove('서울시'));
     expect(result.current.searches).toEqual(['해커톤', 'UX']);
     await waitFor(async () => expect(await loadRecentSearches()).toEqual(['해커톤', 'UX']));
@@ -107,11 +111,9 @@ describe('useRecentSearches', () => {
     const { result } = await renderHook(() => useRecentSearches());
 
     await act(async () => result.current.add('해커톤'));
-    expect(result.current.searches).toEqual(['해커톤']);
-
     await act(async () => releaseRead());
 
-    await waitFor(() => expect(result.current.searches).toEqual(['해커톤', '서울시', 'UX']));
+    await waitFor(() => expect(result.current.searches).toEqual(['서울시', 'UX']));
     await waitFor(async () =>
       expect(await loadRecentSearches()).toEqual(['해커톤', '서울시', 'UX']),
     );

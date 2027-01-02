@@ -19,6 +19,8 @@ describe('SettingsScreen', () => {
       onPressAccountLink: jest.fn(),
       onPressBlockedUsers: jest.fn(),
       onPressInquiry: jest.fn(),
+      onPressTerms: jest.fn(),
+      onPressPrivacy: jest.fn(),
       onPressLogout: jest.fn(),
       onPressWithdraw: jest.fn(),
     };
@@ -35,6 +37,8 @@ describe('SettingsScreen', () => {
       '로그인 계정 연결',
       '차단 관리',
       '문의하기',
+      '이용약관',
+      '개인정보 처리방침',
       '로그아웃',
       '회원 탈퇴',
     ]);
@@ -59,6 +63,8 @@ describe('SettingsScreen', () => {
           onPressAccountLink={noop}
           onPressBlockedUsers={noop}
           onPressInquiry={noop}
+          onPressTerms={noop}
+          onPressPrivacy={noop}
           onPressLogout={noop}
           onPressWithdraw={noop}
           toast={{ message: '', visible: false }}
@@ -72,6 +78,8 @@ describe('SettingsScreen', () => {
       '로그인 계정 연결, 학생 인증 필요',
       '차단 관리, 학생 인증 필요',
       '문의하기',
+      '이용약관',
+      '개인정보 처리방침',
       '로그아웃',
       '회원 탈퇴',
     ]);

@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { PublicProfileDetail } from '@/screens/user-profile/publicProfile';
 
 // 공개 프로필 조회 함수는 채팅에서 먼저 만든 것을 그대로 써요
+import { refreshChatUnreadRooms } from '../chatUnreadQueries';
 import { fetchPublicProfile } from '../profileApi';
 
 import { profileKeys } from './profileQueries';
@@ -82,6 +83,8 @@ export function useBlockUser(userId: number) {
     mutationFn: () => blockUser(userId),
     onSuccess: () => {
       blocked.current = true;
+      // 차단하면 그 사람과의 채팅방이 목록에서 빠져서, 채팅 탭의 안 읽은 수도 바로 줄여요
+      refreshChatUnreadRooms();
       queryClient.setQueriesData<InfiniteData<PublicProfileListResponse>>(
         { queryKey: profileKeys.publicLists() },
         (data) =>

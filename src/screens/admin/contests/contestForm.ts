@@ -80,7 +80,7 @@ export function emptyContestLink(primary: boolean): ContestFormLink {
 export function emptyContestForm(): ContestForm {
   return {
     title: '',
-    activityType: 'COMPETITION',
+    activityType: 'CONTEST',
     category: '',
     hostOrganization: '',
     totalPrizeAmount: '',

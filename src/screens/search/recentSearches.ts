@@ -60,7 +60,8 @@ export async function clearRecentSearches() {
 }
 
 // 검색 화면에서 쓰는 최근 검색어
-// 바뀌면 화면에 바로 보여주고 기기에도 저장해요 (저장에 실패해도 화면은 그대로 둬요)
+// 지우면 화면에 바로 보여주고 기기에도 저장해요 (저장에 실패해도 화면은 그대로 둬요)
+// 추가는 저장만 해요. 검색하면 바로 결과로 넘어가서, 화면에도 넣으면 넘어가는 동안 방금 쓴 검색어가 잠깐 보여요
 export function useRecentSearches() {
   const [searches, setSearches] = useState<string[]>([]);
   // 기기에 저장된 목록. 변경은 이 Promise에 순서대로 이어 붙여서,
@@ -83,24 +84,28 @@ export function useRecentSearches() {
     };
   }, []);
 
-  const update = (next: (current: string[]) => string[]) => {
-    // 화면에는 바로 보여줘요 (업데이터 안에서는 저장하지 않아요)
-    setSearches(next);
+  const store = (next: (current: string[]) => string[]) => {
     const updated = stored().then((list) => {
       const result = next(list);
       void saveRecentSearches(result).catch(() => undefined);
       return result;
     });
     storedRef.current = updated;
+    return updated;
+  };
+
+  const update = (next: (current: string[]) => string[]) => {
+    // 화면에는 바로 보여줘요 (업데이터 안에서는 저장하지 않아요)
+    setSearches(next);
     // 읽기 전에 바꾼 경우에는 합친 목록으로 화면을 맞춰요 (평소에는 같은 값이에요)
-    void updated.then((list) => {
+    void store(next).then((list) => {
       if (activeRef.current) setSearches(list);
     });
   };
 
   return {
     searches,
-    add: (keyword: string) => update((current) => addRecentSearch(current, keyword)),
+    add: (keyword: string) => void store((current) => addRecentSearch(current, keyword)),
     remove: (keyword: string) => update((current) => removeRecentSearch(current, keyword)),
     clear: () => update(() => []),
   };

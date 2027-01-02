@@ -5,10 +5,13 @@ import { getLinkableProvider, linkAccount, verifyUniversityEmailCode } from '@/a
 import { queryClient } from '@/api/queryClient';
 import { getAccessToken } from '@/auth';
 import { registerForPushNotifications } from '@/push';
+import { LEGAL_LINKS } from '@/utils/legalLinks';
 import { getPendingLink, setPendingLink } from '@/utils/pendingLink';
 
 import StudentVerifyRoute from '../(protected)/student-verify';
 
+const mockOpenUrl = jest.fn();
+jest.mock('@/utils/link', () => ({ openExternalUrl: (url: string) => mockOpenUrl(url) }));
 const mockCalls: string[] = [];
 let mockCanGoBack = true;
 jest.mock('@/push', () => ({ registerForPushNotifications: jest.fn() }));
@@ -43,21 +46,25 @@ jest.mock('@/verification', () => ({ verificationKey: ['universityVerification']
 let mockOnExit: () => void = () => undefined;
 let mockOnDone: (linked: boolean) => void = () => undefined;
 let mockOnLinkAccount: () => Promise<unknown> = async () => undefined;
+let mockOnTerms: () => void = () => undefined;
 let mockOnVerify: (email: string, code: string) => Promise<unknown> = async () => undefined;
 jest.mock('@/screens/student-verify', () => ({
   StudentVerifyScreen: ({
     onExit,
     onDone,
+    onTerms,
     onVerify,
     onLinkAccount,
   }: {
     onExit: () => void;
     onDone: (linked: boolean) => void;
     onLinkAccount: () => Promise<unknown>;
+    onTerms: () => void;
     onVerify: (email: string, code: string) => Promise<unknown>;
   }) => {
     mockOnExit = onExit;
     mockOnDone = onDone;
+    mockOnTerms = onTerms;
     mockOnVerify = onVerify;
     mockOnLinkAccount = onLinkAccount;
     return null;
@@ -106,6 +113,14 @@ describe('StudentVerifyRoute later', () => {
     expect(mockCalls).toEqual(['back']);
     expect(getPendingLink()).toBeNull();
   });
+});
+
+it('opens the student info consent document', async () => {
+  await render(<StudentVerifyRoute />);
+
+  await act(async () => mockOnTerms());
+
+  expect(mockOpenUrl).toHaveBeenCalledWith(LEGAL_LINKS.studentInfoConsent);
 });
 
 describe('StudentVerifyRoute done', () => {

@@ -12,6 +12,7 @@ import {
   type ChatMessagePage,
 } from '@/api/chatApi';
 import { subscribeToChatRoom } from '@/api/chatSocket';
+import { refreshChatRoomUnread, refreshChatUnreadRooms } from '@/api/chatUnreadQueries';
 import { getMyProfile } from '@/api/profile';
 
 import {
@@ -100,9 +101,12 @@ export function useChatRoom(
     const latest = latestMessageId(messagesRef.current);
     if (latest === undefined || (lastReadRef.current ?? -1) >= latest) return;
     lastReadRef.current = latest;
-    markChatRoomRead(chatRoomId, latest).catch(() => {
-      if (lastReadRef.current === latest) lastReadRef.current = undefined;
-    });
+    markChatRoomRead(chatRoomId, latest)
+      // 읽은 만큼 채팅 탭의 수를 줄여요
+      .then(() => refreshChatRoomUnread(chatRoomId))
+      .catch(() => {
+        if (lastReadRef.current === latest) lastReadRef.current = undefined;
+      });
   }, [chatRoomId]);
 
   useEffect(() => {
@@ -352,7 +356,10 @@ export function useChatRoom(
     [chatRoomId, update],
   );
 
-  const leave = useCallback(() => leaveChatRoom(chatRoomId), [chatRoomId]);
+  const leave = useCallback(async () => {
+    await leaveChatRoom(chatRoomId);
+    refreshChatUnreadRooms();
+  }, [chatRoomId]);
   const reload = useCallback(() => {
     setStatus('loading');
     setLoadKey((key) => key + 1);
