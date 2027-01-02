@@ -98,7 +98,7 @@ describe('ContestListRoute search', () => {
   });
 
   it('hides the count until the new tab is loaded', async () => {
-    const { findByText, getByRole, queryByText } = await renderRoute();
+    const { container, findByText, getByRole, queryByText } = await renderRoute();
     expect(await findByText(/총/)).toBeTruthy();
 
     let finish: (value: unknown) => void = () => undefined;
@@ -106,6 +106,11 @@ describe('ContestListRoute search', () => {
     await fireEvent.press(getByRole('tab', { name: '해커톤' }));
     expect(queryByText(/총/)).toBeNull();
     expect(queryByText('-')).toBeNull();
+    // 빈 글자가 남으면 스크린리더가 읽을 것 없이 멈춰요
+    const [list] = container.queryAll((node) => Boolean(node.props.refreshControl));
+    expect(
+      list.queryAll((node) => node.type === 'Text' && node.children.length === 0),
+    ).toHaveLength(0);
 
     await act(async () => finish(page(5)));
     expect(await findByText('5')).toBeTruthy();

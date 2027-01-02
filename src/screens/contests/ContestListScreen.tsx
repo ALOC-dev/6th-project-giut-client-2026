@@ -346,15 +346,14 @@ export function ContestListScreen({
                   <XIcon size={14} weight="bold" color={color.textMuted} />
                 </Press>
               </View>
-            ) : (
-              // 비어 있어도 자리를 둬서 정렬과 필터 버튼이 왼쪽으로 움직이지 않아요
+            ) : countKnown ? (
               <Text variant="body" color="textSecondary">
-                {countKnown && (
-                  <>
-                    총 <Text variant="bodyStrong">{totalCount}</Text>건
-                  </>
-                )}
+                총 <Text variant="bodyStrong">{totalCount}</Text>건
               </Text>
+            ) : (
+              // 자리를 둬서 정렬과 필터 버튼이 왼쪽으로 움직이지 않아요
+              // 빈 Text는 스크린리더가 읽을 것 없이 멈춰서 View를 써요
+              <View />
             )}
             <View style={screenStyles.controls}>
               <Pressable
