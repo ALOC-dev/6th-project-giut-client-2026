@@ -35,9 +35,6 @@ jest.mock('@/screens/account-link', () =>
   jest.requireActual('@/screens/account-link/completeAccountLink'),
 );
 jest.mock('@/auth', () => ({ getAccessToken: jest.fn() }));
-jest.mock('@/screens/search/recentSearches', () => ({
-  clearRecentSearches: async () => undefined,
-}));
 jest.mock('@/api/queryClient', () => ({
   queryClient: { invalidateQueries: jest.fn(), resetQueries: jest.fn(), setQueryData: jest.fn() },
 }));
@@ -170,7 +167,7 @@ describe('StudentVerifyRoute account link', () => {
     await expect(mockOnLinkAccount()).resolves.toEqual({ ok: true });
     expect(queryClient.resetQueries).toHaveBeenCalledTimes(1);
     expect(queryClient.setQueryData).toHaveBeenCalledWith(['universityVerification'], true);
-    expect(registerForPushNotifications).toHaveBeenCalledTimes(1);
+    expect(registerForPushNotifications).toHaveBeenCalledWith({ refresh: true });
 
     await act(async () => mockOnDone(true));
     expect(mockCalls).toEqual(['replace /']);

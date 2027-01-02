@@ -4,7 +4,6 @@ import { getApiErrorStatus } from '@/api/errors';
 import { queryClient } from '@/api/queryClient';
 import { getAccessToken } from '@/auth';
 import { registerForPushNotifications } from '@/push';
-import { clearRecentSearches } from '@/screens/search/recentSearches';
 import type { AccountLinkResult } from '@/screens/student-verify';
 import { verificationKey } from '@/verification';
 
@@ -34,11 +33,11 @@ export async function completeAccountLink(
     removeExpiredHandler();
   }
 
-  await clearRecentSearches().catch(() => undefined);
   // 아래에 떠 있는 화면도 새 계정 데이터로 다시 받게, 비우기(clear) 대신 초기화해요
   void queryClient.resetQueries();
   // 기존 계정은 이 학교 이메일로 이미 인증했어요
   queryClient.setQueryData(verificationKey, true);
-  void registerForPushNotifications();
+  // 연결하기 전 계정으로 등록하는 중이었으면, 끝난 뒤 기존 계정으로 한 번 더 등록해요
+  void registerForPushNotifications({ refresh: true });
   return { ok: true };
 }
