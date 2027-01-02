@@ -1,13 +1,17 @@
 import { Alert } from 'react-native';
 
 import { pendingAccountApi } from '@/api';
-import { signInWithApple } from '@/auth';
+import { isAppleSignInAvailable, signInWithApple } from '@/auth';
 
 import { getPendingAccount, isLinkSigningIn, setPendingAccount } from '../pendingAccount';
-import { signInToLink } from '../startAccountLink';
+import { chooseLinkProvider, signInToLink } from '../startAccountLink';
 
 jest.mock('@/api', () => ({ pendingAccountApi: { getVerified: jest.fn() } }));
-jest.mock('@/auth', () => ({ signInWithApple: jest.fn(), signInWithKakao: jest.fn() }));
+jest.mock('@/auth', () => ({
+  isAppleSignInAvailable: jest.fn(),
+  signInWithApple: jest.fn(),
+  signInWithKakao: jest.fn(),
+}));
 const mockAlertSignInError = jest.fn();
 jest.mock('@/screens/onboarding/useSocialLogin', () => ({
   alertSignInError: (...args: unknown[]) => mockAlertSignInError(...args),
@@ -18,6 +22,15 @@ beforeEach(() => {
   jest.clearAllMocks();
   setPendingAccount(null);
   jest.mocked(signInWithApple).mockResolvedValue({ accessToken: 'a', refreshToken: 'r' });
+});
+
+it('메뉴를 연달아 눌러도 선택 창은 하나만 뜨고, 닫은 뒤에는 다시 열 수 있어요', async () => {
+  jest.mocked(isAppleSignInAvailable).mockResolvedValue(true);
+  await Promise.all([chooseLinkProvider(jest.fn()), chooseLinkProvider(jest.fn())]);
+  expect(alert).toHaveBeenCalledTimes(1);
+
+  await chooseLinkProvider(jest.fn());
+  expect(alert).toHaveBeenCalledTimes(2);
 });
 
 it('지금 로그인을 바꾸지 않고 연결할 계정을 들고 있어요', async () => {

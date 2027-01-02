@@ -6,9 +6,17 @@ import { alertSignInError } from '@/screens/onboarding/useSocialLogin';
 
 import { setLinkSigningIn, setPendingAccount } from './pendingAccount';
 
+// 메뉴를 연달아 눌러도 선택 창이 하나만 뜨게, 창을 띄울 때까지 다시 열지 않아요
+// (뜬 뒤에는 창이 화면을 덮어서 메뉴를 누를 수 없어요)
+let opening = false;
+
 // 무엇을 연결할지 물어봐요. Apple 로그인을 쓸 수 없는 기기면 카카오만 보여줘요
 export async function chooseLinkProvider(onChoose: (provider: SocialProvider) => void) {
-  const appleAvailable = await isAppleSignInAvailable();
+  if (opening) return;
+  opening = true;
+  const appleAvailable = await isAppleSignInAvailable().finally(() => {
+    opening = false;
+  });
   Alert.alert(
     '어떤 로그인을 연결할까요?',
     '연결할 계정으로 로그인한 뒤, 지금 계정에서 인증한 학교 이메일로 본인 확인을 해요.',
