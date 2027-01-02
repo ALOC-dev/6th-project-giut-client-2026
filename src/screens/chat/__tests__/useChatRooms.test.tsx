@@ -102,6 +102,18 @@ describe('useChatRooms', () => {
     expect(result.current.rooms.map((room) => room.last)).toEqual(['이전', '새 메시지', '이전']);
   });
 
+  it('받는 중에 시작한 새로고침이 실패해도 바뀐 방을 이어서 받는다', async () => {
+    const { result } = await setup();
+    let finish: (rooms: ChatRoomResponse[]) => void = () => undefined;
+    mockedRooms.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await act(async () => socket().onMessage(message(2)));
+    last = '새 메시지';
+    mockedRooms.mockRejectedValueOnce(new Error('network'));
+    await act(async () => void (await result.current.refresh()));
+    await act(async () => finish([dto(1), dto(2), dto(3, 'CLOSED')]));
+    expect(result.current.rooms.map((room) => room.last)).toEqual(['이전', '새 메시지', '이전']);
+  });
+
   it('연결되지 않으면 10초마다 전체를 새로 받는다', async () => {
     const { result } = await setup({ connected: false });
     last = '새 메시지';

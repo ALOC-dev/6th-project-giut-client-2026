@@ -27,6 +27,8 @@ export function useChatRooms() {
   const loadingCountRef = useRef(0);
   // 새 메시지가 왔지만 아직 목록에 반영하지 않은 방
   const changedIdsRef = useRef(new Set<string>());
+  // 지금 받고 있는 방. 더 새 요청에 밀려 결과가 버려지면 그 요청이 이어서 받아요
+  const loadingIdsRef = useRef(new Set<string>());
   // 구독할 방 번호를 쉼표로 이은 값. 방이 그대로면 연결을 다시 만들지 않게 글자로 둬요
   const [activeRoomIds, setActiveRoomIds] = useState('');
   const [socketConnected, setSocketConnected] = useState(false);
@@ -41,7 +43,8 @@ export function useChatRooms() {
   // changed: 새 메시지가 온 방과 처음 보는 방만 새로 받고, 나머지는 보이던 값을 그대로 써요
   const load = useCallback(async (mode: 'initial' | 'refresh' | 'silent' | 'changed') => {
     const request = ++requestRef.current;
-    const changedIds = new Set(changedIdsRef.current);
+    const changedIds = new Set([...loadingIdsRef.current, ...changedIdsRef.current]);
+    loadingIdsRef.current = changedIds;
     changedIdsRef.current.clear();
     loadingCountRef.current += 1;
     if (mode === 'initial') setStatus('loading');
@@ -63,6 +66,7 @@ export function useChatRooms() {
       const next = converted.filter((room): room is ChatRoom => room !== null);
       if (request !== requestRef.current) return true;
       loadedRef.current = true;
+      loadingIdsRef.current = new Set();
       // 바로 이어서 받을 때 방금 받은 값을 쓰게, 화면을 그리기 전에 기억해요
       roomsRef.current = next;
       setRooms(next);
@@ -79,6 +83,7 @@ export function useChatRooms() {
       if (request !== requestRef.current) return true;
       // 반영하지 못한 방은 다음에 다시 받아요
       changedIds.forEach((id) => changedIdsRef.current.add(id));
+      loadingIdsRef.current = new Set();
       if (!loadedRef.current) setStatus('error');
       return false;
     } finally {
