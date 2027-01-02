@@ -35,16 +35,16 @@ export async function getChatPartner(userId: number) {
 }
 
 /**
- * 상대가 탈퇴했거나 이용이 정지됐는지 확인해요. 모르면(인터넷 끊김 등) false예요.
+ * 상대가 탈퇴했거나 이용이 정지됐는지 확인해요. 확인하지 못하면(인터넷 끊김 등) null이에요.
  * 프로필 조회는 비공개나 휴식 중이어도 404라서 구분할 수 없어요. 1:1 채팅방 만들기는 상대 계정을 쓸 수 없을 때만
  * 404를 주고, 이미 있는 방이면 그 방을 그대로 돌려줘서 이걸로 확인해요.
  */
-export async function isChatPartnerGone(userId: number) {
+export async function isChatPartnerGone(userId: number): Promise<boolean | null> {
   try {
     await createPersonalChatRoom(userId);
     return false;
   } catch (error) {
-    return getApiErrorStatus(error) === 404;
+    return getApiErrorStatus(error) === 404 ? true : null;
   }
 }
 

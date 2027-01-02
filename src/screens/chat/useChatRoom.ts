@@ -172,7 +172,8 @@ export function useChatRoom(
     if (personalUserId === undefined || !appActive) return;
     let cancelled = false;
     void isChatPartnerGone(personalUserId).then((gone) => {
-      if (!cancelled && gone) setPartnerGone(true);
+      // 확인하지 못했으면 지금 상태를 그대로 둬요
+      if (!cancelled && gone !== null) setPartnerGone(gone);
     });
     return () => {
       cancelled = true;

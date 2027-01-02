@@ -1,5 +1,6 @@
 import { act, render, renderHook, waitFor } from '@testing-library/react-native';
 import { AxiosError } from 'axios';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { createPersonalChatRoom, fetchChatRoom } from '@/api/chatApi';
 import { queryClient } from '@/api/queryClient';
@@ -46,6 +47,30 @@ describe('탈퇴한 상대와의 채팅방', () => {
     const { result } = await renderHook(() => useChatRoom(5, undefined, 12));
     await act(async () => {});
     expect(mockedCheck).toHaveBeenCalledTimes(1);
+    expect(result.current.partnerGone).toBe(false);
+  });
+
+  it('앱으로 돌아와 확인에 성공하면 풀고, 확인하지 못하면 그대로 막아 둔다', async () => {
+    let changeAppState: (state: AppStateStatus) => void = () => undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      changeAppState = listener;
+      return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+    const comeBack = async () => {
+      await act(async () => changeAppState('background'));
+      await act(async () => changeAppState('active'));
+    };
+    mockedCheck.mockRejectedValue(httpError(404));
+    const { result } = await renderHook(() => useChatRoom(5, undefined, 12));
+    await waitFor(() => expect(result.current.partnerGone).toBe(true));
+
+    mockedCheck.mockRejectedValue(new AxiosError('Network Error'));
+    await comeBack();
+    expect(mockedCheck).toHaveBeenCalledTimes(2);
+    expect(result.current.partnerGone).toBe(true);
+
+    mockedCheck.mockResolvedValue({ chatRoomId: 5 } as never);
+    await comeBack();
     expect(result.current.partnerGone).toBe(false);
   });
 
