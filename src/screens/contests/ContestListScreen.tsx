@@ -230,6 +230,8 @@ export function ContestListScreen({
   const saved = useMemo(() => new Set(savedIds), [savedIds]);
 
   const filterCount = countFilters(filter);
+  // 불러오는 중이거나 못 불러왔으면 몇 건인지 몰라서, 수를 보여주지 않아요
+  const countKnown = !loading && !(loadError && contests.length === 0);
   const sortLabel = SORTS.find((x) => x.key === sort)!.label;
   const renderContest = useCallback(
     ({ item, index }: ListRenderItemInfo<Contest>) => (
@@ -326,8 +328,13 @@ export function ContestListScreen({
                   {`'${keyword}'`}
                 </Text>
                 <Text variant="body" color="textSecondary">
-                  {' '}
-                  검색 결과 <Text variant="bodyStrong">{loading ? '-' : totalCount}</Text>건
+                  {' 검색 결과'}
+                  {countKnown && (
+                    <>
+                      {' '}
+                      <Text variant="bodyStrong">{totalCount}</Text>건
+                    </>
+                  )}
                 </Text>
                 <Press
                   onPress={onClearKeyword}
@@ -340,8 +347,13 @@ export function ContestListScreen({
                 </Press>
               </View>
             ) : (
+              // 비어 있어도 자리를 둬서 정렬과 필터 버튼이 왼쪽으로 움직이지 않아요
               <Text variant="body" color="textSecondary">
-                총 <Text variant="bodyStrong">{loading ? '-' : totalCount}</Text>건
+                {countKnown && (
+                  <>
+                    총 <Text variant="bodyStrong">{totalCount}</Text>건
+                  </>
+                )}
               </Text>
             )}
             <View style={screenStyles.controls}>

@@ -136,14 +136,15 @@ export default function ContestListRoute() {
       abortRef.current = controller;
 
       if (refresh) {
+        // 못 불러왔다는 안내는 새로 받은 뒤에 지워요. 먼저 지우면 그동안 0건으로 보여요
         setRefreshing(true);
       } else {
         setLoading(true);
         setContests([]);
         setTotalCount(0);
         setHasNext(false);
+        setLoadError(false);
       }
-      setLoadError(false);
 
       try {
         const result = await getCompetitions({
@@ -153,6 +154,7 @@ export default function ContestListRoute() {
         });
         if (requestId !== requestIdRef.current) return;
 
+        setLoadError(false);
         setContests(result.contests);
         syncBookmarks(result, true);
         setTotalCount(result.totalElements);

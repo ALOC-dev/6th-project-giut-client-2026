@@ -97,6 +97,64 @@ describe('ContestListRoute search', () => {
     });
   });
 
+  it('hides the count until the new tab is loaded', async () => {
+    const { findByText, getByRole, queryByText } = await renderRoute();
+    expect(await findByText(/총/)).toBeTruthy();
+
+    let finish: (value: unknown) => void = () => undefined;
+    mockGetCompetitions.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await fireEvent.press(getByRole('tab', { name: '해커톤' }));
+    expect(queryByText(/총/)).toBeNull();
+    expect(queryByText('-')).toBeNull();
+
+    await act(async () => finish(page(5)));
+    expect(await findByText('5')).toBeTruthy();
+  });
+
+  it('does not say 0 when loading fails', async () => {
+    mockGetCompetitions.mockRejectedValue(new Error('network'));
+    const { findByText, queryByText } = await renderRoute();
+
+    expect(await findByText('공모전을 불러오지 못했어요')).toBeTruthy();
+    expect(queryByText(/총/)).toBeNull();
+    expect(queryByText('0')).toBeNull();
+  });
+
+  it('keeps the error, not 0, while pulling to refresh after a failure', async () => {
+    mockGetCompetitions.mockRejectedValueOnce(new Error('network'));
+    const { container, findByText, getByText, queryByText } = await renderRoute();
+    await findByText('공모전을 불러오지 못했어요');
+
+    let finish: (value: unknown) => void = () => undefined;
+    mockGetCompetitions.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    // 테스트 환경의 RefreshControl은 속성을 그리지 않아서, 목록에 넘긴 요소의 속성을 봐요
+    const [list] = container.queryAll((node) => Boolean(node.props.refreshControl));
+    await act(async () => list.props.refreshControl.props.onRefresh());
+    expect(getByText('공모전을 불러오지 못했어요')).toBeTruthy();
+    expect(queryByText('0')).toBeNull();
+
+    await act(async () => finish(page(5)));
+    expect(await findByText('5')).toBeTruthy();
+    expect(queryByText('공모전을 불러오지 못했어요')).toBeNull();
+  });
+
+  it('shows only the last tab when tabs are pressed quickly', async () => {
+    const { findByText, getByRole, queryByText } = await renderRoute();
+    await findByText(/총/);
+
+    const finish: Record<string, (value: unknown) => void> = {};
+    mockGetCompetitions.mockImplementation(
+      ({ activityType }) => new Promise((resolve) => (finish[activityType] = resolve)),
+    );
+    await fireEvent.press(getByRole('tab', { name: '공모전' }));
+    await fireEvent.press(getByRole('tab', { name: '해커톤' }));
+    await act(async () => finish.HACKATHON(page(5)));
+    await act(async () => finish.CONTEST(page(0)));
+
+    expect(await findByText('5')).toBeTruthy();
+    expect(queryByText('0')).toBeNull();
+  });
+
   it('keeps the keyword when another tab is picked', async () => {
     mockParams = { activity: 'ALL', keyword: 'UX', key: '1' };
     const { findByText, getByRole } = await renderRoute();
