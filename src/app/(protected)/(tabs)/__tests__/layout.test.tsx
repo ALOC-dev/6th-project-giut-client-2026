@@ -6,12 +6,15 @@ import TabsLayout from '../_layout';
 
 // 하단 바가 어떤 탭을 선택했다고 받았는지 순서대로 모아요
 const mockValues: string[] = [];
+let mockBadges: Record<string, number> | undefined;
 jest.mock('@/components/ui', () => ({
-  BottomNavigation: ({ value }: { value: string }) => {
+  BottomNavigation: ({ value, badges }: { value: string; badges?: Record<string, number> }) => {
     mockValues.push(value);
+    mockBadges = badges;
     return null;
   },
 }));
+jest.mock('@/screens/chat', () => ({ useChatUnreadBadge: () => 3 }));
 
 const Empty = () => null;
 const renderApp = (initialUrl: string) =>
@@ -58,6 +61,11 @@ describe('하단 바 선택 탭', () => {
     expect(mockValues.every((value) => value === tab)).toBe(true);
     await go(() => router.navigate('/my'));
     expect(selected()).toBe('my');
+  });
+
+  it('채팅 탭에 안 읽은 메시지 수를 넘겨요', async () => {
+    await renderApp('/');
+    expect(mockBadges).toEqual({ chat: 3 });
   });
 
   it('하단 바에 없는 공모전 목록에서는 홈이에요', async () => {

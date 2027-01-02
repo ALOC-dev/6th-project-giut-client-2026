@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 
 import { fetchChatRooms, leaveChatRoom } from '@/api/chatApi';
 import { subscribeToChatRooms } from '@/api/chatSocket';
+import { refreshChatUnreadRooms } from '@/api/chatUnreadQueries';
 
 import type { ChatRoom } from './chatModel';
 import { toChatRoom } from './chatRoomList';
@@ -174,6 +175,7 @@ export function useChatRooms() {
 
   const leave = useCallback(async (id: string) => {
     await leaveChatRoom(Number(id));
+    refreshChatUnreadRooms();
     requestRef.current += 1;
     setRefreshing(false);
   }, []);
