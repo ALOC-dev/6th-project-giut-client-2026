@@ -1,3 +1,9 @@
+export {
+  getLinkableProvider,
+  linkAccount,
+  pendingAccountApi,
+  type SocialProvider,
+} from './accountLinkApi';
 export { apiClient } from './client';
 export {
   COMPETITION_PAGE_SIZE,

@@ -104,6 +104,7 @@ async function exchangeForAuthTokens(
   path: string,
   body: Record<string, unknown>,
   toError: (kind: TokenExchangeErrorKind, cause?: unknown) => Error,
+  save: boolean,
 ) {
   let response;
   try {
@@ -119,6 +120,8 @@ async function exchangeForAuthTokens(
     throw toError('response');
   }
 
+  if (!save) return tokens;
+
   try {
     await saveAuthTokens(tokens);
   } catch {
@@ -128,7 +131,11 @@ async function exchangeForAuthTokens(
   return tokens;
 }
 
-export async function signInWithKakao() {
+// save를 끄면 토큰을 저장하지 않고 돌려주기만 해요. 설정에서 다른 로그인을 연결할 때,
+// 지금 로그인은 그대로 두려고 써요
+type SignInOptions = { save?: boolean };
+
+export async function signInWithKakao({ save = true }: SignInOptions = {}) {
   let kakaoAccessToken: string;
 
   try {
@@ -142,6 +149,7 @@ export async function signInWithKakao() {
     '/api/oauth/kakao/mobile',
     { kakaoAccessToken },
     (kind, cause) => new KakaoSignInError(toSignInErrorKind(kind, cause)),
+    save,
   );
 }
 
@@ -184,7 +192,7 @@ async function resolveAppleName(credential: AppleAuthentication.AppleAuthenticat
   return (await getPendingAppleName(credential.user)) ?? name;
 }
 
-export async function signInWithApple() {
+export async function signInWithApple({ save = true }: SignInOptions = {}) {
   const nonce = Crypto.randomUUID();
   let credential: AppleAuthentication.AppleAuthenticationCredential;
 
@@ -213,6 +221,7 @@ export async function signInWithApple() {
     '/api/oauth/apple/mobile',
     { identityToken, authorizationCode, nonce, ...name },
     (kind, cause) => new AppleSignInError(toSignInErrorKind(kind, cause)),
+    save,
   );
 
   await clearPendingAppleName();
