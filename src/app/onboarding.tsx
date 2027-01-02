@@ -6,6 +6,8 @@ import { getUniversityVerified } from '@/api';
 import { clearQueryCache } from '@/api/queryClient';
 import { OnboardingScreen, useSocialLogin } from '@/screens/onboarding';
 import { clearRecentSearches } from '@/screens/search/recentSearches';
+import { LEGAL_LINKS } from '@/utils/legalLinks';
+import { openExternalUrl } from '@/utils/link';
 import { getPendingLink, toPendingLinkHref } from '@/utils/pendingLink';
 
 async function getPostLoginRoute(): Promise<Href> {
@@ -39,8 +41,6 @@ export default function OnboardingRoute() {
   const { isKakaoLoading, isAppleLoading, loginWithKakao, loginWithApple } =
     useSocialLogin(finishLogin);
 
-  // TODO: 약관 URL 또는 내부 화면 확정 후 onTerms와 onPrivacy를 연결한다.
-
   return (
     <>
       <StatusBar style="dark" />
@@ -51,6 +51,8 @@ export default function OnboardingRoute() {
         isAppleLoading={isAppleLoading}
         onKakao={loginWithKakao}
         onApple={loginWithApple}
+        onTerms={() => void openExternalUrl(LEGAL_LINKS.terms)}
+        onPrivacy={() => void openExternalUrl(LEGAL_LINKS.privacy)}
       />
     </>
   );

@@ -18,6 +18,8 @@ describe('SettingsScreen', () => {
       onPressNotificationSettings: jest.fn(),
       onPressBlockedUsers: jest.fn(),
       onPressInquiry: jest.fn(),
+      onPressTerms: jest.fn(),
+      onPressPrivacy: jest.fn(),
       onPressLogout: jest.fn(),
       onPressWithdraw: jest.fn(),
     };
@@ -33,6 +35,8 @@ describe('SettingsScreen', () => {
       '알림 설정',
       '차단 관리',
       '문의하기',
+      '이용약관',
+      '개인정보 처리방침',
       '로그아웃',
       '회원 탈퇴',
     ]);
