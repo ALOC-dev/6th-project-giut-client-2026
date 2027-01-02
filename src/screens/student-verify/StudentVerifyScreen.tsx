@@ -391,7 +391,9 @@ export default function StudentVerifyScreen({
 
             <View style={styles.privacyNote}>
               <LockKeyIcon size={18} color={color.rolePlanText} weight="bold" />
-              <Text style={styles.privacyText}>학교 이메일은 재학생 인증에만 사용돼요</Text>
+              <Text style={styles.privacyText}>
+                학교 이메일은 재학생 인증과 계정 연결에만 사용돼요
+              </Text>
             </View>
 
             <Text nativeID="studentEmailLabel" style={styles.fieldLabel}>

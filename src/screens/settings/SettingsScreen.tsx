@@ -10,8 +10,7 @@ import { color, layout, space } from '@/theme';
 export type SettingsBusy = 'link' | 'logout' | 'withdraw' | null;
 
 type SettingsScreenProps = {
-  notificationSettingsLocked?: boolean; // 학생 인증 전
-  accountLinkLocked?: boolean; // 학생 인증 전
+  locked?: boolean; // 학생 인증 전이라 인증이 필요한 메뉴에 자물쇠를 보여줘요
   busy: SettingsBusy;
   onPressNotificationSettings: () => void;
   onPressAccountLink: () => void;
@@ -24,8 +23,7 @@ type SettingsScreenProps = {
 
 // 마이페이지 메뉴 버튼으로 여는 설정 및 더보기 화면
 export function SettingsScreen({
-  notificationSettingsLocked = false,
-  accountLinkLocked = false,
+  locked = false,
   busy,
   onPressNotificationSettings,
   onPressAccountLink,
@@ -43,18 +41,23 @@ export function SettingsScreen({
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space[6] }}>
         <SettingsRow
           label="알림 설정"
-          locked={notificationSettingsLocked}
+          locked={locked}
           disabled={busy !== null}
           onPress={onPressNotificationSettings}
         />
         <SettingsRow
           label="로그인 계정 연결"
-          locked={accountLinkLocked}
+          locked={locked}
           disabled={busy !== null}
           loading={busy === 'link'}
           onPress={onPressAccountLink}
         />
-        <SettingsRow label="차단 관리" disabled={busy !== null} onPress={onPressBlockedUsers} />
+        <SettingsRow
+          label="차단 관리"
+          locked={locked}
+          disabled={busy !== null}
+          onPress={onPressBlockedUsers}
+        />
         <SettingsRow label="문의하기" disabled={busy !== null} onPress={onPressInquiry} />
         <SettingsRow
           label="로그아웃"

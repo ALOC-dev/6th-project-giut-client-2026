@@ -79,17 +79,16 @@ export default function SettingsRoute() {
   return (
     <SettingsScreen
       busy={busy}
-      notificationSettingsLocked={locked}
+      locked={locked}
       onPressNotificationSettings={
         locked ? showVerifyRequired : () => router.push('/notification-settings')
       }
-      accountLinkLocked={locked}
       onPressAccountLink={
         locked
           ? showVerifyRequired
           : () => void chooseLinkProvider((provider) => void handleLink(provider))
       }
-      onPressBlockedUsers={() => router.push('/blocked-users')}
+      onPressBlockedUsers={locked ? showVerifyRequired : () => router.push('/blocked-users')}
       onPressInquiry={() => router.push('/inquiry')}
       onPressLogout={() => confirmLogout(() => void handleLogout())}
       onPressWithdraw={() => confirmWithdraw(() => void handleWithdraw())}

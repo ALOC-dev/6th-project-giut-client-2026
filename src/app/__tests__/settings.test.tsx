@@ -239,6 +239,15 @@ describe('SettingsRoute 메뉴', () => {
     expect(router.push).toHaveBeenCalledWith('/blocked-users');
   });
 
+  it('학생 인증 전에 차단 관리를 누르면 인증이 필요하다고 알려요', async () => {
+    mockLocked = true;
+    await render(<SettingsRoute />);
+    mockLocked = false;
+    await act(async () => mockScreen.onPressBlockedUsers());
+    expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   it('문의하기를 누르면 문의하기 화면을 열어요', async () => {
     await render(<SettingsRoute />);
     mockScreen.onPressInquiry();
