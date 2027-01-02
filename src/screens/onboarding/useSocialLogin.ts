@@ -35,7 +35,7 @@ function getSignInErrorCopy(
   }
 }
 
-function alertSignInError(provider: Provider, error: unknown) {
+export function alertSignInError(provider: Provider, error: unknown) {
   const kind =
     error instanceof KakaoSignInError || error instanceof AppleSignInError ? error.kind : 'server';
   if (kind === 'cancelled') return;

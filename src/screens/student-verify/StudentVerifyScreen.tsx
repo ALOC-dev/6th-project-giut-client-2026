@@ -16,30 +16,45 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import type { SocialProvider } from '@/api';
 import { Press, Text } from '@/components/ui';
 import { color, duration, useMotion } from '@/theme';
 
+import LinkArt from './LinkArt';
 import { studentVerifyStyles as styles } from './StudentVerifyScreen.styles';
 import TasselCap from './TasselCap';
 
-export type StudentVerifyStep = 'email' | 'code' | 'done';
+export type StudentVerifyStep = 'email' | 'code' | 'link' | 'done';
 type CodeStatus = 'idle' | 'sent' | 'sendFailed';
 
-export type StudentVerifyResult = { ok: true } | { ok: false; message?: string };
+// linkTo: 번호는 맞았지만 이 로그인 수단으로 이미 가입한 계정이 있어서, 그 계정에 연결할 수 있어요
+export type StudentVerifyResult =
+  { ok: true } | { ok: false; message?: string; linkTo?: SocialProvider };
+// needsNewCode: 번호를 확인한 지 오래됐거나 계정 상태가 바뀌어서 학교 이메일부터 다시 확인해야 해요
+export type AccountLinkResult =
+  { ok: true } | { ok: false; message?: string; needsNewCode?: boolean };
 
 const OK: StudentVerifyResult = { ok: true };
-const FAILED: StudentVerifyResult = { ok: false };
+const FAILED: { ok: false; message?: string } = { ok: false };
+
+// 기존 계정의 로그인 수단(existing)과 지금 로그인해서 새로 연결할 수단(adding). 조사까지 붙여 둬요
+const LINK_LABELS: Record<SocialProvider, { existing: string; adding: string }> = {
+  KAKAO: { existing: '카카오로', adding: 'Apple을' },
+  APPLE: { existing: 'Apple로', adding: '카카오를' },
+};
 
 type StudentVerifyScreenProps = {
+  // verify: 학생 인증. link: 이미 인증한 계정에 다른 로그인을 연결하기 전 본인 확인
+  purpose?: 'verify' | 'link';
   schoolName?: string;
   domain?: string;
   startStep?: StudentVerifyStep;
   onExit?: () => void;
-  onLater?: () => void;
   onTerms?: () => void;
   onRequestCode?: (email: string) => Promise<StudentVerifyResult>;
   onVerify?: (email: string, code: string) => Promise<StudentVerifyResult>;
-  onDone?: () => void;
+  onLinkAccount?: () => Promise<AccountLinkResult>;
+  onDone?: (linked: boolean) => void;
   allowRemoval?: boolean;
   topInset?: number;
   bottomInset?: number;
@@ -58,14 +73,15 @@ const DONE_CONTENT_DELAY = {
 } as const;
 
 export default function StudentVerifyScreen({
+  purpose = 'verify',
   schoolName = '서울시립대학교',
   domain = 'uos.ac.kr',
   startStep = 'email',
   onExit,
-  onLater,
   onTerms,
   onRequestCode,
   onVerify,
+  onLinkAccount,
   onDone,
   allowRemoval = false,
   topInset = 0,
@@ -84,6 +100,8 @@ export default function StudentVerifyScreen({
   const [codeErrorMessage, setCodeErrorMessage] = useState('');
   const [codeStatus, setCodeStatus] = useState<CodeStatus>('idle');
   const [sendFailedMessage, setSendFailedMessage] = useState('');
+  const [linkTo, setLinkTo] = useState<SocialProvider | null>(null);
+  const [linkError, setLinkError] = useState('');
   const [busy, setBusy] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const codeExpiresAtRef = useRef<number | null>(null);
@@ -172,7 +190,9 @@ export default function StudentVerifyScreen({
     requestLockRef.current = true;
     const requestVersion = ++requestVersionRef.current;
     setBusy(true);
-    const result = onRequestCode ? await onRequestCode(email).catch(() => FAILED) : OK;
+    const result = onRequestCode
+      ? await onRequestCode(email).catch((): StudentVerifyResult => FAILED)
+      : OK;
     if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
@@ -185,6 +205,7 @@ export default function StudentVerifyScreen({
 
     setCode('');
     setCodeError(false);
+    setLinkTo(null);
     clearStatusTimer();
     setCodeStatus('idle');
     setStep('code');
@@ -197,7 +218,9 @@ export default function StudentVerifyScreen({
     requestLockRef.current = true;
     const requestVersion = ++requestVersionRef.current;
     setBusy(true);
-    const result = onRequestCode ? await onRequestCode(email).catch(() => FAILED) : OK;
+    const result = onRequestCode
+      ? await onRequestCode(email).catch((): StudentVerifyResult => FAILED)
+      : OK;
     if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
     requestLockRef.current = false;
     setBusy(false);
@@ -223,12 +246,24 @@ export default function StudentVerifyScreen({
     requestLockRef.current = true;
     const requestVersion = ++requestVersionRef.current;
     setBusy(true);
-    const result = onVerify
-      ? await onVerify(email, code).catch(() => FAILED)
+    const result: StudentVerifyResult = onVerify
+      ? await onVerify(email, code).catch((): StudentVerifyResult => FAILED)
       : code !== '000000'
         ? OK
         : FAILED;
     if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
+
+    if (!result.ok && result.linkTo) {
+      requestLockRef.current = false;
+      setBusy(false);
+      stopTimer();
+      clearStatusTimer();
+      codeExpiresAtRef.current = null;
+      setLinkTo(result.linkTo);
+      setLinkError('');
+      setStep('link');
+      return;
+    }
 
     if (!result.ok) {
       requestLockRef.current = false;
@@ -250,6 +285,29 @@ export default function StudentVerifyScreen({
     setStep('done');
   }, [canVerify, clearStatusTimer, code, email, onVerify, stopTimer]);
 
+  const linkAccount = useCallback(async () => {
+    if (!onLinkAccount || requestLockRef.current) return;
+    requestLockRef.current = true;
+    setBusy(true);
+    setLinkError('');
+    const result = await onLinkAccount().catch((): AccountLinkResult => FAILED);
+    if (!mountedRef.current) return;
+    requestLockRef.current = false;
+    setBusy(false);
+
+    if (result.ok) {
+      setStep('done');
+      return;
+    }
+    if (result.needsNewCode) {
+      setCode('');
+      setEmailError(result.message || '학교 이메일 인증을 다시 진행해주세요.');
+      setStep('email');
+      return;
+    }
+    setLinkError(result.message || '계정을 연결하지 못했어요. 잠시 뒤 다시 시도해주세요.');
+  }, [onLinkAccount]);
+
   const changeCode = useCallback((value: string) => {
     setCode(value.replace(/\D/g, '').slice(0, 6));
     setCodeError(false);
@@ -268,7 +326,9 @@ export default function StudentVerifyScreen({
   }, [changeCode]);
 
   const goBack = useCallback(() => {
-    if (step === 'code') {
+    // 연결하는 중에는 로그인한 계정이 바뀌고 있어서 떠나지 않아요
+    if (step === 'link' && busy) return;
+    if (step === 'code' || step === 'link') {
       requestVersionRef.current += 1;
       requestLockRef.current = false;
       setBusy(false);
@@ -282,7 +342,7 @@ export default function StudentVerifyScreen({
       return;
     }
     onExit?.();
-  }, [clearStatusTimer, onExit, step, stopTimer]);
+  }, [busy, clearStatusTimer, onExit, step, stopTimer]);
 
   usePreventRemove(!allowRemoval && step !== 'done', () => {
     goBack();
@@ -306,7 +366,7 @@ export default function StudentVerifyScreen({
             <CaretLeftIcon size={24} color={color.ink} weight="bold" />
           </Press>
           <Text accessibilityRole="header" style={styles.headerTitle}>
-            학생 인증
+            {purpose === 'link' ? '로그인 계정 연결' : '학생 인증'}
           </Text>
         </View>
       ) : null}
@@ -317,15 +377,21 @@ export default function StudentVerifyScreen({
         <View key="email" style={styles.step}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             <Text accessibilityRole="header" style={styles.title}>
-              {'학교 이메일로\n재학생 인증하기'}
+              {purpose === 'link'
+                ? '학교 이메일로\n본인 확인하기'
+                : '학교 이메일로\n재학생 인증하기'}
             </Text>
             <Text style={styles.description}>
-              {'인증하면 프로필을 만들고,\n우리 학교 팀 매칭을 이용할 수 있어요.'}
+              {purpose === 'link'
+                ? '지금 계정에서 인증한 학교 이메일을 입력해주세요.'
+                : '인증하면 프로필을 만들고,\n우리 학교 팀 매칭을 이용할 수 있어요.'}
             </Text>
 
             <View style={styles.privacyNote}>
               <LockKeyIcon size={18} color={color.rolePlanText} weight="bold" />
-              <Text style={styles.privacyText}>학교 이메일은 재학생 인증에만 사용돼요</Text>
+              <Text style={styles.privacyText}>
+                학교 이메일은 재학생 인증과 계정 연결에만 사용돼요
+              </Text>
             </View>
 
             <Text nativeID="studentEmailLabel" style={styles.fieldLabel}>
@@ -386,14 +452,6 @@ export default function StudentVerifyScreen({
             ) : null}
 
             <View style={styles.flexibleSpace} />
-            <Press
-              onPress={onLater}
-              accessibilityRole="button"
-              accessibilityLabel="학생 인증 나중에 하기"
-              style={styles.laterButton}
-            >
-              <Text style={styles.laterText}>학생 인증 나중에 하기</Text>
-            </Press>
             <PrimaryCta
               label="인증코드 받기"
               enabled={canRequestCode}
@@ -499,7 +557,24 @@ export default function StudentVerifyScreen({
         </View>
       ) : null}
 
-      {step === 'done' ? <DoneStep onStart={onDone} bottomInset={bottomInset} /> : null}
+      {step === 'link' && linkTo ? (
+        <LinkStep
+          purpose={purpose}
+          linkTo={linkTo}
+          error={linkError}
+          loading={busy}
+          bottomInset={bottomInset}
+          onLink={linkAccount}
+        />
+      ) : null}
+
+      {step === 'done' ? (
+        <DoneStep
+          linkTo={linkTo}
+          onStart={() => onDone?.(linkTo !== null)}
+          bottomInset={bottomInset}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -787,19 +862,75 @@ function PrimaryCta({
   );
 }
 
-function DoneStep({ onStart, bottomInset }: { onStart?: () => void; bottomInset: number }) {
+function LinkStep({
+  purpose,
+  linkTo,
+  error,
+  loading,
+  bottomInset,
+  onLink,
+}: {
+  purpose: 'verify' | 'link';
+  linkTo: SocialProvider;
+  error: string;
+  loading: boolean;
+  bottomInset: number;
+  onLink: () => void;
+}) {
+  const { existing, adding } = LINK_LABELS[linkTo];
+  return (
+    <View style={styles.step}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {purpose === 'link' ? '본인 확인을\n마쳤어요' : `이미 ${existing} 가입한\n계정이 있어요`}
+        </Text>
+        <Text style={styles.description}>
+          {`${purpose === 'link' ? '' : '지금 로그인한 '}${adding} 기존 계정에 연결할까요?\n연결하면 둘 중 무엇으로 로그인해도 같은 계정을 쓸 수 있어요.`}
+        </Text>
+
+        <View style={styles.flexibleSpace} />
+        <LinkArt existing={linkTo} />
+        <View style={styles.flexibleSpace} />
+        {error ? (
+          <Text accessibilityLiveRegion="polite" style={styles.linkError}>
+            {error}
+          </Text>
+        ) : null}
+        <PrimaryCta
+          label="기존 계정에 연결하기"
+          enabled
+          loading={loading}
+          bottomInset={bottomInset}
+          onPress={onLink}
+        />
+      </ScrollView>
+    </View>
+  );
+}
+
+function DoneStep({
+  linkTo,
+  onStart,
+  bottomInset,
+}: {
+  linkTo: SocialProvider | null; // 기존 계정에 연결해서 끝났으면 그 계정의 로그인 수단
+  onStart: () => void;
+  bottomInset: number;
+}) {
   return (
     <View style={styles.done}>
       <View style={styles.doneTopSpace} />
       <TasselCap />
       <RiseIn delay={DONE_CONTENT_DELAY.title}>
         <Text accessibilityRole="header" style={styles.doneTitle}>
-          재학생 인증을 마쳤어요
+          {linkTo ? '계정을 연결했어요' : '재학생 인증을 마쳤어요'}
         </Text>
       </RiseIn>
       <RiseIn delay={DONE_CONTENT_DELAY.description}>
         <Text style={styles.doneDescription}>
-          {'이제 기웃의 모든 서비스를\n온전히 이용할 수 있어요.'}
+          {linkTo
+            ? '이제 카카오와 Apple 중 무엇으로 로그인해도\n같은 계정을 쓸 수 있어요.'
+            : '이제 기웃의 모든 서비스를\n온전히 이용할 수 있어요.'}
         </Text>
       </RiseIn>
       <View style={styles.doneBottomSpace} />
@@ -809,7 +940,7 @@ function DoneStep({ onStart, bottomInset }: { onStart?: () => void; bottomInset:
           enabled
           loading={false}
           bottomInset={bottomInset}
-          onPress={() => onStart?.()}
+          onPress={onStart}
         />
       </RiseIn>
     </View>

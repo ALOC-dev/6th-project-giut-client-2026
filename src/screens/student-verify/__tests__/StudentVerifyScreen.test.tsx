@@ -36,4 +36,67 @@ describe('StudentVerifyScreen', () => {
     expect(visualShiftsAbove(title)).toEqual([]);
     expect(screen.getByLabelText('인증코드 6자리')).toBeTruthy();
   });
+
+  async function openLinkStep(
+    onLinkAccount: jest.Mock,
+    onDone = jest.fn(),
+    linkTo: 'KAKAO' | 'APPLE' = 'KAKAO',
+  ) {
+    await render(
+      <StudentVerifyScreen
+        startStep="code"
+        onVerify={async () => ({ ok: false, linkTo })}
+        onLinkAccount={onLinkAccount}
+        onDone={onDone}
+      />,
+    );
+    await fireEvent.changeText(screen.getByLabelText('인증코드 6자리'), '123456');
+    await fireEvent.press(screen.getByLabelText('인증하기'));
+    await act(async () => {});
+  }
+
+  it('이미 가입한 계정이 있으면 연결을 물어보고, 연결하면 완료를 알린다', async () => {
+    const onLinkAccount = jest.fn().mockResolvedValue({ ok: true });
+    const onDone = jest.fn();
+    await openLinkStep(onLinkAccount, onDone);
+
+    expect(screen.getByText('이미 카카오로 가입한\n계정이 있어요')).toBeTruthy();
+    expect(screen.queryByText('나중에 하기')).toBeNull();
+    expect(onLinkAccount).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByLabelText('기존 계정에 연결하기'));
+    await act(async () => jest.advanceTimersByTime(3000));
+
+    expect(onLinkAccount).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('계정을 연결했어요', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('시작하기', { includeHiddenElements: true }));
+    expect(onDone).toHaveBeenCalledWith(true);
+  });
+
+  it('Apple로 먼저 인증했으면 카카오를 연결할지 물어본다', async () => {
+    await openLinkStep(jest.fn(), jest.fn(), 'APPLE');
+
+    expect(screen.getByText('이미 Apple로 가입한\n계정이 있어요')).toBeTruthy();
+    expect(screen.getByText(/지금 로그인한 카카오를 기존 계정에 연결할까요/)).toBeTruthy();
+  });
+
+  it('잠깐 실패하면 그 자리에서 다시 누를 수 있다', async () => {
+    await openLinkStep(jest.fn().mockResolvedValue({ ok: false }));
+    await fireEvent.press(screen.getByLabelText('기존 계정에 연결하기'));
+    await act(async () => {});
+
+    expect(screen.getByText(/계정을 연결하지 못했어요/)).toBeTruthy();
+    expect(screen.getByLabelText('기존 계정에 연결하기')).toBeTruthy();
+  });
+
+  it('번호 확인이 만료됐으면 학교 이메일 단계로 돌아간다', async () => {
+    await openLinkStep(
+      jest.fn().mockResolvedValue({ ok: false, needsNewCode: true, message: '만료됐어요' }),
+    );
+    await fireEvent.press(screen.getByLabelText('기존 계정에 연결하기'));
+    await act(async () => {});
+
+    expect(screen.getByText('만료됐어요')).toBeTruthy();
+    expect(screen.getByLabelText('인증코드 받기')).toBeTruthy();
+  });
 });

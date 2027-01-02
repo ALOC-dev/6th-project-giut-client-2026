@@ -150,17 +150,6 @@ export const studentVerifyStyles = StyleSheet.create({
     flex: 1,
     minHeight: space[6],
   },
-  laterButton: {
-    alignSelf: 'center',
-    minHeight: layout.minimumTouchTargetSize,
-    paddingHorizontal: space[2],
-    justifyContent: 'center',
-  },
-  laterText: {
-    ...text.bodyStrong,
-    color: color.textMuted,
-    textDecorationLine: 'underline',
-  },
   cta: {
     height: layout.primaryCtaHeight,
     marginTop: space[2],
@@ -230,6 +219,12 @@ export const studentVerifyStyles = StyleSheet.create({
   statusText: {
     ...text.caption,
     marginTop: space[1],
+  },
+  linkError: {
+    ...text.bodyStrong,
+    color: color.danger,
+    textAlign: 'center',
+    marginBottom: space[2],
   },
   done: {
     flex: 1,

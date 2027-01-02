@@ -1,2 +1,6 @@
 export { default as StudentVerifyScreen } from './StudentVerifyScreen';
-export type { StudentVerifyResult, StudentVerifyStep } from './StudentVerifyScreen';
+export type {
+  AccountLinkResult,
+  StudentVerifyResult,
+  StudentVerifyStep,
+} from './StudentVerifyScreen';

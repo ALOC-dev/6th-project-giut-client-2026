@@ -5,9 +5,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getApiErrorMessage, sendUniversityEmailCode, verifyUniversityEmailCode } from '@/api';
+import {
+  getApiErrorMessage,
+  getLinkableProvider,
+  linkAccount,
+  sendUniversityEmailCode,
+  verifyUniversityEmailCode,
+} from '@/api';
 import { queryClient } from '@/api/queryClient';
 import { registerForPushNotifications } from '@/push';
+import { completeAccountLink } from '@/screens/account-link';
 import { type StudentVerifyResult, StudentVerifyScreen } from '@/screens/student-verify';
 import { LEGAL_LINKS } from '@/utils/legalLinks';
 import { openExternalUrl } from '@/utils/link';
@@ -21,7 +28,11 @@ async function toVerifyResult(request: Promise<unknown>): Promise<StudentVerifyR
   } catch (error) {
     const status = isAxiosError(error) ? error.response?.status : undefined;
     if (status !== undefined && status >= 500) return { ok: false };
-    return { ok: false, message: getApiErrorMessage(error) ?? undefined };
+    return {
+      ok: false,
+      message: getApiErrorMessage(error) ?? undefined,
+      linkTo: getLinkableProvider(error) ?? undefined,
+    };
   }
 }
 
@@ -48,7 +59,9 @@ export default function StudentVerifyRoute() {
   // link: 링크로 연 화면(초대장, 공유 프로필)에서 학교 인증하러 왔으면 그 화면으로 돌아가요
   // later: 인증을 미뤘으면 홈을 새로 열지 않고 보던 화면(초대장, 잠긴 기능이 있는 화면)으로 돌아가요
   //   (그 위에 홈을 열면 홈 → 초대장 → 홈으로 화면이 겹겹이 쌓여요)
-  const [nextRoute, setNextRoute] = useState<'later' | '/profile-create' | 'link'>();
+  const [nextRoute, setNextRoute] = useState<
+    'later' | '/profile-create' | 'link' | '/onboarding'
+  >();
 
   useEffect(() => {
     if (!nextRoute) return;
@@ -76,8 +89,17 @@ export default function StudentVerifyRoute() {
     setNextRoute('later');
   }, []);
   // 인증 완료 후 시작하기: 링크로 연 화면에서 왔으면 그 화면으로, 아니면 이어서 프로필 만들기로
-  const handleVerifiedStart = useCallback(
-    () => setNextRoute(getPendingLink() ? 'link' : '/profile-create'),
+  const handleVerifiedStart = useCallback((linked: boolean) => {
+    if (getPendingLink()) setNextRoute('link');
+    // 기존 계정에 연결했으면 프로필을 새로 만들지 않고 보던 화면이나 홈으로 가요
+    else setNextRoute(linked ? 'later' : '/profile-create');
+  }, []);
+  const handleLinkAccount = useCallback(
+    () =>
+      completeAccountLink(linkAccount, () => {
+        Alert.alert('다시 로그인해 주세요', '계정 연결을 확인하려면 다시 로그인해야 해요.');
+        setNextRoute('/onboarding');
+      }),
     [],
   );
   const handleExit = useCallback(() => {
@@ -120,10 +142,10 @@ export default function StudentVerifyRoute() {
         bottomInset={insets.bottom}
         allowRemoval={nextRoute !== undefined}
         onExit={handleExit}
-        onLater={handleExit}
         onTerms={() => void openExternalUrl(LEGAL_LINKS.studentInfoConsent)}
         onRequestCode={requestCode}
         onVerify={verifyCode}
+        onLinkAccount={handleLinkAccount}
         onDone={handleVerifiedStart}
       />
     </>

@@ -211,6 +211,15 @@ describe('Apple sign-in', () => {
     });
   });
 
+  it('leaves the current session alone when asked not to save', async () => {
+    jest.mocked(signInAsync).mockResolvedValue(appleCredential as never);
+    const tokens = { accessToken: 'other-access', refreshToken: 'other-refresh' };
+    authPost.mockResolvedValue({ data: tokens });
+
+    await expect(signInWithApple({ save: false })).resolves.toEqual(tokens);
+    expect(saveAuthTokens).not.toHaveBeenCalled();
+  });
+
   it('lowercases the hashed nonce sent to Apple', async () => {
     jest.mocked(digestStringAsync).mockResolvedValue('ABCDEF');
     jest.mocked(signInAsync).mockRejectedValue(new Error('stop'));

@@ -24,9 +24,15 @@ jest.mock('@/verification', () => ({
   useVerificationLock: () => mockLocked,
   showVerifyRequired: () => mockShowVerifyRequired(),
 }));
+const mockSignInToLink = jest.fn();
+jest.mock('@/screens/account-link', () => ({
+  chooseLinkProvider: async (onChoose: (provider: string) => void) => onChoose('APPLE'),
+  signInToLink: (provider: string) => mockSignInToLink(provider),
+}));
 const mockEndSession = jest.fn();
 type ScreenProps = {
   onPressNotificationSettings: () => void;
+  onPressAccountLink: () => void;
   onPressBlockedUsers: () => void;
   onPressInquiry: () => void;
   onPressTerms: () => void;
@@ -78,6 +84,26 @@ it('학생 인증 전에 알림 설정을 누르면 인증이 필요하다고 �
   await act(async () => mockScreen.onPressNotificationSettings());
   expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
   expect(router.push).not.toHaveBeenCalled();
+});
+
+describe('SettingsRoute 로그인 계정 연결', () => {
+  it.each([true, false])('연결할 계정 로그인 결과가 %s일 때만 메일 인증으로 가요', async (ok) => {
+    mockSignInToLink.mockResolvedValue(ok);
+    await render(<SettingsRoute />);
+    await act(async () => mockScreen.onPressAccountLink());
+    expect(mockSignInToLink).toHaveBeenCalledWith('APPLE');
+    expect(jest.mocked(router.push).mock.calls).toEqual(ok ? [['/account-link']] : []);
+    expect(mockScreen.busy).toBeNull();
+  });
+
+  it('학생 인증 전이면 인증이 필요하다고 알려요', async () => {
+    mockLocked = true;
+    await render(<SettingsRoute />);
+    mockLocked = false;
+    await act(async () => mockScreen.onPressAccountLink());
+    expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
+    expect(mockSignInToLink).not.toHaveBeenCalled();
+  });
 });
 
 it('약관 메뉴를 누르면 각각 맞는 문서를 열어요', async () => {
@@ -224,6 +250,15 @@ describe('SettingsRoute 메뉴', () => {
     await render(<SettingsRoute />);
     mockScreen.onPressBlockedUsers();
     expect(router.push).toHaveBeenCalledWith('/blocked-users');
+  });
+
+  it('학생 인증 전에 차단 관리를 누르면 인증이 필요하다고 알려요', async () => {
+    mockLocked = true;
+    await render(<SettingsRoute />);
+    mockLocked = false;
+    await act(async () => mockScreen.onPressBlockedUsers());
+    expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('문의하기를 누르면 문의하기 화면을 열어요', async () => {
