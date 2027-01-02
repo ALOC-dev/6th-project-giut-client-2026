@@ -92,7 +92,6 @@ export default function AccountLinkRoute() {
         bottomInset={insets.bottom}
         allowRemoval={nextRoute !== undefined}
         onExit={leave}
-        onLater={leave}
         onRequestCode={requestCode}
         onVerify={verifyCode}
         onLinkAccount={link}

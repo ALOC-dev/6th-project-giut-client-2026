@@ -40,23 +40,23 @@ jest.mock('@/api/queryClient', () => ({
 }));
 jest.mock('@/verification', () => ({ verificationKey: ['universityVerification'] }));
 
-let mockOnLater: () => void = () => undefined;
+let mockOnExit: () => void = () => undefined;
 let mockOnDone: (linked: boolean) => void = () => undefined;
 let mockOnLinkAccount: () => Promise<unknown> = async () => undefined;
 let mockOnVerify: (email: string, code: string) => Promise<unknown> = async () => undefined;
 jest.mock('@/screens/student-verify', () => ({
   StudentVerifyScreen: ({
-    onLater,
+    onExit,
     onDone,
     onVerify,
     onLinkAccount,
   }: {
-    onLater: () => void;
+    onExit: () => void;
     onDone: (linked: boolean) => void;
     onLinkAccount: () => Promise<unknown>;
     onVerify: (email: string, code: string) => Promise<unknown>;
   }) => {
-    mockOnLater = onLater;
+    mockOnExit = onExit;
     mockOnDone = onDone;
     mockOnVerify = onVerify;
     mockOnLinkAccount = onLinkAccount;
@@ -64,12 +64,12 @@ jest.mock('@/screens/student-verify', () => ({
   },
 }));
 
-// '나중에 하기' 확인 창에서 나중에 하기를 눌러요
+// 뒤로 가기를 누르면 나오는 확인 창에서 나중에 하기를 눌러요
 async function chooseLater() {
   jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _message, buttons) => {
     buttons?.find((button) => button.text === '나중에 하기')?.onPress?.();
   });
-  await act(async () => mockOnLater());
+  await act(async () => mockOnExit());
 }
 
 beforeEach(() => {

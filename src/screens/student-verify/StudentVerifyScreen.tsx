@@ -50,7 +50,6 @@ type StudentVerifyScreenProps = {
   domain?: string;
   startStep?: StudentVerifyStep;
   onExit?: () => void;
-  onLater?: () => void;
   onTerms?: () => void;
   onRequestCode?: (email: string) => Promise<StudentVerifyResult>;
   onVerify?: (email: string, code: string) => Promise<StudentVerifyResult>;
@@ -79,7 +78,6 @@ export default function StudentVerifyScreen({
   domain = 'uos.ac.kr',
   startStep = 'email',
   onExit,
-  onLater,
   onTerms,
   onRequestCode,
   onVerify,
@@ -567,7 +565,6 @@ export default function StudentVerifyScreen({
           loading={busy}
           bottomInset={bottomInset}
           onLink={linkAccount}
-          onLater={onLater}
         />
       ) : null}
 
@@ -872,7 +869,6 @@ function LinkStep({
   loading,
   bottomInset,
   onLink,
-  onLater,
 }: {
   purpose: 'verify' | 'link';
   linkTo: SocialProvider;
@@ -880,7 +876,6 @@ function LinkStep({
   loading: boolean;
   bottomInset: number;
   onLink: () => void;
-  onLater?: () => void;
 }) {
   const { existing, adding } = LINK_LABELS[linkTo];
   return (
@@ -905,18 +900,9 @@ function LinkStep({
           label="기존 계정에 연결하기"
           enabled
           loading={loading}
-          bottomInset={0}
+          bottomInset={bottomInset}
           onPress={onLink}
         />
-        <Press
-          onPress={onLater}
-          disabled={loading}
-          accessibilityRole="button"
-          accessibilityLabel="계정 연결 나중에 하기"
-          style={[styles.laterButton, styles.linkLaterButton, { marginBottom: bottomInset }]}
-        >
-          <Text style={styles.laterText}>나중에 하기</Text>
-        </Press>
       </ScrollView>
     </View>
   );

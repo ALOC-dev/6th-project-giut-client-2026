@@ -61,6 +61,7 @@ describe('StudentVerifyScreen', () => {
     await openLinkStep(onLinkAccount, onDone);
 
     expect(screen.getByText('이미 카카오로 가입한\n계정이 있어요')).toBeTruthy();
+    expect(screen.queryByText('나중에 하기')).toBeNull();
     expect(onLinkAccount).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByLabelText('기존 계정에 연결하기'));

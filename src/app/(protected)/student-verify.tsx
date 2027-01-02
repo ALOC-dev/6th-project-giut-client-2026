@@ -140,7 +140,6 @@ export default function StudentVerifyRoute() {
         bottomInset={insets.bottom}
         allowRemoval={nextRoute !== undefined}
         onExit={handleExit}
-        onLater={handleExit}
         onRequestCode={requestCode}
         onVerify={verifyCode}
         onLinkAccount={handleLinkAccount}
