@@ -58,6 +58,7 @@ function ChatRoomContent({ id, params }: { id: string; params: ChatRoomParams })
         partner={room.partner?.name ?? ''}
         partnerField={room.partner?.field ?? DEFAULT_CHAT_FIELD}
         partnerImageUrl={room.partner?.imageUrl}
+        partnerGone={room.partnerGone}
         messages={room.messages}
         status={room.status}
         hasOlder={room.hasOlder}

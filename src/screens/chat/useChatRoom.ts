@@ -23,6 +23,7 @@ import {
 import {
   getCachedChatPartner,
   getChatPartner,
+  isChatPartnerGone,
   UNKNOWN_PARTNER_NAME,
   type ChatPartner,
 } from './chatPartner';
@@ -55,6 +56,9 @@ export function useChatRoom(
     const cached = partnerUserId === undefined ? undefined : getCachedChatPartner(partnerUserId);
     return initialPartner ? { ...initialPartner, imageUrl: cached?.imageUrl } : cached;
   });
+  // 1:1 채팅 상대. 팀 채팅이거나 아직 모르면 undefined
+  const [personalUserId, setPersonalUserId] = useState(partnerUserId);
+  const [partnerGone, setPartnerGone] = useState(false);
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadKey, setLoadKey] = useState(0);
@@ -133,7 +137,12 @@ export function useChatRoom(
     let cancelled = false;
 
     const loadPartner = async () => {
-      const userId = partnerUserId ?? (await fetchChatRoom(chatRoomId)).targetUserId;
+      let userId: number | null | undefined = partnerUserId;
+      if (userId === undefined) {
+        const room = await fetchChatRoom(chatRoomId);
+        userId = room.targetUserId;
+        if (!cancelled && room.type === 'PERSONAL') setPersonalUserId(userId ?? undefined);
+      }
       return userId != null ? getChatPartner(userId) : null;
     };
 
@@ -157,6 +166,19 @@ export function useChatRoom(
       cancelled = true;
     };
   }, [chatRoomId, partnerUserId]);
+
+  // 채팅방에 들어올 때와 앱으로 돌아왔을 때, 상대가 탈퇴했는지 확인해요
+  useEffect(() => {
+    if (personalUserId === undefined || !appActive) return;
+    let cancelled = false;
+    void isChatPartnerGone(personalUserId).then((gone) => {
+      // 확인하지 못했으면 지금 상태를 그대로 둬요
+      if (!cancelled && gone !== null) setPartnerGone(gone);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [appActive, personalUserId]);
 
   const catchUp = useCallback(async () => {
     if (status !== 'ready') return;
@@ -340,6 +362,7 @@ export function useChatRoom(
     messages,
     status,
     partner,
+    partnerGone,
     hasOlder,
     loadingOlder,
     loadOlder,

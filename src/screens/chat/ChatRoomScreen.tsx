@@ -48,6 +48,7 @@ type Props = {
   partner?: string;
   partnerField?: ChatField;
   partnerImageUrl?: string | null;
+  partnerGone?: boolean; // 상대가 탈퇴해서 메시지를 보낼 수 없어요
   accent?: string;
   messages: ChatMessage[];
   status?: ChatLoadStatus;
@@ -82,6 +83,7 @@ export default function ChatRoomScreen({
   partner = '',
   partnerField = '기획',
   partnerImageUrl,
+  partnerGone = false,
   accent = C.brand,
   messages,
   status = 'ready',
@@ -341,7 +343,7 @@ export default function ChatRoomScreen({
           ListEmptyComponent={
             <View style={{ alignItems: 'center', paddingTop: space[8] }}>
               <Text style={[text.body, { color: C.textMuted, fontWeight: '400' }]}>
-                첫 메시지를 보내 대화를 시작해 보세요
+                {partnerGone ? '주고받은 메시지가 없어요' : '첫 메시지를 보내 대화를 시작해 보세요'}
               </Text>
             </View>
           }
@@ -389,15 +391,19 @@ export default function ChatRoomScreen({
         onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
         style={{ backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.lineSoft }}
       >
-        <Composer
-          value={draft}
-          onChange={setDraft}
-          onSend={send}
-          empty={empty}
-          accent={accent}
-          placeholder="메시지를 입력하세요"
-          bottomInset={bottomInset}
-        />
+        {partnerGone ? (
+          <PartnerGoneNotice bottomInset={bottomInset} />
+        ) : (
+          <Composer
+            value={draft}
+            onChange={setDraft}
+            onSend={send}
+            empty={empty}
+            accent={accent}
+            placeholder="메시지를 입력하세요"
+            bottomInset={bottomInset}
+          />
+        )}
       </KeyboardStickyView>
 
       <Toast
@@ -482,14 +488,16 @@ export default function ChatRoomScreen({
         onDismiss={handleSheetDismiss}
         accessibilityLabel="전송 실패 메시지 메뉴"
       >
-        <ChatMenuRow
-          icon={<SendIcon color={C.ink} />}
-          label="다시 보내기"
-          onPress={() => {
-            setSheet(null);
-            onRetrySend?.(target);
-          }}
-        />
+        {!partnerGone && (
+          <ChatMenuRow
+            icon={<SendIcon color={C.ink} />}
+            label="다시 보내기"
+            onPress={() => {
+              setSheet(null);
+              onRetrySend?.(target);
+            }}
+          />
+        )}
         <ChatMenuRow
           icon={<TrashIcon />}
           label="삭제하기"
@@ -857,6 +865,29 @@ function DeletedBubble({ first, swap, mine }: { first: boolean; swap: boolean; m
       <DeletedIcon />
       <Text style={[text.body, { color: C.textMuted, fontWeight: '400' }]}>삭제된 메시지예요</Text>
     </Animated.View>
+  );
+}
+
+function PartnerGoneNotice({ bottomInset }: { bottomInset: number }) {
+  return (
+    <View
+      style={{ paddingTop: space[2.5], paddingBottom: bottomInset, paddingHorizontal: space[4] }}
+    >
+      <View
+        style={{
+          minHeight: layout.minimumTouchTargetSize,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[text.body, { color: C.textSecondary, fontWeight: '400', textAlign: 'center' }]}
+        >
+          탈퇴했거나 이용할 수 없는 회원에게는{'\n'}메시지를 보낼 수 없어요
+        </Text>
+      </View>
+    </View>
   );
 }
 
