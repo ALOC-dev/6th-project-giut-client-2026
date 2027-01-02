@@ -14,6 +14,8 @@ import {
   SettingsScreen,
   type SettingsBusy,
 } from '@/screens/settings';
+import { LEGAL_LINKS } from '@/utils/legalLinks';
+import { openExternalUrl } from '@/utils/link';
 import { showVerifyRequired, useVerificationLock } from '@/verification';
 
 export default function SettingsRoute() {
@@ -71,6 +73,8 @@ export default function SettingsRoute() {
       }
       onPressBlockedUsers={() => router.push('/blocked-users')}
       onPressInquiry={() => router.push('/inquiry')}
+      onPressTerms={() => void openExternalUrl(LEGAL_LINKS.terms)}
+      onPressPrivacy={() => void openExternalUrl(LEGAL_LINKS.privacy)}
       onPressLogout={() => confirmLogout(() => void handleLogout())}
       onPressWithdraw={() => confirmWithdraw(() => void handleWithdraw())}
       toast={toast.props}

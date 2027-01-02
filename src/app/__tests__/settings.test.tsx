@@ -5,11 +5,14 @@ import { Alert } from 'react-native';
 
 import { logout, withdraw } from '@/api/accountApi';
 import { unregisterForPushNotifications } from '@/push';
+import { LEGAL_LINKS } from '@/utils/legalLinks';
 
 import SettingsRoute from '../(protected)/settings';
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 jest.mock('@/api/accountApi', () => ({ logout: jest.fn(), withdraw: jest.fn() }));
+const mockOpenUrl = jest.fn();
+jest.mock('@/utils/link', () => ({ openExternalUrl: (url: string) => mockOpenUrl(url) }));
 const mockRemoveHandler = jest.fn();
 jest.mock('@/api/client', () => ({ addAuthExpiredHandler: () => mockRemoveHandler }));
 jest.mock('@/push', () => ({ unregisterForPushNotifications: jest.fn() }));
@@ -26,6 +29,8 @@ type ScreenProps = {
   onPressNotificationSettings: () => void;
   onPressBlockedUsers: () => void;
   onPressInquiry: () => void;
+  onPressTerms: () => void;
+  onPressPrivacy: () => void;
   busy: string | null;
   onPressLogout: () => void;
   onPressWithdraw: () => void;
@@ -73,6 +78,14 @@ it('학생 인증 전에 알림 설정을 누르면 인증이 필요하다고 �
   await act(async () => mockScreen.onPressNotificationSettings());
   expect(mockShowVerifyRequired).toHaveBeenCalledTimes(1);
   expect(router.push).not.toHaveBeenCalled();
+});
+
+it('약관 메뉴를 누르면 각각 맞는 문서를 열어요', async () => {
+  await render(<SettingsRoute />);
+  await act(async () => mockScreen.onPressTerms());
+  expect(mockOpenUrl).toHaveBeenLastCalledWith(LEGAL_LINKS.terms);
+  await act(async () => mockScreen.onPressPrivacy());
+  expect(mockOpenUrl).toHaveBeenLastCalledWith(LEGAL_LINKS.privacy);
 });
 
 describe('SettingsRoute 로그아웃', () => {

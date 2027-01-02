@@ -9,6 +9,8 @@ import { getApiErrorMessage, sendUniversityEmailCode, verifyUniversityEmailCode 
 import { queryClient } from '@/api/queryClient';
 import { registerForPushNotifications } from '@/push';
 import { type StudentVerifyResult, StudentVerifyScreen } from '@/screens/student-verify';
+import { LEGAL_LINKS } from '@/utils/legalLinks';
+import { openExternalUrl } from '@/utils/link';
 import { getPendingLink, setPendingLink, toPendingLinkHref } from '@/utils/pendingLink';
 import { verificationKey } from '@/verification';
 
@@ -119,6 +121,7 @@ export default function StudentVerifyRoute() {
         allowRemoval={nextRoute !== undefined}
         onExit={handleExit}
         onLater={handleExit}
+        onTerms={() => void openExternalUrl(LEGAL_LINKS.studentInfoConsent)}
         onRequestCode={requestCode}
         onVerify={verifyCode}
         onDone={handleVerifiedStart}
