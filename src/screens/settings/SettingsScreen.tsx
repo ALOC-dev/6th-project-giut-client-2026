@@ -7,12 +7,14 @@ import { Text, Toast, type ToastProps } from '@/components/ui';
 import { color, layout, space } from '@/theme';
 
 // 서버 응답을 기다리는 메뉴. 없으면 null
-export type SettingsBusy = 'logout' | 'withdraw' | null;
+export type SettingsBusy = 'link' | 'logout' | 'withdraw' | null;
 
 type SettingsScreenProps = {
   notificationSettingsLocked?: boolean; // 학생 인증 전
+  accountLinkLocked?: boolean; // 학생 인증 전
   busy: SettingsBusy;
   onPressNotificationSettings: () => void;
+  onPressAccountLink: () => void;
   onPressBlockedUsers: () => void;
   onPressInquiry: () => void;
   onPressLogout: () => void;
@@ -23,8 +25,10 @@ type SettingsScreenProps = {
 // 마이페이지 메뉴 버튼으로 여는 설정 및 더보기 화면
 export function SettingsScreen({
   notificationSettingsLocked = false,
+  accountLinkLocked = false,
   busy,
   onPressNotificationSettings,
+  onPressAccountLink,
   onPressBlockedUsers,
   onPressInquiry,
   onPressLogout,
@@ -42,6 +46,13 @@ export function SettingsScreen({
           locked={notificationSettingsLocked}
           disabled={busy !== null}
           onPress={onPressNotificationSettings}
+        />
+        <SettingsRow
+          label="로그인 계정 연결"
+          locked={accountLinkLocked}
+          disabled={busy !== null}
+          loading={busy === 'link'}
+          onPress={onPressAccountLink}
         />
         <SettingsRow label="차단 관리" disabled={busy !== null} onPress={onPressBlockedUsers} />
         <SettingsRow label="문의하기" disabled={busy !== null} onPress={onPressInquiry} />

@@ -4,8 +4,10 @@ import { useRef, useState } from 'react';
 import { logout, withdraw } from '@/api/accountApi';
 import { addAuthExpiredHandler } from '@/api/client';
 import { getApiErrorStatus } from '@/api/errors';
+import type { SocialProvider } from '@/api';
 import { useToast } from '@/components/ui';
 import { unregisterForPushNotifications } from '@/push';
+import { chooseLinkProvider, signInToLink } from '@/screens/account-link';
 import {
   alertWithdrawFailed,
   confirmLogout,
@@ -21,6 +23,18 @@ export default function SettingsRoute() {
   const toast = useToast();
   const [busy, setBusy] = useState<SettingsBusy>(null);
   const pending = useRef(false);
+
+  const handleLink = async (provider: SocialProvider) => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy('link');
+    try {
+      if (await signInToLink(provider)) router.push('/account-link');
+    } finally {
+      pending.current = false;
+      setBusy(null);
+    }
+  };
 
   const handleLogout = async () => {
     if (pending.current) return;
@@ -68,6 +82,12 @@ export default function SettingsRoute() {
       notificationSettingsLocked={locked}
       onPressNotificationSettings={
         locked ? showVerifyRequired : () => router.push('/notification-settings')
+      }
+      accountLinkLocked={locked}
+      onPressAccountLink={
+        locked
+          ? showVerifyRequired
+          : () => void chooseLinkProvider((provider) => void handleLink(provider))
       }
       onPressBlockedUsers={() => router.push('/blocked-users')}
       onPressInquiry={() => router.push('/inquiry')}
