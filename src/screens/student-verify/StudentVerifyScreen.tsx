@@ -385,7 +385,7 @@ export default function StudentVerifyScreen({
             </Text>
             <Text style={styles.description}>
               {purpose === 'link'
-                ? '지금 계정에서 인증한 학교 이메일을 입력해주세요.\n다른 이메일로 인증하면 연결할 수 없어요.'
+                ? '지금 계정에서 인증한 학교 이메일을 입력해주세요.'
                 : '인증하면 프로필을 만들고,\n우리 학교 팀 매칭을 이용할 수 있어요.'}
             </Text>
 
@@ -418,12 +418,6 @@ export default function StudentVerifyScreen({
             >
               {emailError || `${schoolName} 이메일(@${domain})로만 인증할 수 있어요.`}
             </Text>
-            {purpose === 'verify' ? (
-              <Text style={styles.linkHint}>
-                이미 다른 로그인으로 가입했다면, 그때 쓴 학교 이메일로 인증해주세요. 기존 계정에
-                연결할 수 있어요.
-              </Text>
-            ) : null}
 
             <View style={styles.agreementRow}>
               <Press
@@ -458,16 +452,6 @@ export default function StudentVerifyScreen({
             ) : null}
 
             <View style={styles.flexibleSpace} />
-            <Press
-              onPress={onLater}
-              accessibilityRole="button"
-              accessibilityLabel={purpose === 'link' ? '나중에 하기' : '학생 인증 나중에 하기'}
-              style={styles.laterButton}
-            >
-              <Text style={styles.laterText}>
-                {purpose === 'link' ? '나중에 하기' : '학생 인증 나중에 하기'}
-              </Text>
-            </Press>
             <PrimaryCta
               label="인증코드 받기"
               enabled={canRequestCode}

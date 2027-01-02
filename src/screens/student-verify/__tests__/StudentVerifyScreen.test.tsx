@@ -37,14 +37,6 @@ describe('StudentVerifyScreen', () => {
     expect(screen.getByLabelText('인증코드 6자리')).toBeTruthy();
   });
 
-  it('학생 인증 첫 화면에서만 기존 계정에 연결할 수 있다고 미리 알린다', async () => {
-    const view = await render(<StudentVerifyScreen />);
-    expect(screen.getByText(/이미 다른 로그인으로 가입했다면/)).toBeTruthy();
-
-    await view.rerender(<StudentVerifyScreen purpose="link" />);
-    expect(screen.queryByText(/이미 다른 로그인으로 가입했다면/)).toBeNull();
-  });
-
   async function openLinkStep(
     onLinkAccount: jest.Mock,
     onDone = jest.fn(),

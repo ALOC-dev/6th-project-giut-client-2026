@@ -98,12 +98,6 @@ export const studentVerifyStyles = StyleSheet.create({
     lineHeight: 20,
     marginTop: space[2],
   },
-  linkHint: {
-    ...text.caption,
-    color: color.textMuted,
-    lineHeight: 20,
-    marginTop: space[1],
-  },
   errorText: {
     color: color.danger,
   },
