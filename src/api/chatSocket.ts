@@ -18,8 +18,10 @@ const NativeWebSocket = WebSocket as unknown as NativeWebSocketConstructor;
 
 export type ChatSocketStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
 
-type SubscribeToChatRoomOptions = {
-  chatRoomId: number;
+type SubscribeToChatRoomsOptions = {
+  chatRoomIds: number[];
+  // 서버가 구독을 거절하면(차단한 상대의 방 등) 다시 연결하지 않아요. 같은 방에서 또 거절당해서요
+  stopOnReject?: boolean;
   onMessage: (message: ChatMessageResponse) => void;
   onStatusChange?: (status: ChatSocketStatus) => void;
 };
@@ -41,12 +43,23 @@ export function parseChatSocketMessage(body: string): ChatMessageResponse | null
   }
 }
 
-export function subscribeToChatRoom({
-  chatRoomId,
+type SubscribeToChatRoomOptions = Pick<
+  SubscribeToChatRoomsOptions,
+  'onMessage' | 'onStatusChange'
+> & { chatRoomId: number };
+
+export function subscribeToChatRoom({ chatRoomId, ...options }: SubscribeToChatRoomOptions) {
+  return subscribeToChatRooms({ chatRoomIds: [chatRoomId], ...options });
+}
+
+/** 연결 하나로 여러 채팅방의 새 메시지를 받아요. */
+export function subscribeToChatRooms({
+  chatRoomIds,
+  stopOnReject = false,
   onMessage,
   onStatusChange,
-}: SubscribeToChatRoomOptions) {
-  let subscription: StompSubscription | undefined;
+}: SubscribeToChatRoomsOptions) {
+  let subscriptions: StompSubscription[] = [];
   let stopped = false;
   const notify = (status: ChatSocketStatus) => {
     if (!stopped) onStatusChange?.(status);
@@ -73,15 +86,20 @@ export function subscribeToChatRoom({
     },
     onConnect: () => {
       if (stopped) return;
-      subscription = client.subscribe(`/user/queue/chat-rooms/${chatRoomId}`, (frame: IMessage) => {
-        const message = parseChatSocketMessage(frame.body);
-        if (message && message.chatRoomId === chatRoomId) onMessage(message);
-      });
+      subscriptions = chatRoomIds.map((chatRoomId) =>
+        client.subscribe(`/user/queue/chat-rooms/${chatRoomId}`, (frame: IMessage) => {
+          const message = parseChatSocketMessage(frame.body);
+          if (!stopped && message && message.chatRoomId === chatRoomId) onMessage(message);
+        }),
+      );
       notify('connected');
     },
     onDisconnect: () => notify('disconnected'),
     onWebSocketClose: () => notify('disconnected'),
-    onStompError: () => notify('error'),
+    onStompError: () => {
+      notify('error');
+      if (stopOnReject) void client.deactivate();
+    },
     onWebSocketError: () => notify('error'),
   });
 
@@ -89,7 +107,7 @@ export function subscribeToChatRoom({
 
   return () => {
     stopped = true;
-    if (client.connected) subscription?.unsubscribe();
+    if (client.connected) subscriptions.forEach((subscription) => subscription.unsubscribe());
     void client.deactivate();
   };
 }
