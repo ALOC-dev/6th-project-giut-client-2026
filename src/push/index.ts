@@ -1,3 +1,4 @@
+export { AppIconBadge, setAppIconBadge } from './AppIconBadge';
 export { InAppNotificationHost } from './InAppNotificationHost';
 export { previewInAppNotice } from './inAppNoticePreview';
 export { getInstallationId } from './installationId';
