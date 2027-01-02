@@ -48,6 +48,15 @@ it('이미 학교 인증을 한 계정이면 알리고 멈춰요', async () => {
   expect(getPendingAccount()).toBeNull();
 });
 
+it('로그인한 뒤 학교 인증 여부를 조회하지 못하면 로그인 실패와 다르게 알려요', async () => {
+  jest.mocked(pendingAccountApi.getVerified).mockRejectedValue(new Error('network'));
+  await expect(signInToLink('APPLE')).resolves.toBe(false);
+  expect(alert).toHaveBeenCalledWith('계정 정보를 확인하지 못했어요', expect.any(String));
+  expect(mockAlertSignInError).not.toHaveBeenCalled();
+  expect(getPendingAccount()).toBeNull();
+  expect(isLinkSigningIn()).toBe(false);
+});
+
 it('로그인에 실패하면 이유를 알려요', async () => {
   const error = new Error('fail');
   jest.mocked(signInWithApple).mockRejectedValue(error);

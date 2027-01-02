@@ -37,8 +37,17 @@ export async function signInToLink(provider: SocialProvider): Promise<boolean> {
     const signIn = provider === 'KAKAO' ? signInWithKakao : signInWithApple;
     const { accessToken } = await signIn({ save: false });
 
+    let verified: boolean;
+    try {
+      verified = await pendingAccountApi.getVerified(accessToken);
+    } catch {
+      // 로그인은 됐으니 로그인 실패로 알리지 않아요
+      Alert.alert('계정 정보를 확인하지 못했어요', '네트워크 연결을 확인하고 다시 시도해 주세요.');
+      return false;
+    }
+
     // 이미 학교 인증을 한 계정은 서버가 연결해 주지 않아요. 지금 계정에 이미 연결된 경우도 여기예요
-    if (await pendingAccountApi.getVerified(accessToken)) {
+    if (verified) {
       Alert.alert(
         `연결할 수 없는 ${label} 계정이에요`,
         '지금 계정에 이미 연결돼 있거나, 다른 계정으로 학교 인증을 마친 계정이에요.',
