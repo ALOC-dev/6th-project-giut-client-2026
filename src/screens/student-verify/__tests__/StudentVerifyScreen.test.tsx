@@ -3,7 +3,24 @@ import { StyleSheet } from 'react-native';
 
 import StudentVerifyScreen from '../StudentVerifyScreen';
 
-jest.mock('@/components/ui/BottomSheet', () => ({ BottomSheet: () => null }));
+// 열렸을 때만 내용을 보여줘요
+jest.mock('@/components/ui/BottomSheet', () => ({
+  BottomSheet: ({
+    visible,
+    children,
+    footer,
+  }: {
+    visible: boolean;
+    children: React.ReactNode;
+    footer: React.ReactNode;
+  }) =>
+    visible ? (
+      <>
+        {children}
+        {footer}
+      </>
+    ) : null,
+}));
 jest.mock('@/components/ui/BottomNavigation', () => ({ BottomNavigation: () => null }));
 jest.mock('expo-router', () => ({ usePreventRemove: jest.fn() }));
 
@@ -35,5 +52,27 @@ describe('StudentVerifyScreen', () => {
     const title = screen.getByText('메일로 받은\n인증코드를 입력해주세요');
     expect(visualShiftsAbove(title)).toEqual([]);
     expect(screen.getByLabelText('인증코드 6자리')).toBeTruthy();
+  });
+
+  it('보기를 누르면 동의 내용을 보여주고, 닫아도 동의한 것으로 바뀌지 않는다', async () => {
+    await render(<StudentVerifyScreen />);
+    expect(screen.queryByText('수집·이용 목적')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('재학생 정보 수집 및 이용 동의 내용 보기'));
+    for (const title of [
+      '수집·이용 목적',
+      '수집 항목',
+      '보유 및 이용 기간',
+      '인증 메일 발송 위탁과 국외 이전',
+      '동의를 거부할 권리',
+    ]) {
+      expect(screen.getByText(title)).toBeTruthy();
+    }
+
+    await fireEvent.press(screen.getByText('확인'));
+    expect(screen.queryByText('수집·이용 목적')).toBeNull();
+    expect(
+      screen.getByLabelText('재학생 정보 수집 및 이용 동의').props.accessibilityState.checked,
+    ).toBe(false);
   });
 });

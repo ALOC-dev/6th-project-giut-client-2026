@@ -7,6 +7,7 @@ import {
   Animated,
   AppState,
   Easing,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19,6 +20,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Press, Text } from '@/components/ui';
 import { color, duration, useMotion } from '@/theme';
 
+import { StudentConsentSheet } from './StudentConsentSheet';
 import { studentVerifyStyles as styles } from './StudentVerifyScreen.styles';
 import TasselCap from './TasselCap';
 
@@ -36,7 +38,6 @@ type StudentVerifyScreenProps = {
   startStep?: StudentVerifyStep;
   onExit?: () => void;
   onLater?: () => void;
-  onTerms?: () => void;
   onRequestCode?: (email: string) => Promise<StudentVerifyResult>;
   onVerify?: (email: string, code: string) => Promise<StudentVerifyResult>;
   onDone?: () => void;
@@ -63,7 +64,6 @@ export default function StudentVerifyScreen({
   startStep = 'email',
   onExit,
   onLater,
-  onTerms,
   onRequestCode,
   onVerify,
   onDone,
@@ -77,6 +77,7 @@ export default function StudentVerifyScreen({
   const [emailFocused, setEmailFocused] = useState(false);
   const [emailError, setEmailError] = useState('');
   const [agreementError, setAgreementError] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
   const [shakeCount, setShakeCount] = useState(0);
   const [code, setCode] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(CODE_SECONDS);
@@ -370,9 +371,11 @@ export default function StudentVerifyScreen({
                 </Text>
               </Press>
               <Press
-                onPress={onTerms}
-                disabled={!onTerms}
-                accessibilityRole="link"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setConsentOpen(true);
+                }}
+                accessibilityRole="button"
                 accessibilityLabel="재학생 정보 수집 및 이용 동의 내용 보기"
                 style={styles.termsLink}
               >
@@ -500,6 +503,8 @@ export default function StudentVerifyScreen({
       ) : null}
 
       {step === 'done' ? <DoneStep onStart={onDone} bottomInset={bottomInset} /> : null}
+
+      <StudentConsentSheet visible={consentOpen} onClose={() => setConsentOpen(false)} />
     </KeyboardAvoidingView>
   );
 }
